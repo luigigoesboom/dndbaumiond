@@ -74,10 +74,7 @@
       "classes": [
         "Paladin",
         "Warlock",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -137,10 +134,7 @@
         "Cleric",
         "Druid",
         "Wizard",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -198,10 +192,7 @@
         "Druid",
         "Ranger",
         "Wizard",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -333,10 +324,7 @@
         "Sorcerer",
         "Warlock",
         "Wizard",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -376,10 +364,7 @@
         "Paladin",
         "Ranger",
         "Warlock",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -417,10 +402,7 @@
         "Druid",
         "Sorcerer",
         "Warlock",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -517,10 +499,7 @@
         "Ranger",
         "Sorcerer",
         "Wizard",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -540,10 +519,7 @@
         "Cleric",
         "Druid",
         "Paladin",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -634,10 +610,7 @@
       "higherLevel": "",
       "classes": [
         "Druid",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -677,10 +650,7 @@
         "Sorcerer",
         "Warlock",
         "Wizard",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -699,10 +669,7 @@
         "Bard",
         "Cleric",
         "Paladin",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -741,10 +708,7 @@
         "Ranger",
         "Sorcerer",
         "Wizard",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -819,10 +783,7 @@
         "Cleric",
         "Warlock",
         "Wizard",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -896,10 +857,7 @@
         "Sorcerer",
         "Warlock",
         "Wizard",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -958,10 +916,7 @@
         "Paladin",
         "Ranger",
         "Wizard",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -978,10 +933,7 @@
       "higherLevel": "",
       "classes": [
         "Druid",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -1002,10 +954,7 @@
         "Druid",
         "Paladin",
         "Ranger",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -1064,10 +1013,7 @@
         "Cleric",
         "Paladin",
         "Sorcerer",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -1086,10 +1032,7 @@
         "Druid",
         "Sorcerer",
         "Wizard",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -1143,10 +1086,7 @@
       "classes": [
         "Bard",
         "Druid",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -1186,10 +1126,7 @@
         "Cleric",
         "Paladin",
         "Sorcerer",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -1228,10 +1165,7 @@
         "Sorcerer",
         "Warlock",
         "Wizard",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {

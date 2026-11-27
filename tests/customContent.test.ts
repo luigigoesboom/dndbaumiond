@@ -155,3 +155,48 @@ test('custom class: spellcasting-modifier trackers, spells known and tools reach
 
   assert.ok(!parseCustomClass({ ...t, resources: [{ key: 'x', name: 'X', recharge: 'long', scaling: 'nope' }] }).ok);
 });
+
+test('subclasses: one class, the subclass adds features, trackers, spells and tools', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { effectiveClass, applyClass, applySubclass, derivedFeatures, syncSlots } = await import('../shared/srdApply.ts');
+  const { normalizeCharacter } = await import('../shared/character.ts');
+  const raw = JSON.parse(readFileSync(new URL('../content/classes/tamer.json', import.meta.url), 'utf8'));
+  const parsed = parseCustomClass(raw);
+  assert.ok(parsed.ok, errorsOf(parsed).join('; '));
+  const tamer = toSrdClass(9, parsed.value);
+  assert.deepEqual(tamer.subclasses?.map((s) => s.name), ['Leader', 'Infuser', 'Necromancer', 'Splicer']);
+
+  // A Tamer with no paradigm yet: core trackers only
+  let c = applyClass(normalizeCharacter({ level: 6, subclass: 'Splicer' }), tamer);
+  assert.equal(c.className, 'Tamer');
+  assert.equal(c.subclass, 'Splicer'); // kept: the class offers it
+  assert.ok(c.resources.some((r) => r.classKey === 'splicer-points'));
+  c = applySubclass(c, tamer, 'Leader');
+  assert.ok(!c.resources.some((r) => r.classKey === 'splicer-points'), 'switching paradigm drops the old trackers');
+  assert.ok(c.resources.some((r) => r.classKey === 'inspire'));
+  assert.ok(!c.proficiencies.tools.includes('Surgeon'), 'Splicer tools go when you switch away');
+  c = applySubclass(c, tamer, 'Splicer');
+  assert.match(c.proficiencies.tools, /Surgeon’s tools/);
+  assert.equal(c.resources.find((r) => r.classKey === 'splicer-points')?.max, 6);
+
+  // Features: class + subclass up to the level, grouped as "Tamer (Splicer) 6"
+  const catalog = { classes: [tamer], lineages: [], backgrounds: [], conditions: [], languages: [] } as never;
+  const [group] = derivedFeatures(c, catalog);
+  assert.equal(group.source, 'Tamer (Splicer) 6');
+  assert.ok(group.features.some((f) => f.name === 'Augment') && group.features.some((f) => f.name === 'Alpha Strike'));
+  assert.ok(!group.features.some((f) => f.name === 'Modular Upgrades'), 'level 7 feature at level 6');
+  // Spells: class list + subclass list
+  const eff = effectiveClass(tamer, 'Necromancer')!;
+  assert.ok(eff.spellList!.includes('Animate Dead') && eff.spellList!.includes('Guidance'));
+  assert.ok(!effectiveClass(tamer, '')!.spellList!.includes('Animate Dead'));
+  // Unknown subclass text on a class with subclasses is cleared when the class is picked
+  assert.equal(applyClass(normalizeCharacter({ subclass: 'Nope' }), tamer).subclass, '');
+  // syncSlots with the effective class keeps the spent count
+  const spent = { ...c, resources: c.resources.map((r) => (r.classKey === 'splicer-points' ? { ...r, spent: 4 } : r)) };
+  assert.equal(syncSlots({ ...spent, level: 7 }, effectiveClass(tamer, 'Splicer')).resources.find((r) => r.classKey === 'splicer-points')?.spent, 4);
+
+  // Subclass validation
+  const bad = { ...raw, subclasses: [{ ...raw.subclasses[0], levels: [] }, raw.subclasses[0]] };
+  const errs = errorsOf(parseCustomClass(bad));
+  assert.ok(errs.some((e) => e.includes('exactly 20')) && errs.some((e) => e.includes('appears twice')));
+});

@@ -14,7 +14,7 @@ use tauri::State;
 pub struct Db(pub Mutex<Connection>);
 
 impl Db {
-    fn conn(&self) -> MutexGuard<'_, Connection> {
+    pub fn conn(&self) -> MutexGuard<'_, Connection> {
         // A panic mid-query can't leave SQLite inconsistent, so a poisoned lock is still usable.
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -342,8 +342,17 @@ pub fn srd_files(ruleset: String, names: Vec<String>) -> ApiResult<HashMap<Strin
 
 /// Called by the page once pending saves are flushed (see main.rs close handshake).
 #[tauri::command]
-pub fn close_window(window: tauri::Window) {
+pub fn close_window(window: tauri::Window, db: State<Db>) {
+    checkpoint(&db.conn());
     let _ = window.destroy();
+}
+
+/// Folds the write-ahead log back into dnd.sqlite, so the file on disk is complete by itself
+/// (copying just dnd.sqlite then gives a full backup). Harmless if there's nothing to fold in.
+pub fn checkpoint(conn: &Connection) {
+    if let Err(e) = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);") {
+        eprintln!("[db] checkpoint failed: {e}");
+    }
 }
 
 #[cfg(test)]

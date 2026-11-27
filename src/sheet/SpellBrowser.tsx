@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { Character } from '../../shared/character.ts';
 import { LEVEL_NAME } from '../../shared/rules.ts';
 import { RULESET_LABEL, type SrdSpell } from '../../shared/srd.ts';
+import { classOf } from '../../shared/srdApply.ts';
 import { CloseIcon, PlusIcon, SearchIcon } from '../icons.tsx';
 import { useCatalog, useSpellList } from '../srd.ts';
 
@@ -35,12 +36,14 @@ export function SpellBrowser({
 
   const owned = useMemo(() => new Set(c.spells.map((s) => s.srdIndex).filter(Boolean)), [c.spells]);
   const className = c.srd.class ? c.className : null;
+  // A subclass's own spells are tagged "Class (Subclass)" in spell collections, e.g. "Tamer (Splicer)".
+  const subclassTag = className && c.subclass.trim() ? `${className} (${c.subclass.trim()})` : null;
   // Custom classes can also list SRD spells they learn (shared/customClass.ts srdSpells).
   const catalog = useCatalog(c.ruleset);
   const listed = useMemo(() => {
-    const cls = catalog?.classes.find((k) => k.index === c.srd.class);
+    const cls = classOf(c, catalog);
     return new Set((cls?.spellList ?? []).map((n) => n.toLowerCase()));
-  }, [catalog, c.srd.class]);
+  }, [catalog, c.srd.class, c.subclass]);
 
   const results = useMemo(() => {
     if (!spells) return [];
@@ -49,10 +52,10 @@ export function SpellBrowser({
       (s) =>
         (level === 'all' || s.level === level) &&
         // Collection spells tagged with no class are open to everyone.
-        (!onlyClass || !className || s.classes.length === 0 || s.classes.includes(className) || listed.has(s.name.toLowerCase())) &&
+        (!onlyClass || !className || s.classes.length === 0 || s.classes.includes(className) || (subclassTag !== null && s.classes.includes(subclassTag)) || listed.has(s.name.toLowerCase())) &&
         (!q || s.name.toLowerCase().includes(q) || s.school.toLowerCase().includes(q)),
     );
-  }, [spells, deferredQuery, level, onlyClass, className, listed]);
+  }, [spells, deferredQuery, level, onlyClass, className, subclassTag, listed]);
 
   return (
     <dialog ref={dialog} className="spell-browser" aria-labelledby="spell-browser-title" onClose={onClose}>
@@ -80,7 +83,7 @@ export function SpellBrowser({
         {className && (
           <label className="check">
             <input type="checkbox" checked={onlyClass} onChange={(e) => setOnlyClass(e.target.checked)} />
-            Only {className} spells
+            Only {subclassTag ?? className} spells
           </label>
         )}
       </div>

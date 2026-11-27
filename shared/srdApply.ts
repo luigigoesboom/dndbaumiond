@@ -4,6 +4,28 @@ import { zeroAbilities, type Character, type Resource, type Spell } from './char
 import type { Ability } from './rules.ts';
 import type { SrdBackground, SrdCatalog, SrdClass, SrdLineage, SrdSpell } from './srd.ts';
 
+/** The class with the character's subclass folded in: its features, trackers, spells and tools added. */
+export function effectiveClass(cls: SrdClass | undefined, subclass: string): SrdClass | undefined {
+  const sub = cls?.subclasses?.find((s) => s.name.toLowerCase() === subclass.trim().toLowerCase());
+  if (!cls || !sub) return cls;
+  const tools = [...(cls.tools ?? []), ...(sub.tools ?? [])];
+  return {
+    ...cls,
+    features: [...cls.features, ...sub.features].sort((a, b) => a.level - b.level),
+    resources: [...(cls.resources ?? []), ...sub.resources],
+    spellList: [...(cls.spellList ?? []), ...sub.spellList],
+    ...(tools.length ? { tools } : {}),
+  };
+}
+
+/** The character's class from the catalog, with its subclass folded in. */
+export const classOf = (c: Pick<Character, 'srd' | 'subclass'>, catalog: SrdCatalog | null | undefined) =>
+  effectiveClass(catalog?.classes.find((x) => x.index === c.srd.class), c.subclass);
+
+/** The subclass a class offers that matches the character's subclass text, if any. */
+export const pickedSubclass = (cls: SrdClass | undefined, subclass: string) =>
+  cls?.subclasses?.find((s) => s.name.toLowerCase() === subclass.trim().toLowerCase());
+
 /**
  * Spell slot and class-resource maxima for the class at the character's level; spent counts are clamped.
  * Hand-added resources (classKey null) are left alone.
@@ -35,13 +57,17 @@ export function syncSlots(c: Character, cls: SrdClass | undefined): Character {
   };
 }
 
-export function applyClass(c: Character, cls: SrdClass): Character {
+export function applyClass(c: Character, base: SrdClass): Character {
+  // Keep the subclass only if the new class has one by that name (custom classes with subclasses).
+  const subclass = base.subclasses?.length ? (pickedSubclass(base, c.subclass)?.name ?? '') : c.subclass;
+  const cls = effectiveClass(base, subclass)!;
   const armor = cls.proficiencies.filter((p) => /armor|shield/i.test(p)).join(', ');
   const weapons = cls.proficiencies.filter((p) => !/armor|shield/i.test(p)).join(', ');
   return syncSlots(
     {
       ...c,
       className: cls.name,
+      subclass,
       srd: { ...c.srd, class: cls.index },
       savingThrows: cls.savingThrows,
       hitDice: { die: cls.hitDie, spent: Math.min(c.hitDice.spent, c.level) },
@@ -49,6 +75,23 @@ export function applyClass(c: Character, cls: SrdClass): Character {
       proficiencies: { ...c.proficiencies, armor, weapons, tools: cls.tools ? cls.tools.join(', ') : c.proficiencies.tools },
     },
     cls,
+  );
+}
+
+/**
+ * Pick a subclass of a custom class: its trackers appear (synced to the level) and its tools are swapped
+ * in for the previous subclass's, keeping anything you typed yourself.
+ */
+export function applySubclass(c: Character, base: SrdClass, name: string): Character {
+  const before = effectiveClass(base, c.subclass);
+  const after = effectiveClass(base, name);
+  return syncSlots(
+    {
+      ...c,
+      subclass: name,
+      proficiencies: { ...c.proficiencies, tools: swapListItems(c.proficiencies.tools, before?.tools ?? [], after?.tools ?? []) },
+    },
+    after,
   );
 }
 
@@ -131,11 +174,13 @@ export function derivedFeatures(c: Character, catalog: SrdCatalog | null): { sou
   if (!catalog) return [];
   const out: { source: string; features: DerivedFeature[] }[] = [];
   const named = (names: string[]) => names.map((name) => ({ name }));
-  const cls = catalog.classes.find((x) => x.index === c.srd.class);
+  const base = catalog.classes.find((x) => x.index === c.srd.class);
+  const cls = effectiveClass(base, c.subclass);
   if (cls) {
     const seen = new Set<string>();
     const features = cls.features.filter((f) => f.level <= c.level && !seen.has(f.name) && seen.add(f.name));
-    out.push({ source: `${cls.name} ${c.level}`, features });
+    const sub = pickedSubclass(base, c.subclass);
+    out.push({ source: `${cls.name}${sub ? ` (${sub.name})` : ''} ${c.level}`, features });
   }
   const lineage = catalog.lineages.find((x) => x.index === c.srd.lineage);
   if (lineage) {

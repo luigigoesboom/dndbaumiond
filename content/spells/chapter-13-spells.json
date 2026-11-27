@@ -146,10 +146,7 @@
         "Druid",
         "Ranger",
         "Sorcerer",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)",
+        "Tamer",
         "Wizard"
       ]
     },
@@ -273,10 +270,7 @@
         "Druid",
         "Paladin",
         "Sorcerer",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)",
+        "Tamer",
         "Wizard"
       ]
     },
@@ -389,10 +383,7 @@
         "Druid",
         "Paladin",
         "Ranger",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)",
+        "Tamer",
         "Warlock"
       ]
     },
@@ -470,10 +461,7 @@
         "Cleric",
         "Druid",
         "Ranger",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -494,10 +482,7 @@
         "Druid",
         "Paladin",
         "Ranger",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -551,10 +536,7 @@
       "classes": [
         "Cleric",
         "Druid",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)"
+        "Tamer"
       ]
     },
     {
@@ -630,10 +612,7 @@
         "Druid",
         "Ranger",
         "Sorcerer",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)",
+        "Tamer",
         "Wizard"
       ]
     },
@@ -653,10 +632,7 @@
         "Druid",
         "Ranger",
         "Sorcerer",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)",
+        "Tamer",
         "Wizard"
       ]
     },
@@ -713,10 +689,7 @@
         "Bard",
         "Druid",
         "Sorcerer",
-        "Tamer (Leader)",
-        "Tamer (Infuser)",
-        "Tamer (Necromancer)",
-        "Tamer (Splicer)",
+        "Tamer",
         "Wizard"
       ]
     },

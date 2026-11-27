@@ -31,6 +31,17 @@ export interface CustomLevelEntry {
   resources: Record<string, number>;
 }
 
+/** A subclass: picked per character; adds its features, trackers, spells and tools to the class. */
+export interface CustomSubclassFile {
+  name: string;
+  /** Exactly 20 entries like the class's, but only features and resources (cantrips and slots come from the class). */
+  levels: { level: number; features: string[]; resources: Record<string, number> }[];
+  resources: { key: string; name: string; recharge: Recharge; scaling?: ResourceScaling }[];
+  featureDescriptions: Record<string, string>;
+  srdSpells?: string[];
+  tools?: string[];
+}
+
 /** The JSON shape you fill in and paste into the app. */
 export interface CustomClassFile {
   _instructions?: string[];
@@ -48,6 +59,8 @@ export interface CustomClassFile {
   spells: CustomSpellEntry[];
   /** SRD spell names this class can also learn (shown for it in the spell browser). */
   srdSpells?: string[];
+  /** Subclasses (e.g. "Splicer"); a character picks one under Manage. */
+  subclasses?: CustomSubclassFile[];
 }
 
 export const HIT_DICE = [4, 6, 8, 10, 12];
@@ -65,6 +78,7 @@ const INSTRUCTIONS = [
   'featureDescriptions: { "Feature name": "what it does" }. Names must match the ones in levels[n].features.',
   'spells: class-specific spells. Rows with an empty name are skipped. They show up in the spell browser under this class.',
   'srdSpells: names of SRD spells this class can also learn, e.g. ["Haste", "Barkskin"]; the spell browser lists them for this class.',
+  'subclasses (optional): [{ name, levels (20 entries: level, features, resources), resources, featureDescriptions, srdSpells, tools }]. A character picks one under Manage; its features, trackers, spells and tools are added to the class. Tag subclass-only spells in a spell collection as "Class (Subclass)", e.g. "Tamer (Splicer)".',
 ];
 
 export const blankSpellEntry = (): CustomSpellEntry => ({
@@ -174,19 +188,7 @@ export function parseCustomClass(raw: unknown): Result<CustomClassFile> {
   if (raw.tools !== undefined && !Array.isArray(raw.tools)) errors.push('tools: must be a list like ["Thieves’ tools"].');
   const tools = (Array.isArray(raw.tools) ? raw.tools : []).map(str).filter(Boolean);
 
-  const resources: CustomClassFile['resources'] = [];
-  (Array.isArray(raw.resources) ? raw.resources : []).forEach((r, i) => {
-    if (!isObj(r) || (!str(r.key) && !str(r.name))) return; // blank template row
-    const key = str(r.key);
-    const rname = str(r.name);
-    const recharge = r.recharge as Recharge;
-    if (!key || !/^[a-z0-9-]+$/.test(key)) errors.push(`resources[${i}].key: use lowercase letters, digits and dashes.`);
-    if (!rname) errors.push(`resources[${i}].name: required.`);
-    if (!RECHARGES.includes(recharge)) errors.push(`resources[${i}].recharge: must be short, long or none.`);
-    if (resources.some((x) => x.key === key)) errors.push(`resources[${i}].key: "${key}" is used twice.`);
-    if (r.scaling !== undefined && r.scaling !== 'spellcastingMod') errors.push(`resources[${i}].scaling: leave it out or use "spellcastingMod".`);
-    resources.push({ key, name: rname, recharge, ...(r.scaling === 'spellcastingMod' ? { scaling: 'spellcastingMod' as const } : {}) });
-  });
+  const resources = parseResources(raw.resources, 'resources', errors);
   const resourceKeys = new Set(resources.map((r) => r.key));
 
   const levels: CustomLevelEntry[] = [];
@@ -202,27 +204,18 @@ export function parseCustomClass(raw: unknown): Result<CustomClassFile> {
       if (l.level !== i + 1) errors.push(`${p}.level: expected ${i + 1}.`);
       const slots = Array.isArray(l.slots) ? l.slots : [];
       if (slots.length !== 9 || slots.some((s) => int(s, 0, 9) === null)) errors.push(`${p}.slots: nine whole numbers 0-9.`);
-      const res: Record<string, number> = {};
-      for (const [k, v] of Object.entries(isObj(l.resources) ? l.resources : {})) {
-        if (!resourceKeys.has(k)) errors.push(`${p}.resources: "${k}" is not defined in resources.`);
-        else if (int(v, 0, 999) === null) errors.push(`${p}.resources.${k}: a whole number 0-999.`);
-        else res[k] = v as number;
-      }
       levels.push({
         level: i + 1,
         features: (Array.isArray(l.features) ? l.features : []).map(str).filter(Boolean),
         cantripsKnown: int(l.cantripsKnown, 0, 20) ?? 0,
         ...(l.spellsKnown !== undefined ? { spellsKnown: int(l.spellsKnown, 0, 50) ?? 0 } : {}),
         slots: slots.map((s) => int(s, 0, 9) ?? 0),
-        resources: res,
+        resources: parseLevelResources(l.resources, resourceKeys, p, errors),
       });
     });
   }
 
-  const featureDescriptions: Record<string, string> = {};
-  for (const [k, v] of Object.entries(isObj(raw.featureDescriptions) ? raw.featureDescriptions : {})) {
-    if (typeof v === 'string' && k.trim()) featureDescriptions[k.trim()] = v;
-  }
+  const featureDescriptions = parseDescriptions(raw.featureDescriptions);
 
   if (raw.srdSpells !== undefined && !Array.isArray(raw.srdSpells)) errors.push('srdSpells: must be a list like ["Haste"].');
   const srdSpells = (Array.isArray(raw.srdSpells) ? raw.srdSpells : []).map(str).filter(Boolean);
@@ -232,6 +225,14 @@ export function parseCustomClass(raw: unknown): Result<CustomClassFile> {
   for (const s of spells) {
     if (spellIds.has(slug(s.name))) errors.push(`spells: "${s.name}" appears twice.`);
     spellIds.add(slug(s.name));
+  }
+
+  if (raw.subclasses !== undefined && !Array.isArray(raw.subclasses)) errors.push('subclasses: must be a list.');
+  const subclasses = (Array.isArray(raw.subclasses) ? raw.subclasses : []).map((s, i) => parseSubclass(s, `subclasses[${i}]`, resourceKeys, errors));
+  const subNames = new Set<string>();
+  for (const s of subclasses) {
+    if (subNames.has(s.name.toLowerCase())) errors.push(`subclasses: "${s.name}" appears twice.`);
+    subNames.add(s.name.toLowerCase());
   }
 
   if (errors.length) return { ok: false, errors };
@@ -250,7 +251,77 @@ export function parseCustomClass(raw: unknown): Result<CustomClassFile> {
       featureDescriptions,
       spells,
       srdSpells,
+      ...(subclasses.length ? { subclasses } : {}),
     },
+  };
+}
+
+/** Resource definitions (class or subclass): key, name, recharge, optional scaling. */
+function parseResources(raw: unknown, path: string, errors: string[], taken = new Set<string>()): CustomClassFile['resources'] {
+  const resources: CustomClassFile['resources'] = [];
+  (Array.isArray(raw) ? raw : []).forEach((r, i) => {
+    if (!isObj(r) || (!str(r.key) && !str(r.name))) return; // blank template row
+    const key = str(r.key);
+    const rname = str(r.name);
+    const recharge = r.recharge as Recharge;
+    if (!key || !/^[a-z0-9-]+$/.test(key)) errors.push(`${path}[${i}].key: use lowercase letters, digits and dashes.`);
+    if (!rname) errors.push(`${path}[${i}].name: required.`);
+    if (!RECHARGES.includes(recharge)) errors.push(`${path}[${i}].recharge: must be short, long or none.`);
+    if (resources.some((x) => x.key === key) || taken.has(key)) errors.push(`${path}[${i}].key: "${key}" is used twice.`);
+    if (r.scaling !== undefined && r.scaling !== 'spellcastingMod') errors.push(`${path}[${i}].scaling: leave it out or use "spellcastingMod".`);
+    resources.push({ key, name: rname, recharge, ...(r.scaling === 'spellcastingMod' ? { scaling: 'spellcastingMod' as const } : {}) });
+  });
+  return resources;
+}
+
+function parseLevelResources(raw: unknown, keys: Set<string>, p: string, errors: string[]): Record<string, number> {
+  const res: Record<string, number> = {};
+  for (const [k, v] of Object.entries(isObj(raw) ? raw : {})) {
+    if (!keys.has(k)) errors.push(`${p}.resources: "${k}" is not defined in resources.`);
+    else if (int(v, 0, 999) === null) errors.push(`${p}.resources.${k}: a whole number 0-999.`);
+    else res[k] = v as number;
+  }
+  return res;
+}
+
+function parseDescriptions(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(isObj(raw) ? raw : {})) {
+    if (typeof v === 'string' && k.trim()) out[k.trim()] = v;
+  }
+  return out;
+}
+
+function parseSubclass(raw: unknown, path: string, classKeys: Set<string>, errors: string[]): CustomSubclassFile {
+  const r = isObj(raw) ? raw : {};
+  const name = str(r.name);
+  if (!name) errors.push(`${path}.name: required.`);
+  const resources = parseResources(r.resources, `${path}.resources`, errors, classKeys);
+  const keys = new Set(resources.map((x) => x.key));
+  const levels: CustomSubclassFile['levels'] = [];
+  if (!Array.isArray(r.levels) || r.levels.length !== 20) {
+    errors.push(`${path}.levels: must contain exactly 20 entries (levels 1-20).`);
+  } else {
+    r.levels.forEach((l, i) => {
+      const p = `${path}.levels[${i}]`;
+      const o = isObj(l) ? l : {};
+      if (o.level !== i + 1) errors.push(`${p}.level: expected ${i + 1}.`);
+      levels.push({
+        level: i + 1,
+        features: (Array.isArray(o.features) ? o.features : []).map(str).filter(Boolean),
+        resources: parseLevelResources(o.resources, keys, p, errors),
+      });
+    });
+  }
+  const srdSpells = (Array.isArray(r.srdSpells) ? r.srdSpells : []).map(str).filter(Boolean);
+  const tools = (Array.isArray(r.tools) ? r.tools : []).map(str).filter(Boolean);
+  return {
+    name,
+    levels,
+    resources,
+    featureDescriptions: parseDescriptions(r.featureDescriptions),
+    ...(srdSpells.length ? { srdSpells } : {}),
+    ...(tools.length ? { tools } : {}),
   };
 }
 
@@ -282,6 +353,19 @@ export function toSrdClass(id: number, f: CustomClassFile): SrdClass {
     custom: { id },
     resources: f.resources.map((r) => ({ ...r, maxByLevel: f.levels.map((l) => own(l.resources, r.key) ?? 0) })),
     spellList: f.srdSpells ?? [],
+    ...(f.subclasses?.length
+      ? {
+          subclasses: f.subclasses.map((s) => ({
+            name: s.name,
+            features: s.levels.flatMap((l) =>
+              l.features.map((name) => ({ level: l.level, name, description: own(s.featureDescriptions, name) })),
+            ),
+            resources: s.resources.map((r) => ({ ...r, maxByLevel: s.levels.map((l) => own(l.resources, r.key) ?? 0) })),
+            spellList: s.srdSpells ?? [],
+            ...(s.tools?.length ? { tools: s.tools } : {}),
+          })),
+        }
+      : {}),
   };
 }
 

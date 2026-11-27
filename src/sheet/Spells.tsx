@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Spell } from '../../shared/character.ts';
 import { newId } from '../../shared/id.ts';
 import { ABILITIES, ABILITY_NAMES, LEVEL_NAME, spellAttackBonus, spellSaveDc, type Ability } from '../../shared/rules.ts';
-import { blankSpell, spellFromSrd } from '../../shared/srdApply.ts';
+import { blankSpell, classOf, spellFromSrd } from '../../shared/srdApply.ts';
 import { CloseIcon, PlusIcon } from '../icons.tsx';
 import { Field, NumberInput, RollButton, Tally, TextArea, TextInput } from './fields.tsx';
 import { SpellBrowser } from './SpellBrowser.tsx';
@@ -117,7 +117,7 @@ export function Spells({ c, update, catalog }: SheetProps) {
   const attack = spellAttackBonus(c);
   const slots = c.spellcasting.slots;
   // How many cantrips / spells the class lets you know at this level, next to how many you have.
-  const cls = catalog?.classes.find((x) => x.index === c.srd.class);
+  const cls = classOf(c, catalog);
   const lvl = Math.min(20, Math.max(1, c.level)) - 1;
   const cantripsAllowed = cls?.cantripsKnown[lvl] ?? 0;
   const spellsAllowed = cls?.spellsKnown?.[lvl] ?? 0;

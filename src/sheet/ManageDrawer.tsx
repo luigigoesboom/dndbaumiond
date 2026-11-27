@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { zeroAbilities } from '../../shared/character.ts';
 import { ABILITIES, type Ability } from '../../shared/rules.ts';
 import { LINEAGE_TERM, RULESETS, RULESET_LABEL, type Ruleset } from '../../shared/srd.ts';
-import { applyBackground, applyClass, applyLineage, clearLineage, syncSlots } from '../../shared/srdApply.ts';
+import { applyBackground, applyClass, applyLineage, applySubclass, classOf, clearLineage, syncSlots } from '../../shared/srdApply.ts';
 import { applyTraining } from '../../shared/companionTraining.ts';
 import { characterFiles, showInFolder } from '../api.ts';
 import { Field, NumberInput, TextInput } from './fields.tsx';
@@ -46,7 +46,7 @@ export function ManageDrawer({ c, update, catalog, id, hidden }: SheetProps & { 
     update((prev) =>
       syncSlots(
         { ...prev, level, companions: prev.companions.map((p) => applyTraining(p, level)) },
-        catalog?.classes.find((x) => x.index === prev.srd.class),
+        classOf(prev, catalog),
       ),
     );
   }
@@ -115,9 +115,22 @@ export function ManageDrawer({ c, update, catalog, id, hidden }: SheetProps & { 
             <TextInput value={c.className} onChange={set('className')} placeholder="e.g. Blood Hunter" />
           </Field>
         )}
-        <Field label="Subclass">
-          <TextInput value={c.subclass} onChange={set('subclass')} />
-        </Field>
+        {cls?.subclasses?.length ? (
+          <Field label="Subclass">
+            <select value={cls.subclasses.find((s) => s.name.toLowerCase() === c.subclass.toLowerCase())?.name ?? ''} onChange={(e) => update((prev) => applySubclass(prev, cls, e.target.value))}>
+              <option value="">— choose —</option>
+              {cls.subclasses.map((s) => (
+                <option key={s.name} value={s.name}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : (
+          <Field label="Subclass">
+            <TextInput value={c.subclass} onChange={set('subclass')} />
+          </Field>
+        )}
         <Field label="Level" className="narrow">
           <NumberInput min={1} max={20} value={c.level} onChange={setLevel} commit="blur" />
         </Field>

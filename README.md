@@ -89,7 +89,7 @@ src/
   sheet/               The character sheet: header + drawers, boxes, tabs, useCharacterDoc (load/autosave),
                        CompanionPicture (pasted stat-sheet pictures)
 content/             Built-in content every install starts with (baked into the exe, see below)
-  classes/*.json       Custom classes (the four Tamer versions)
+  classes/*.json       Custom classes (Tamer, with its four Training Paradigms as subclasses)
   spells/*.json        Spell collections (Appendix B, Chapter 13)
   class-info/<name>/   info.json (name + page order) and the page pictures
 scripts/dev.ts       Runs Vite + the desktop app together

@@ -30,6 +30,15 @@ export interface ClassResource {
 
 export type ResourceScaling = 'spellcastingMod';
 
+/** A subclass of a custom class (e.g. the Tamer's Training Paradigms): extra features, trackers, spells and tools. */
+export interface SrdSubclass {
+  name: string;
+  features: SrdFeature[];
+  resources: ClassResource[];
+  spellList: string[];
+  tools?: string[];
+}
+
 export interface SrdClass {
   index: string;
   name: string;
@@ -53,6 +62,8 @@ export interface SrdClass {
   resources?: ClassResource[];
   /** Custom classes: SRD spell names the class can also learn (by name, case-insensitive). */
   spellList?: string[];
+  /** Custom classes: subclasses to pick from in Manage. */
+  subclasses?: SrdSubclass[];
 }
 
 export interface SrdSubLineage {

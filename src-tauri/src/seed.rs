@@ -46,6 +46,10 @@ pub struct Report {
     pub added: Vec<String>,
     pub updated: Vec<String>,
     pub adopted: Vec<String>,
+    /// Characters moved off a retired class, e.g. "Euric: Tamer (Splicer) → Tamer / Splicer".
+    pub moved: Vec<String>,
+    /// Retired built-in content removed (untouched by you and no longer used).
+    pub removed: Vec<String>,
 }
 
 /// JSON documents (custom_classes, spell_collections), keyed by their "name".
@@ -168,12 +172,92 @@ fn seed_class_info(conn: &Connection, report: &mut Report) -> rusqlite::Result<(
     Ok(())
 }
 
+/// "Tamer (Splicer)" → ("Tamer", "Splicer").
+fn split_subclass_name(name: &str) -> Option<(&str, &str)> {
+    let (base, rest) = name.split_once(" (")?;
+    Some((base, rest.strip_suffix(')')?))
+}
+
+fn offers_subclass(class_data: &str, sub: &str) -> bool {
+    serde_json::from_str::<Value>(class_data)
+        .ok()
+        .and_then(|v| v.get("subclasses").and_then(Value::as_array).cloned())
+        .map(|subs| subs.iter().any(|s| s.get("name").and_then(Value::as_str).is_some_and(|n| n.eq_ignore_ascii_case(sub))))
+        .unwrap_or(false)
+}
+
+/// Built-in content a newer app version no longer ships (e.g. the four "Tamer (X)" classes that became one
+/// Tamer class with subclasses). Characters on a retired "Base (Sub)" class move to Base with subclass Sub
+/// when the new class offers it. The old copy is then removed, but only if you never edited it and
+/// nothing uses it any more.
+fn retire(conn: &Connection, table: &str, prefix: &str, report: &mut Report) -> rusqlite::Result<()> {
+    let shipped: Vec<String> = FILES
+        .iter()
+        .filter(|(p, _)| p.starts_with(prefix) && p.ends_with(".json"))
+        .filter_map(|(_, b)| serde_json::from_slice::<Value>(b).ok()?.get("name")?.as_str().map(str::to_owned))
+        .collect();
+    let records: Vec<(String, String)> = {
+        let mut stmt = conn.prepare("SELECT name, data FROM builtin_seed WHERE kind = ?1")?;
+        let rows = stmt.query_map([table], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        rows.collect::<Result<_, _>>()?
+    };
+    for (name, seeded_data) in records {
+        if shipped.contains(&name) {
+            continue;
+        }
+        let row: Option<(i64, String)> = conn
+            .query_row(&format!("SELECT id, data FROM {table} WHERE name = ?1"), [&name], |r| Ok((r.get(0)?, r.get(1)?)))
+            .optional()?;
+        let Some((id, current)) = row else {
+            conn.execute("DELETE FROM builtin_seed WHERE kind = ?1 AND name = ?2", params![table, name])?;
+            continue;
+        };
+        let old_ref = format!("custom-{id}");
+        if table == "custom_classes" {
+            if let Some((base, sub)) = split_subclass_name(&name) {
+                let target: Option<(i64, String)> = conn
+                    .query_row("SELECT id, data FROM custom_classes WHERE name = ?1", [base], |r| Ok((r.get(0)?, r.get(1)?)))
+                    .optional()?;
+                if let Some((base_id, _)) = target.filter(|(_, d)| offers_subclass(d, sub)) {
+                    let chars: Vec<(i64, Option<String>)> = {
+                        let mut stmt =
+                            conn.prepare("SELECT id, json_extract(data, '$.name') FROM characters WHERE json_extract(data, '$.srd.class') = ?1")?;
+                        let rows = stmt.query_map([&old_ref], |r| Ok((r.get(0)?, r.get(1)?)))?;
+                        rows.collect::<Result<_, _>>()?
+                    };
+                    for (cid, cname) in chars {
+                        conn.execute(
+                            "UPDATE characters SET data = json_set(data, '$.srd.class', ?1, '$.className', ?2, '$.subclass', ?3), \
+                             updated_at = datetime('now') WHERE id = ?4",
+                            params![format!("custom-{base_id}"), base, sub, cid],
+                        )?;
+                        report.moved.push(format!("{}: {name} → {base} / {sub}", cname.unwrap_or_default()));
+                    }
+                }
+            }
+        }
+        let in_use: i64 = if table == "custom_classes" {
+            conn.query_row("SELECT count(*) FROM characters WHERE json_extract(data, '$.srd.class') = ?1", [&old_ref], |r| r.get(0))?
+        } else {
+            0
+        };
+        if in_use == 0 && same(&current, &seeded_data) {
+            conn.execute(&format!("DELETE FROM {table} WHERE id = ?1"), [id])?;
+            conn.execute("DELETE FROM builtin_seed WHERE kind = ?1 AND name = ?2", params![table, name])?;
+            report.removed.push(name);
+        }
+    }
+    Ok(())
+}
+
 /// Adds / updates built-in content in one transaction.
 pub fn seed(conn: &mut Connection) -> rusqlite::Result<Report> {
     let tx = conn.transaction()?;
     let mut report = Report::default();
     seed_docs(&tx, "custom_classes", "classes/", &mut report)?;
+    retire(&tx, "custom_classes", "classes/", &mut report)?;
     seed_docs(&tx, "spell_collections", "spells/", &mut report)?;
+    retire(&tx, "spell_collections", "spells/", &mut report)?;
     seed_class_info(&tx, &mut report)?;
     tx.commit()?;
     Ok(report)
@@ -244,6 +328,38 @@ mod tests {
         assert_eq!(report.updated.iter().filter(|p| p.starts_with("classes/")).count(), classes - 1);
         let stale: i64 = c.query_row("SELECT count(*) FROM custom_classes WHERE json_extract(data, '$.old') = 1", [], |r| r.get(0)).unwrap();
         assert_eq!(stale, 0);
+    }
+
+    #[test]
+    fn retired_split_classes_move_characters_to_the_subclass_and_go_away() {
+        let mut c = fresh();
+        // An older version shipped "Tamer (Splicer)" as its own class, and a character uses it.
+        let old = serde_json::json!({ "name": "Tamer (Splicer)", "hitDie": 8 }).to_string();
+        c.execute("INSERT INTO custom_classes (data) VALUES (?1)", [&old]).unwrap();
+        let old_id: i64 = c.query_row("SELECT id FROM custom_classes WHERE name = 'Tamer (Splicer)'", [], |r| r.get(0)).unwrap();
+        c.execute("INSERT INTO builtin_seed (kind, name, data) VALUES ('custom_classes', 'Tamer (Splicer)', ?1)", [&old]).unwrap();
+        let ch = serde_json::json!({ "name": "Euric", "className": "Tamer (Splicer)", "subclass": "", "srd": { "class": format!("custom-{old_id}") } });
+        c.execute("INSERT INTO characters (data) VALUES (?1)", [ch.to_string()]).unwrap();
+        // A retired class you edited must survive.
+        let seeded = serde_json::json!({ "name": "Tamer (Leader)", "hitDie": 8 }).to_string();
+        c.execute("INSERT INTO custom_classes (data) VALUES (?1)", [serde_json::json!({ "name": "Tamer (Leader)", "hitDie": 10 }).to_string()]).unwrap();
+        c.execute("INSERT INTO builtin_seed (kind, name, data) VALUES ('custom_classes', 'Tamer (Leader)', ?1)", [&seeded]).unwrap();
+
+        let report = seed(&mut c).unwrap();
+        assert_eq!(report.moved.len(), 1, "{report:?}");
+        assert!(report.removed.contains(&"Tamer (Splicer)".to_string()), "{report:?}");
+        assert!(!report.removed.contains(&"Tamer (Leader)".to_string()), "an edited class was removed");
+        let moved: (String, String, String) = c
+            .query_row(
+                "SELECT json_extract(data, '$.srd.class'), json_extract(data, '$.className'), json_extract(data, '$.subclass') FROM characters",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        let tamer_id: i64 = c.query_row("SELECT id FROM custom_classes WHERE name = 'Tamer'", [], |r| r.get(0)).unwrap();
+        assert_eq!(moved, (format!("custom-{tamer_id}"), "Tamer".to_string(), "Splicer".to_string()));
+        // Running again changes nothing.
+        assert_eq!(seed(&mut c).unwrap(), Report::default());
     }
 
     #[test]

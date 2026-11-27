@@ -26,6 +26,8 @@ fn main() {
             };
             eprintln!("[db] {}", path.display());
             let mut conn = db::open(&path)?;
+            // Fold in anything left in the write-ahead log from a previous run.
+            commands::checkpoint(&conn);
             // Built-in classes, spells and Class info (content/ in the repo).
             match seed::seed(&mut conn) {
                 Ok(r) => eprintln!("[content] added {:?} updated {:?} adopted {:?}", r.added, r.updated, r.adopted),
@@ -43,6 +45,9 @@ fn main() {
                 let window = window.clone();
                 thread::spawn(move || {
                     thread::sleep(CLOSE_GRACE);
+                    if let Some(db) = window.try_state::<commands::Db>() {
+                        commands::checkpoint(&db.conn());
+                    }
                     let _ = window.destroy();
                 });
             }

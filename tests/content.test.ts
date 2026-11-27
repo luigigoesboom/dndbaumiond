@@ -22,13 +22,18 @@ test('content: every class and spell collection is valid, with unique names', ()
     assert.ok(r.ok, `${f}: ${r.ok ? '' : r.errors.join('; ')}`);
     assert.ok(!classNames.has(r.value.name), `duplicate class ${r.value.name}`);
     classNames.add(r.value.name);
+    // Subclass-only spells are tagged "Class (Subclass)".
+    for (const sub of r.value.subclasses ?? []) classNames.add(`${r.value.name} (${sub.name})`);
   }
   const srd = new Set<string>();
   for (const y of ['2014', '2024'])
     for (const s of JSON.parse(readFileSync(path.join(import.meta.dirname, '..', 'srd', 'raw', y, '5e-SRD-Spells.json'), 'utf8')))
       srd.add(s.name.toLowerCase());
-  for (const f of files('classes'))
-    for (const s of json('classes', f).srdSpells ?? []) assert.ok(srd.has(s.toLowerCase()), `${f}: SRD spell "${s}" doesn't exist`);
+  for (const f of files('classes')) {
+    const cls = json('classes', f);
+    for (const s of [...(cls.srdSpells ?? []), ...(cls.subclasses ?? []).flatMap((x: { srdSpells?: string[] }) => x.srdSpells ?? [])])
+      assert.ok(srd.has(s.toLowerCase()), `${f}: SRD spell "${s}" doesn't exist`);
+  }
 
   const spellNames = new Set<string>();
   const SRD_CLASSES = ['Barbarian', 'Bard', 'Cleric', 'Druid', 'Fighter', 'Monk', 'Paladin', 'Ranger', 'Rogue', 'Sorcerer', 'Warlock', 'Wizard'];
