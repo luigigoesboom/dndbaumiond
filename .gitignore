@@ -10,3 +10,4 @@ data/
 # Leftovers from the rejected "Blue-Line Module" design round (kept on disk, not versioned)
 .impeccable/review/
 .impeccable/decision/
+release/
