@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { newCompanion, type Companion, type CompanionAttack, type HitPoints } from '../../shared/character.ts';
-import { SIZES, applyTraining, baseFromCompanion, familiarCompanion, splicerPool, syncSplicerTracker, type Training } from '../../shared/companionTraining.ts';
+import { SIZES, applyTraining, baseFromCompanion, entryLevel, familiarCompanion, splicerPool, syncSplicerTracker, type Training } from '../../shared/companionTraining.ts';
+import { CREATURES, creatureCompanion } from '../../shared/creatures.ts';
 import { FAMILIARS } from '../../shared/familiars.ts';
 import { newId } from '../../shared/id.ts';
 import { ABILITIES, ABILITY_NAMES, abilityMod, formatMod } from '../../shared/rules.ts';
@@ -241,19 +242,35 @@ export function Companions({ c, update }: Omit<SheetProps, 'catalog'>) {
         </button>
         <select
           className="familiar-pick"
-          aria-label="Add a bespoke familiar"
+          aria-label="Add a ready-made companion"
           value=""
           onChange={(e) => {
-            const f = FAMILIARS.find((x) => x.name === e.target.value);
+            const [kind, name] = e.target.value.split(':');
+            const f = kind === 'familiar' ? FAMILIARS.find((x) => x.name === name) : undefined;
+            const cr = kind === 'creature' ? CREATURES.find((x) => x.name === name) : undefined;
             if (f) update((prev) => ({ ...prev, companions: [...prev.companions, familiarCompanion(f, prev.level, newId())] }));
+            if (cr) update((prev) => ({ ...prev, companions: [...prev.companions, creatureCompanion(cr, prev.level, newId())] }));
           }}
         >
-          <option value="">+ Bespoke familiar…</option>
-          {FAMILIARS.map((f) => (
-            <option key={f.name} value={f.name}>
-              {f.name}
-            </option>
-          ))}
+          <option value="">+ From the book…</option>
+          <optgroup label="Bespoke familiars">
+            {FAMILIARS.map((f) => (
+              <option key={f.name} value={`familiar:${f.name}`}>
+                {f.name}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Creatures">
+            {CREATURES.map((cr) => {
+              // Tame Creature: a creature of this CR can first be tamed at this tamer level (p. 198).
+              const from = entryLevel(cr.base.cr);
+              return (
+                <option key={cr.name} value={`creature:${cr.name}`} disabled={c.level < from}>
+                  {cr.name} (CR {cr.base.cr}){c.level < from ? `: tamer level ${from}` : ''}
+                </option>
+              );
+            })}
+          </optgroup>
         </select>
         </div>
       </div>

@@ -292,3 +292,26 @@ test('UX pass rules: SRD range slip, Soul Bond healing, companions on a long res
   assert.equal(rested.companions[1].hp.current, 5); // 0 HP and stable: half
   assert.equal(rested.resources[0].spent, 0); // pool refills on a long rest
 });
+
+test('ready-made creatures: Carvaloth matches its stat block plus tamer rules', async () => {
+  const { CREATURES, creatureCompanion } = await import('../shared/creatures.ts');
+  const T = await import('../shared/companionTraining.ts');
+  const carv = CREATURES.find((x) => x.name === 'Carvaloth')!;
+  // Tamer 1: the stat block as printed, with the tamer's +2 proficiency bonus (same as its own)
+  const l1 = creatureCompanion(carv, 1, 'c1');
+  assert.equal(l1.armorClass, 13);
+  assert.equal(l1.hp.max, 18);
+  assert.equal(l1.speed, '30 ft.');
+  assert.deepEqual(l1.attacks.map((a) => [a.name, a.toHit, a.damage]), [['Bite', 4, '1d4+2+1d4'], ['Claws', 4, '1d4+2']]);
+  assert.equal(l1.kind, 'Small beast, unaligned (CR 1/2)');
+  assert.equal(T.derive(l1.training!, 1).allowed, 0);
+  // Tamer 6 (table: CR 1/2 at level 6 = 5 improvements, 1 Hit Die): 18 + 1d6 avg 4 + Con 1 = 23, +5 to hit
+  const l6 = creatureCompanion(carv, 6, 'c6');
+  assert.equal(l6.hp.max, 23);
+  assert.equal(l6.hp.current, 23);
+  assert.equal(l6.attacks[0].toHit, 5);
+  assert.equal(T.derive(l6.training!, 6).allowed, 5);
+  assert.equal(T.derive(l6.training!, 6).hitDice, 5);
+  assert.equal(l6.training!.familiar, null); // no bonus improvement or Shared Resilience
+  for (const cr of CREATURES) assert.ok(T.entryLevel(cr.base.cr) >= 1);
+});
