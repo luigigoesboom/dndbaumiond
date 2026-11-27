@@ -315,3 +315,13 @@ test('ready-made creatures: Carvaloth matches its stat block plus tamer rules', 
   assert.equal(l6.training!.familiar, null); // no bonus improvement or Shared Resilience
   for (const cr of CREATURES) assert.ok(T.entryLevel(cr.base.cr) >= 1);
 });
+
+test('damage never goes below 0; flat damage shows its result', async () => {
+  const { roll, damageLabel } = await import('../shared/dice.ts');
+  assert.equal(roll('1-2')!.total, 0); // unarmed strike with STR 7
+  for (let i = 0; i < 50; i++) assert.ok(roll('1d4-3')!.total >= 0);
+  assert.equal(roll('1+3')!.total, 4);
+  assert.equal(damageLabel('1-2'), '0');
+  assert.equal(damageLabel('1+3'), '4');
+  assert.equal(damageLabel('1d4+2'), '1d4+2');
+});

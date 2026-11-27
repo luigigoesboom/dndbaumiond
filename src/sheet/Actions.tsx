@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import { damageLabel } from '../../shared/dice.ts';
 import type { Attack } from '../../shared/character.ts';
 import { newId } from '../../shared/id.ts';
 import { ABILITIES, attackBonus, formatMod, mod, spellAttackBonus, type Ability } from '../../shared/rules.ts';
@@ -99,7 +100,7 @@ export function Actions({ c, update }: Omit<SheetProps, 'catalog'>) {
                         onClick={() => rollDice(`${a.name || 'Attack'} damage`, damageExpr)}
                         title={`Roll ${damageExpr}${a.damageType ? ` ${a.damageType}` : ''}`}
                       >
-                        {damageExpr}
+                        {damageLabel(damageExpr)}
                       </button>
                       {a.damageType && <span className="attack-sub">{a.damageType}</span>}
                     </td>
