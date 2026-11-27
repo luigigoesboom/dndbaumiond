@@ -60,7 +60,7 @@ export function TrainingPanel({
     <section className="training" aria-label={`${label} improvements`}>
       <div className="training-head">
         <h4>Improvements</h4>
-        <span className={`training-count${left < 0 ? ' over' : ''}`}>
+        <span className={`training-count${left < 0 ? ' over' : left > 0 ? ' todo' : ''}`}>
           {d.used} of {d.allowed} used{left > 0 ? ` · ${left} to pick` : left < 0 ? ` · ${-left} too many` : ''}
         </span>
       </div>

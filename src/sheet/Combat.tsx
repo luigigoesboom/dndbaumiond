@@ -51,6 +51,7 @@ export function HpAdjust({ onApply, label, className = '' }: { onApply: (fn: HpC
         inputMode="numeric"
         min={0}
         value={amount}
+        placeholder="Amount"
         onChange={(e) => setAmount(Number.isNaN(e.target.valueAsNumber) ? '' : Math.max(0, e.target.valueAsNumber))}
         aria-label={`Amount to heal or damage ${label}`}
       />

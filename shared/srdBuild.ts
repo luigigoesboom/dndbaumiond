@@ -147,6 +147,16 @@ export function buildCatalog(ruleset: Ruleset, load: SrdLoader): SrdCatalog {
 
 export const bySpellOrder = (a: SrdSpell, b: SrdSpell) => a.level - b.level || a.name.localeCompare(b.name);
 
+/**
+ * A few 2024 SRD spells have their components pasted into the range ("Touch Component: V, S") and an
+ * empty components list. Split them back apart.
+ */
+export function splitRange(range: string, components: string): { range: string; components: string } {
+  const m = /^(.*?)\s+Components?:\s*(.+)$/i.exec(range);
+  if (!m) return { range, components };
+  return { range: m[1].trim(), components: components || m[2].trim() };
+}
+
 export function buildSpells(load: SrdLoader): SrdSpell[] {
   return load(SPELL_FILE)
     .map((s) => ({
@@ -166,5 +176,6 @@ export function buildSpells(load: SrdLoader): SrdSpell[] {
       description: stripMarkdown(text(s.description ?? s.desc)),
       higherLevel: stripMarkdown(text(s.higher_level)),
     }))
+    .map((s) => ({ ...s, ...splitRange(s.range, s.components) }))
     .sort(bySpellOrder);
 }

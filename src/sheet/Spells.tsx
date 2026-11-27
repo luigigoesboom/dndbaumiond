@@ -8,6 +8,10 @@ import { Field, NumberInput, RollButton, Tally, TextArea, TextInput } from './fi
 import { SpellBrowser } from './SpellBrowser.tsx';
 import { type SheetProps, patchById, removeById } from './types.ts';
 
+/** Book spells say "1 action", SRD 2024 says "Action": show them the same way. */
+const castingLabel = (t: string) =>
+  t.replace(/^1 (bonus action|reaction|action)/i, (_, w: string) => w.replace(/\b\w/g, (ch) => ch.toUpperCase()));
+
 function SpellRow({
   spell,
   open,
@@ -46,7 +50,7 @@ function SpellRow({
           {spell.ritual && <abbr title="Ritual">R</abbr>}
         </button>
         <span className="spell-meta">
-          {spell.castingTime}
+          {castingLabel(spell.castingTime)}
           {spell.range && ` · ${spell.range}`}
         </span>
       </div>

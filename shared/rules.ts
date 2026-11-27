@@ -98,6 +98,16 @@ export function withHp(c: Character, hp: HitPoints): Character {
  * HP to max, temp HP gone, slots and resources back, one exhaustion level off.
  * Hit dice: 2014 regains half your total (min 1); 2024 regains all of them.
  */
+/**
+ * Companions after a long rest: at 1+ HP they regain all HP; a stable companion at 0 HP regains half
+ * its maximum (Pocket Familiar "Rest" and Soul Bond, book pp. 196-197).
+ */
+const restedCompanions = (c: Character) =>
+  c.companions.map((p) => ({
+    ...p,
+    hp: { ...p.hp, current: p.hp.current > 0 ? p.hp.max : Math.floor(p.hp.max / 2) },
+  }));
+
 export function longRest(c: Character): Character {
   const regained = c.ruleset === '2024' ? c.hitDice.spent : Math.max(1, Math.floor(c.level / 2));
   return {
@@ -108,6 +118,25 @@ export function longRest(c: Character): Character {
     exhaustion: Math.max(0, c.exhaustion - 1),
     spellcasting: { ...c.spellcasting, slots: c.spellcasting.slots.map((s) => ({ ...s, spent: 0 })) },
     resources: c.resources.map((r) => (r.recharge === 'none' ? r : { ...r, spent: 0 })),
+    companions: restedCompanions(c),
+  };
+}
+
+/**
+ * Soul Bond (book p. 197): when you finish a short rest you can heal your companions from a pool of
+ * 5 × tamer level HP (the "Soul Bond pool" tracker). Heals one companion by up to `amount`, limited by
+ * what's left in the pool and what it's missing; the pool tracker records what was spent.
+ */
+export function soulBondHeal(c: Character, petId: string, amount: number): Character {
+  const pool = c.resources.find((r) => r.classKey === 'soul-bond-pool');
+  const pet = c.companions.find((p) => p.id === petId);
+  if (!pool || !pet || amount <= 0) return c;
+  const n = Math.min(Math.floor(amount), pool.max - pool.spent, pet.hp.max - pet.hp.current);
+  if (n <= 0) return c;
+  return {
+    ...c,
+    resources: c.resources.map((r) => (r === pool ? { ...r, spent: r.spent + n } : r)),
+    companions: c.companions.map((p) => (p === pet ? { ...p, hp: { ...p.hp, current: p.hp.current + n } } : p)),
   };
 }
 

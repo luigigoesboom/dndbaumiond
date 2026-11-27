@@ -3,6 +3,7 @@ import { newId } from './id.ts';
 import { ABILITIES, SKILL_KEYS, type Ability, type Proficiency, type SkillKey } from './rules.ts';
 import { isRuleset, type Recharge, type Ruleset } from './srd.ts';
 import type { Training } from './companionTraining.ts';
+import { splitRange } from './srdBuild.ts';
 
 export interface HitPoints {
   max: number;
@@ -322,8 +323,8 @@ function normalizeSpell(o: Obj): Spell {
     level: num(o.level, 0, 0, 9),
     school: txt(o.school),
     castingTime: txt(o.castingTime),
-    range: txt(o.range),
-    components: txt(o.components),
+    // Spells added before the SRD range fix carry "Touch Component: V, S"; split them on load.
+    ...splitRange(txt(o.range), txt(o.components)),
     duration: txt(o.duration),
     concentration: bool(o.concentration),
     ritual: bool(o.ritual),

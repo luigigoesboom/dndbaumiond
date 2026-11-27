@@ -47,7 +47,8 @@ export function SheetHeader({
 
   function takeLongRest() {
     const hitDice = c.ruleset === '2024' ? 'all your hit dice' : 'half your hit dice';
-    if (window.confirm(`Take a long rest? HP, spell slots, resources and ${hitDice} come back.`)) update(longRest);
+    const pets = c.companions.length ? ' Companions regain their HP too (half, if they’re at 0).' : '';
+    if (window.confirm(`Take a long rest? HP, spell slots, resources and ${hitDice} come back.${pets}`)) update(longRest);
   }
 
   return (

@@ -1,4 +1,5 @@
-import { shortRest, spendHitDie } from '../../shared/rules.ts';
+import { useState } from 'react';
+import { shortRest, soulBondHeal, spendHitDie } from '../../shared/rules.ts';
 import { useRoll } from '../roll/RollContext.tsx';
 import { Tally } from './fields.tsx';
 import type { SheetProps } from './types.ts';
@@ -39,6 +40,7 @@ export function ShortRestDrawer({
           Roll a hit die
         </button>
       </div>
+      <SoulBond c={c} update={update} />
       {c.resources.some((r) => r.recharge === 'short') && (
         <div className="rest-row">
           <span className="hint">
@@ -60,5 +62,54 @@ export function ShortRestDrawer({
       </div>
     </div>
 
+  );
+}
+
+/** Soul Bond: heal companions from the pool as part of the short rest. */
+function SoulBond({ c, update }: Omit<SheetProps, 'catalog'>) {
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const pool = c.resources.find((r) => r.classKey === 'soul-bond-pool');
+  const hurt = c.companions.filter((p) => p.hp.current < p.hp.max);
+  if (!pool || c.companions.length === 0) return null;
+  const left = pool.max - pool.spent;
+  const heal = (id: string, amount: number) => {
+    update((prev) => soulBondHeal(prev, id, amount));
+    setAmounts((a) => ({ ...a, [id]: '' }));
+  };
+  return (
+    <div className="soul-bond rest-row">
+      <span className="hint">
+        <strong>Soul Bond:</strong> {left} of {pool.max} HP left in the pool to heal your companions.
+        {hurt.length === 0 && ' All your companions are at full HP.'}
+      </span>
+      {left > 0 &&
+        hurt.map((p) => {
+          const missing = p.hp.max - p.hp.current;
+          const typed = Number(amounts[p.id] ?? '');
+          return (
+            <div key={p.id} className="soul-bond-row">
+              <span className="pet-name">{p.name || 'Companion'}</span>
+              <span className="muted">
+                {p.hp.current} / {p.hp.max} HP
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={Math.min(left, missing)}
+                placeholder="HP"
+                value={amounts[p.id] ?? ''}
+                onChange={(e) => setAmounts((a) => ({ ...a, [p.id]: e.target.value }))}
+                aria-label={`HP to heal ${p.name || 'companion'} from the Soul Bond pool`}
+              />
+              <button type="button" className="outline-button small" disabled={!(typed > 0)} onClick={() => heal(p.id, typed)}>
+                Heal
+              </button>
+              <button type="button" className="link-button" onClick={() => heal(p.id, missing)}>
+                Heal to full ({Math.min(missing, left)})
+              </button>
+            </div>
+          );
+        })}
+    </div>
   );
 }

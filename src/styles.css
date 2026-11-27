@@ -857,3 +857,25 @@ code { padding: 0 0.25rem; background: var(--panel-2); border-radius: 3px; font-
 
 .augments { display: grid; gap: 0.5rem; margin-top: 0.4rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
 .pick.augment { border-color: #3d6b5a; }
+
+/* ---------------------------------------------------------------- UX pass */
+.library-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1.1rem; margin: -0.4rem 0 1.25rem; }
+.library-label { font-family: var(--font-label); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.library-link { padding: 0.2rem 0; font-size: 0.95rem; color: var(--text); border-bottom: 1px solid transparent; }
+.library-link:hover, .library-link:focus-visible { color: var(--red-bright); border-bottom-color: var(--red-bright); outline: none; }
+.icon-button.danger-hover:hover { color: var(--red-bright); }
+.chip-button { min-height: 30px; padding: 0 0.7rem; font-size: 0.78rem; }
+.hp-adjust input::placeholder { font-family: var(--font-body, inherit); font-weight: 400; font-size: 0.85rem; color: var(--muted); opacity: 0.8; }
+.recharge-tag.augments { border-color: #3d6b5a; color: #7cc4a6; }
+.training-count.todo { color: var(--text); font-weight: 600; }
+.feature-tools { display: flex; justify-content: flex-end; gap: 1.2rem; margin-bottom: -0.4rem; font-size: 0.85rem; }
+.details-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.picture-drop { min-height: 0; padding: 0.55rem 0.8rem; font-size: 0.82rem; }
+.tally.read-only .tally-box:hover { border-color: #6b707a; }
+.tally.read-only .tally-box.spent { background: #3d6b5a; border-color: #3d6b5a; }
+.soul-bond { display: grid; gap: 0.4rem; }
+.soul-bond-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; }
+.soul-bond-row .pet-name { min-width: 9rem; font-weight: 600; }
+.soul-bond-row input { width: 5rem; }
+.subhead-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; }
+.subhead-actions .familiar-pick { margin-left: 0; }

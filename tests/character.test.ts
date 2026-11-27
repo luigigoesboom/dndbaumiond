@@ -262,3 +262,33 @@ test('splicer augments: shared pool, costs, limits, touches, senses, growth horm
   // augments survive save/load
   assert.deepEqual(normalizeCharacter(JSON.parse(JSON.stringify(c))).companions[0].training?.augments, t.augments);
 });
+
+test('UX pass rules: SRD range slip, Soul Bond healing, companions on a long rest', async () => {
+  const { splitRange } = await import('../shared/srdBuild.ts');
+  const { soulBondHeal, longRest } = await import('../shared/rules.ts');
+  const { normalizeCharacter } = await import('../shared/character.ts');
+  assert.deepEqual(splitRange('Touch Component: V, S', ''), { range: 'Touch', components: 'V, S' });
+  assert.deepEqual(splitRange('60 feet Component: V', ''), { range: '60 feet', components: 'V' });
+  assert.deepEqual(splitRange('30 feet', 'V, S'), { range: '30 feet', components: 'V, S' });
+  // spells saved before the fix are repaired on load
+  const old = normalizeCharacter({ spells: [{ name: 'Guidance', range: 'Touch Component: V, S', components: '' }] });
+  assert.equal(old.spells[0].range, 'Touch');
+  assert.equal(old.spells[0].components, 'V, S');
+
+  let c = normalizeCharacter({
+    level: 6,
+    resources: [{ id: 'sb', name: 'Soul Bond pool (HP)', max: 30, spent: 25, recharge: 'long', classKey: 'soul-bond-pool' }],
+    companions: [
+      { id: 'a', name: 'Pip', hp: { max: 20, current: 4, temp: 0 } },
+      { id: 'b', name: 'Bo', hp: { max: 10, current: 0, temp: 0 } },
+    ],
+  });
+  c = soulBondHeal(c, 'a', 100); // limited by the 5 left in the pool
+  assert.equal(c.companions[0].hp.current, 9);
+  assert.equal(c.resources[0].spent, 30);
+  assert.equal(soulBondHeal(c, 'b', 3), c, 'empty pool heals nothing');
+  const rested = longRest(c);
+  assert.equal(rested.companions[0].hp.current, 20); // 1+ HP: all back
+  assert.equal(rested.companions[1].hp.current, 5); // 0 HP and stable: half
+  assert.equal(rested.resources[0].spent, 0); // pool refills on a long rest
+});

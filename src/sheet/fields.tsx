@@ -134,13 +134,25 @@ export function Tally({
   onChange,
   label,
   tone = 'neutral',
+  readOnly = false,
 }: {
   total: number;
   spent: number;
   onChange: (spent: number) => void;
   label: string;
   tone?: 'neutral' | 'good' | 'bad';
+  /** Shows the count but can't be clicked (the number is set elsewhere). */
+  readOnly?: boolean;
 }) {
+  if (readOnly) {
+    return (
+      <span className={`tally ${tone} read-only`} role="img" aria-label={`${label}: ${spent} of ${total}`}>
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} className={`tally-box${i < spent ? ' spent' : ''}`} />
+        ))}
+      </span>
+    );
+  }
   return (
     <span className={`tally ${tone}`} role="group" aria-label={`${label}: ${spent} of ${total} marked`}>
       {Array.from({ length: total }, (_, i) => {

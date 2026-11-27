@@ -231,6 +231,7 @@ export function Companions({ c, update }: Omit<SheetProps, 'catalog'>) {
     <div className="tab-body">
       <div className="tab-subhead">
         <h3>Companions</h3>
+        <div className="subhead-actions">
         <button
           type="button"
           className="link-button"
@@ -254,6 +255,7 @@ export function Companions({ c, update }: Omit<SheetProps, 'catalog'>) {
             </option>
           ))}
         </select>
+        </div>
       </div>
       {c.companions.length === 0 ? (
         <p className="empty">Tamed monsters, pets, familiars and steeds go here, each with its own HP, attacks, rolls and a picture of its stat sheet.</p>

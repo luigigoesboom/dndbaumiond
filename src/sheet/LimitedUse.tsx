@@ -37,17 +37,28 @@ export function LimitedUse({ c, update }: Omit<SheetProps, 'catalog'>) {
           {c.resources.map((r) => {
             const isEditing = editing === r.id;
             const max = resourceMax(c, r);
+            // Splicer points are spent by buying augments on the Companions tab; the tracker just shows the total.
+            const byAugments = r.classKey === 'splicer-points';
             return (
               <li key={r.id}>
                 <div className="resource-line">
                   <span className="resource-name">{r.name}</span>
-                  <span className={`recharge-tag ${r.recharge}`}>{RECHARGE_LABEL[r.recharge]}</span>
+                  <span className={`recharge-tag ${byAugments ? 'augments' : r.recharge}`}>
+                    {byAugments ? 'Augments' : RECHARGE_LABEL[r.recharge]}
+                  </span>
+                  {byAugments && (
+                    <span className="muted resource-note">
+                      {r.spent} of {max} spent · Companions tab
+                    </span>
+                  )}
                   {r.scaling === 'spellcastingMod' && (
                     <span className="muted resource-note" title="Uses equal your spellcasting modifier (minimum 1)">
                       = spellcasting mod
                     </span>
                   )}
-                  {max <= 12 ? (
+                  {byAugments ? (
+                    <Tally total={max} spent={Math.min(r.spent, max)} onChange={() => {}} label={`${r.name} spent on augments`} readOnly />
+                  ) : max <= 12 ? (
                     <Tally total={max} spent={Math.min(r.spent, max)} onChange={(spent) => edit(r.id, { spent })} label={`${r.name} used`} />
                   ) : (
                     <span className="resource-count">

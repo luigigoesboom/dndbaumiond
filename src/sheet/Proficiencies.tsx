@@ -125,16 +125,16 @@ export function Training({ c, update }: Omit<SheetProps, 'catalog'>) {
     <Box caption="Proficiencies & training" className="training-box">
       <div className="training">
         <Field label="Armor">
-          <TextArea rows={1} value={c.proficiencies.armor} onChange={prof('armor')} />
+          <TextArea rows={2} value={c.proficiencies.armor} onChange={prof('armor')} />
         </Field>
         <Field label="Weapons">
           <TextArea rows={2} value={c.proficiencies.weapons} onChange={prof('weapons')} />
         </Field>
         <Field label="Tools">
-          <TextArea rows={1} value={c.proficiencies.tools} onChange={prof('tools')} />
+          <TextArea rows={2} value={c.proficiencies.tools} onChange={prof('tools')} />
         </Field>
         <Field label="Languages">
-          <TextArea rows={1} value={c.proficiencies.languages} onChange={prof('languages')} />
+          <TextArea rows={2} value={c.proficiencies.languages} onChange={prof('languages')} />
         </Field>
       </div>
     </Box>

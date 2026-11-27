@@ -65,15 +65,6 @@ export function CharacterList({
       <header className="roster-head">
         <h1 id="roster-title">My Characters</h1>
         <div className="head-actions">
-          <button type="button" className="outline-button" onClick={onInfo}>
-            Class info
-          </button>
-          <button type="button" className="outline-button" onClick={onClasses}>
-            Custom classes
-          </button>
-          <button type="button" className="outline-button" onClick={onSpells}>
-            Custom spells
-          </button>
           <button type="button" className="outline-button" onClick={() => importInput.current?.click()}>
             Import character
           </button>
@@ -93,6 +84,19 @@ export function CharacterList({
           </button>
         </div>
       </header>
+
+      <nav className="library-nav" aria-label="Library">
+        <span className="library-label">Library</span>
+        <button type="button" className="library-link" onClick={onInfo}>
+          Class info
+        </button>
+        <button type="button" className="library-link" onClick={onClasses}>
+          Custom classes
+        </button>
+        <button type="button" className="library-link" onClick={onSpells}>
+          Custom spells
+        </button>
+      </nav>
 
       {error && <p className="page-message error" role="alert">Something went wrong: {error}</p>}
       {!characters && !error && <p className="page-message">Loading…</p>}
@@ -118,7 +122,7 @@ export function CharacterList({
                 </span>
                 <span className="roster-date">{formatDate(c.updatedAt)}</span>
               </button>
-              <button type="button" className="icon-button" onClick={() => remove(c)} aria-label={`Delete ${c.name}`}>
+              <button type="button" className="icon-button danger-hover" onClick={() => remove(c)} aria-label={`Delete ${c.name}`} title={`Delete ${c.name || 'this character'}`}>
                 <TrashIcon />
               </button>
             </li>
