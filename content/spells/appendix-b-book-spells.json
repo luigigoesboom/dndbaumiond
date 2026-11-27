@@ -1,0 +1,1368 @@
+{
+  "name": "Appendix B (book spells)",
+  "spells": [
+    {
+      "name": "Acid Rain",
+      "level": 3,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "90 feet (20-ft-radius, 60-ft-tall cylinder)",
+      "components": "V, S, M (a drop of acid)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Acid rain fills a 20-ft-radius, 60-ft-tall cylinder centred on a point in range. Creatures in it when cast, entering it for the first time on a turn, or ending a turn there: Dex save, 4d6 acid, half on success.",
+      "higherLevel": "+1d6 per slot level above 3rd.",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Arcanomagnetic Repulsion",
+      "level": 2,
+      "school": "Abjuration",
+      "castingTime": "1 action",
+      "range": "Self (20-ft radius)",
+      "components": "V, S",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Attacks against you with ferrous weapons or ammunition have disadvantage. The area within 20 ft of you is difficult terrain for creatures made of ferrous metal or wearing ferrous armour.\nMagnetic Pulse: on casting and as a bonus action on later turns, one Huge or smaller creature in that difficult terrain makes a Str save or takes 1d6 force and falls prone.",
+      "higherLevel": "+1d6 damage and +5 ft radius per slot level above 2nd.",
+      "classes": [
+        "Cleric",
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Arcanomagnetic Storm",
+      "level": 7,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "150 feet (ten 10-ft cubes)",
+      "components": "V, S, M (a piece of bismuth)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A storm fills up to ten 10-ft cubes, each sharing a face with another. Bonus action at the start of your turns: move one cube to another adjacent spot.\nStarting a turn in it or entering it for the first time on a turn: Dex save, 4d8 lightning, half on success.\nEnding a turn in it: Str save, 4d8 force and prone; half and not prone on success (disadvantage if made of ferrous metal or wearing ferrous armour).\nDifficult terrain for creatures made of or wearing ferrous metal.",
+      "higherLevel": "+1d8 lightning and +1d8 force per slot level above 7th.",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Aura of Impurity",
+      "level": 4,
+      "school": "Abjuration",
+      "castingTime": "1 action",
+      "range": "Self (30-ft radius)",
+      "components": "V",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A 30-ft aura moves with you. Creatures of your choice entering it for the first time on a turn or starting a turn there make a Cha save or are drained until the end of their next turn: they subtract a d4 from ability checks, attack rolls and saves, and HP they regain is halved.",
+      "higherLevel": "",
+      "classes": [
+        "Paladin",
+        "Warlock",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Blinding Radiance",
+      "level": 4,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "Self (10-ft radius)",
+      "components": "V, S, M (a strip of magnesium)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "You shed bright light 50 ft and dim light 50 ft beyond. Creatures moving within 10 ft of you for the first time on a turn or starting a turn there: Con save, 3d10 radiant and blinded until the start of their next turn; half and not blinded on success.",
+      "higherLevel": "+1d10 per slot level above 4th.",
+      "classes": [
+        "Cleric",
+        "Paladin",
+        "Sorcerer",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Bone Cage",
+      "level": 5,
+      "school": "Biomancy (or necromancy)",
+      "castingTime": "1 action",
+      "range": "Self (20-ft radius)",
+      "components": "V, S, M (the bones of at least one non-animated corpse, consumed)",
+      "duration": "1 minute",
+      "concentration": false,
+      "ritual": false,
+      "description": "Bones from corpses within 20 ft form armour. Temporary HP for the duration, per Small or larger corpse: Small 1d6+1, Medium 1d8+2, Large 1d10+5, Huge 1d12+12, Gargantuan 1d20+25.\nAction on a later turn: the armour erupts, spending all remaining temp HP. Every other creature within range makes a Dex save, taking piercing damage equal to the temp HP spent, half on success. However the temp HP are lost, the bones can’t be reused.",
+      "higherLevel": "",
+      "classes": [
+        "Cleric",
+        "Druid",
+        "Paladin",
+        "Warlock",
+        "Wizard",
+        "Tamer (Necromancer)"
+      ]
+    },
+    {
+      "name": "Can’t Trip",
+      "level": 0,
+      "school": "Abjuration",
+      "castingTime": "1 action",
+      "range": "30 feet",
+      "components": "V, S",
+      "duration": "1 round",
+      "concentration": false,
+      "ritual": false,
+      "description": "A willing creature you can see is immune to being knocked prone until the end of your next turn; if it’s prone and not restrained, it stands up. Targets: 2 at 5th level, 3 at 11th, 4 at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Druid",
+        "Wizard",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Can’trip",
+      "level": 0,
+      "school": "Abjuration",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S",
+      "duration": "1 round",
+      "concentration": false,
+      "ritual": false,
+      "description": "Until the start of your next turn, a creature you can see in range that tries to cast a cantrip must pass a spellcasting ability check against your spell save DC or waste its action (not its slot). Ends if it leaves range. Also hinders 1st-level spells at 5th level, 2nd-level at 11th, 3rd-level at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Bard",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Cannotrip",
+      "level": 1,
+      "school": "Abjuration",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Each time a creature you can see in range tries to cast a spell of this spell’s level or lower, it must pass a spellcasting ability check against your spell save DC or waste its action (not its slot).",
+      "higherLevel": "Hinders spells one level higher per slot level above 1st.",
+      "classes": [
+        "Bard",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Chameleon Skin",
+      "level": 1,
+      "school": "Biomancy (or transmutation)",
+      "castingTime": "1 action",
+      "range": "Touch",
+      "components": "V, S, M (red, yellow and blue pigment)",
+      "duration": "Up to 10 minutes",
+      "concentration": true,
+      "ritual": false,
+      "description": "The target and its gear shift colour to match the surroundings. It can Hide as a bonus action, even when only lightly obscured. If it didn’t move on its last turn, Wis (Perception) checks to see it have disadvantage. Creatures that don’t rely on sight (e.g. tremorsense) are unaffected.",
+      "higherLevel": "+1 target per slot level above 1st.",
+      "classes": [
+        "Bard",
+        "Druid",
+        "Ranger",
+        "Wizard",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Concussion",
+      "level": 0,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Audible 100 ft away. A creature you can see makes a Con save or takes 1d8 thunder and is deafened until the start of your next turn. 2d8 at 5th level, 3d8 at 11th, 4d8 at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Conjure Anomaly",
+      "level": 5,
+      "school": "Conjuration",
+      "castingTime": "1 minute",
+      "range": "90 feet",
+      "components": "V, S, M (an aberration component)",
+      "duration": "Up to 1 hour",
+      "concentration": true,
+      "ritual": false,
+      "description": "A random aberration of CR 5 or lower (GM’s choice) appears in range, friendly to you and your companions. It rolls its own initiative and obeys your verbal commands (no action); without commands it only defends itself. It vanishes at 0 HP or when the spell ends.\nIf your concentration breaks, it stays, turns hostile, can’t be dismissed by you, and vanishes 1 hour after it was summoned.",
+      "higherLevel": "+1 CR per slot level above 5th.",
+      "classes": [
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Corrupting Ichor",
+      "level": 1,
+      "school": "Necromancy",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "S, M (some phlegm)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Ranged spell attack: 2d8 necrotic on a hit. Until the target uses an action to wipe off the phlegm, it takes 1d4 necrotic at the start of each of its turns and HP it regains is halved.",
+      "higherLevel": "+1d8 per slot level above 1st (the book is unclear whether this is the hit or the lingering damage).",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Daydream",
+      "level": 1,
+      "school": "Enchantment",
+      "castingTime": "1 action",
+      "range": "30 feet",
+      "components": "V, S, M (a tiny, four-panelled window)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A humanoid you can see makes a Wis save or has disadvantage on Wis (Perception) checks (−5 passive Perception) for the duration. Creatures immune to being charmed are unaffected. If it succeeds by 5 or more it knows magic was tried; otherwise it never notices.",
+      "higherLevel": "Per slot level above 1st: +1 target, or +30 ft range.",
+      "classes": [
+        "Bard",
+        "Druid",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Depth Charge",
+      "level": 3,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "90 feet (20-ft radius)",
+      "components": "V, S, M (some metamorphic rock)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Audible 300 ft away (1,000 ft in liquid). Creatures in a 20-ft-radius sphere: Con save, 7d6 thunder (9d6 if submerged in a liquid), half on success.",
+      "higherLevel": "+1d6 per slot level above 3rd.",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Dreamwalk",
+      "level": 2,
+      "school": "Enchantment",
+      "castingTime": "1 action",
+      "range": "30 feet",
+      "components": "V, S, M (a tiny dreamcatcher)",
+      "duration": "24 hours",
+      "concentration": false,
+      "ritual": true,
+      "description": "Up to ten willing creatures you can see dream lucidly whenever they sleep, and always know when the dream spell targets them. On casting, each can choose to fall asleep instantly, even if it normally can’t be magically put to sleep (e.g. Fey Ancestry).",
+      "higherLevel": "",
+      "classes": [
+        "Bard",
+        "Druid",
+        "Ranger",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Eelskin",
+      "level": 2,
+      "school": "Biomancy (or evocation)",
+      "castingTime": "1 action or 1 bonus action",
+      "range": "Touch",
+      "components": "V, S, M (some jellied eel)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A willing creature’s unarmed strikes and natural weapons become magical, and its first such hit each turn deals +1d8 lightning.\nSlimy: advantage on checks and saves to avoid being grappled or restrained; disadvantage when it tries to grapple.",
+      "higherLevel": "+1d8 per two slot levels above 2nd.",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Endoleech",
+      "level": 2,
+      "school": "Biomancy (or evocation)",
+      "castingTime": "1 action",
+      "range": "Touch",
+      "components": "V, S, M (red, yellow and blue pigment)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Melee spell attack: 5d6 cold on a hit, and the target can’t take reactions until the end of its next turn. Until then its speed is 15 ft lower and yours 15 ft higher.",
+      "higherLevel": "+1d6 per slot level above 2nd.",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Endure",
+      "level": 5,
+      "school": "Necromancy",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S, M (a gem-encrusted cockroach worth 250 gp, consumed)",
+      "duration": "1 minute",
+      "concentration": false,
+      "ritual": false,
+      "description": "A willing creature you can see needs no food or water, ignores exhaustion and the poisoned condition, and can’t be incapacitated, stunned, paralysed or knocked unconscious. Damage that would drop it to 0 HP makes it roll a death save instead; at 3 failures it dies.\nWhen the spell ends it gains a level of exhaustion per failed death save. If alive, it then falls unconscious for as long as the spell lasted; only wish can wake it. If it died and is resurrected, it stays unconscious that long and wakes with 3 levels of exhaustion.",
+      "higherLevel": "Longer duration with a higher slot: 10 minutes at 6th, 1 hour at 7th, 8 hours at 8th, 1 day at 9th.",
+      "classes": [
+        "Cleric",
+        "Druid",
+        "Paladin",
+        "Ranger",
+        "Warlock",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Enrage",
+      "level": 3,
+      "school": "Enchantment",
+      "castingTime": "1 action",
+      "range": "120 feet (20-ft radius)",
+      "components": "V, S, M (a red handkerchief)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Humanoids in the sphere make a Cha save (they may choose to fail) or are enraged: hostile to all creatures, and if concentrating they must pass a DC 10 Con save at the start of each turn or lose concentration.\nAction: force one enraged creature to use its reaction for a melee weapon attack against a random creature in its reach; if it was friendly to that target, it can repeat the save right after. It also repeats the save whenever it takes damage. Afterwards it returns to its old attitude (unless the GM rules otherwise).",
+      "higherLevel": "One more enraged creature attacks per slot level above 3rd.",
+      "classes": [
+        "Bard",
+        "Sorcerer",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Ferocious Strike",
+      "level": 0,
+      "school": "Biomancy (or transmutation)",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Make one weapon attack against a target in reach or range; on a hit it deals +1d4 damage of the weapon’s type. 2d4 at 5th level, 3d4 at 11th, 4d4 at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Bard",
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Feverskin",
+      "level": 5,
+      "school": "Biomancy (or evocation)",
+      "castingTime": "1 action",
+      "range": "Touch",
+      "components": "V, S, M (a red hot chilli pepper, consumed)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Melee spell attack against a creature in reach: 6d6 fire on a hit; repeat the attack as an action on later turns. For the duration your walking speed is +15 ft and you gain 2d6 temporary HP at the start of each of your turns.",
+      "higherLevel": "+1d6 per slot level above 5th.",
+      "classes": [
+        "Cleric",
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard",
+        "Tamer (Infuser)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Firther’s Shadow",
+      "level": 3,
+      "school": "Enchantment",
+      "castingTime": "1 action",
+      "range": "90 feet",
+      "components": "V, S",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A creature you can see makes an Int save. Failure: 4d10 psychic and you learn one thing (d6: 1 its name, 2 a fear, 3 a desire, 4 condition immunities, 5 damage vulnerabilities/resistances/immunities, 6 skill and save proficiencies). Success: half damage, nothing learnt. Int 4 or lower succeeds automatically.\nIf it failed, you can use your action on later turns: Int save, 4d6 psychic and another roll on the table; on a success half damage, nothing learnt, and the spell ends. Ends if it leaves range.",
+      "higherLevel": "+1d10 initial and +1d6 ongoing damage per slot level above 3rd.",
+      "classes": [
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Fixit",
+      "level": 1,
+      "school": "Transmutation",
+      "castingTime": "1 minute",
+      "range": "Touch",
+      "components": "V, S, M (adhesive tape with ducks drawn on it)",
+      "duration": "10 minutes",
+      "concentration": false,
+      "ritual": false,
+      "description": "A broken item up to 20 ft in any dimension is whole for the duration. If you knew its magical function (GM’s call) and it’s common or lower rarity, its magic works too.",
+      "higherLevel": "Rarity that regains its magic: uncommon at 3rd, rare at 5th, very rare at 7th, legendary at 9th.",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Sorcerer",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Flare",
+      "level": 0,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S, M (a strip of magnesium)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Ranged spell attack: 1d8 radiant; on a critical hit, attacks against the target have advantage until the end of your next turn. Or shoot it into the air: bright light 20 ft and dim 20 ft beyond until the end of your next turn. At 5th/11th/17th level: 2d8/3d8/4d8 and light radius 30/40/50 ft.",
+      "higherLevel": "",
+      "classes": [
+        "Cleric",
+        "Sorcerer",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Flipperform",
+      "level": 1,
+      "school": "Biomancy (or transmutation)",
+      "castingTime": "1 action",
+      "range": "30 feet",
+      "components": "V, S, M (a fish’s fin)",
+      "duration": "1 hour",
+      "concentration": false,
+      "ritual": true,
+      "description": "A willing creature grows webbed fingers and gains a swimming speed equal to its walking speed.",
+      "higherLevel": "+1 creature and double the duration per slot level above 1st.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Sorcerer",
+        "Wizard",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Food Coma",
+      "level": 3,
+      "school": "Enchantment",
+      "castingTime": "1 minute",
+      "range": "Touch",
+      "components": "V, S, M (a turkey drumstick and a cranberry-coloured ruby worth 50+ gp, consumed)",
+      "duration": "1 hour",
+      "concentration": false,
+      "ritual": true,
+      "description": "A willing creature that eats the whole enchanted drumstick sleeps, unconscious, for 1 hour; only damage, greater restoration or wish wakes it early. After the full hour it wakes refreshed with all HP restored. Woken early: no effect (and it’s grumpy).",
+      "higherLevel": "+1 drumstick (one more creature) per slot level above 3rd.",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Druid",
+        "Paladin",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Frogskin",
+      "level": 4,
+      "school": "Biomancy (or transmutation)",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S, M (some frogspawn)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Melee spell attack against a creature in reach: 3d10 poison and poisoned until the end of your next turn; repeat the attack as an action on later turns.\nSlimy: advantage to avoid being grappled or restrained, disadvantage when you grapple. Creatures grappling you or grappled by you make a Con save at the start of each of their turns: 3d10 poison, half on success.",
+      "higherLevel": "+1d10 to both damages per slot level above 4th.",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Fungal Infection",
+      "level": 4,
+      "school": "Biomancy (or necromancy)",
+      "castingTime": "1 action",
+      "range": "90 feet (15-ft radius)",
+      "components": "V, S, M (a mushroom)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Creatures in the sphere make a Con save or are cursed with a fungus you choose:\n• Amanita Rotgut: 2d6 poison now and poisoned; 2d6 poison at the end of each later turn.\n• Necrotising Zygomycosis: 2d8 necrotic now and at the start of each of its turns.\n• Psilocybin Quickitrippiae: rolls a d4 at the start of each turn; on a 1 it doesn’t move or act.\n• Paralysing Mucorales: stunned from the end of each of its turns to the start of the next; paralysed instead if it failed its last save by 5+.\n• Raging Henbane: charmed by you; uses its reaction at the start of each turn to attack a random creature in reach other than you.\n• Veiled Lady: disadvantage on Dex saves; ranged attacks against it have advantage.\nIt repeats the save at the end of each turn (after the effect), ending it on a success.",
+      "higherLevel": "Per slot level above 4th: Amanita +1d6, Zygomycosis +1d8. At 6th level or higher, pick two fungi.",
+      "classes": [
+        "Druid",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Gravity Repulsion",
+      "level": 4,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "Self (20-ft radius)",
+      "components": "V, S",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Ranged weapon attacks against you have disadvantage. The area within 20 ft of you is difficult terrain for creatures you choose.\nGravity Pulse: on casting and as a bonus action on later turns, one Huge or smaller creature you can see within 20 ft makes a Str save or is pushed 10 ft, knocked prone and takes 3d6 force.",
+      "higherLevel": "Per slot level above 4th: +1d6, and +5 ft to the difficult-terrain radius and pulse range.",
+      "classes": [
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Gravity Smash",
+      "level": 5,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "120 feet (40-ft radius, 100-ft-high cylinder)",
+      "components": "V, S",
+      "duration": "Up to 1 round",
+      "concentration": true,
+      "ritual": false,
+      "description": "The cylinder is difficult terrain until the start of your next turn. When the spell ends, creatures in it make a Str save: 4d10 force and prone if it ended early, 8d10 force and prone if it lasted to the start of your next turn; half and not prone on success.",
+      "higherLevel": "+1d10 to both values per slot level above 5th.",
+      "classes": [
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Howl",
+      "level": 0,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "Self (1,000-ft radius)",
+      "components": "V",
+      "duration": "1 round",
+      "concentration": false,
+      "ritual": false,
+      "description": "A magical animal call (any you’ve heard), audible to 1,000 ft. One creature you’re familiar with understands your meaning if it hears it, and can reply the same way. Others understand it only with comprehend languages or similar magic, or if they can understand beasts.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Humperdink’s Halitosis",
+      "level": 1,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "Self (15-ft cone)",
+      "components": "V, S",
+      "duration": "Up to 1 round",
+      "concentration": true,
+      "ritual": false,
+      "description": "Acidic fumes fill a 15-ft cone and spread around corners: Con save, 3d4 acid, half on success. They linger until the end of your next turn (or a moderate wind); creatures ending their turn inside save again.",
+      "higherLevel": "+1d4 per slot level above 1st.",
+      "classes": [
+        "Bard",
+        "Sorcerer",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Incorporeality",
+      "level": 5,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "Touch",
+      "components": "V, S",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A willing creature and its gear turn translucent. At the start of each of its turns it can become incorporeal until the end of that turn: advantage on Stealth, resistance to nonmagical bludgeoning/piercing/slashing, and it moves through creatures and objects as difficult terrain. Ending a turn inside an object shunts it to the nearest free space, taking 1d10 force per 5 ft.",
+      "higherLevel": "At 7th level or higher, per slot level above 6th: +1 target, or a longer duration (10 minutes at 7th, 1 hour at 8th, 8 hours at 9th).",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Inequality",
+      "level": 2,
+      "school": "Enchantment",
+      "castingTime": "1 action",
+      "range": "30 feet",
+      "components": "V, S, M (a drop of blood and water, mixed)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Pick two creatures you can see in range: one favoured, one disfavoured. If the disfavoured one fails a Cha save: the favoured adds a d4 to its attack rolls and saves and the disfavoured subtracts a d4; the disfavoured’s speed is halved and the favoured’s increases by half. Ends for the pair if either is knocked unconscious or dies. A favoured target can’t also benefit from bless; a disfavoured one can’t be affected by bane.",
+      "higherLevel": "One more pair per two slot levels above 2nd.",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Paladin",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Influenza",
+      "level": 3,
+      "school": "Biomancy (or necromancy)",
+      "castingTime": "1 action",
+      "range": "Self (30-ft cone)",
+      "components": "V, S, M (some pollen)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A sneeze (audible 300 ft) fills a 30-ft cone: Dex save, 3d6 poison and poisoned for the duration; half and not poisoned on success. A poisoned creature repeats a Con save at the end of each turn to end it.\nWhile poisoned it rolls a d12 at the start of each turn: on 3 or lower it’s incapacitated until the start of its next turn, and creatures within 5 ft must pass a Con save or catch it too.",
+      "higherLevel": "Per slot level above 3rd: +1d6, and the coughing-fit threshold rises by 1.",
+      "classes": [
+        "Cleric",
+        "Druid",
+        "Warlock",
+        "Tamer (Necromancer)"
+      ]
+    },
+    {
+      "name": "Initiative",
+      "level": 1,
+      "school": "Enchantment",
+      "castingTime": "1 reaction, when initiative is rolled",
+      "range": "30 feet",
+      "components": "V, S, M (a coffee bean)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "A willing creature you can see: if surprised, it no longer is and acts normally in the first round; otherwise it has advantage on that initiative roll.",
+      "higherLevel": "+1 creature per slot level above 1st.",
+      "classes": [
+        "Bard",
+        "Ranger",
+        "Sorcerer",
+        "Wizard",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Lungburst",
+      "level": 6,
+      "school": "Biomancy (or evocation)",
+      "castingTime": "1 action",
+      "range": "90 feet",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "A creature you can see makes a Con save (disadvantage if holding its breath): 7d6 thunder + 7d6 necrotic and it starts suffocating; half and no suffocation on success. It repeats the save at the end of each turn to stop suffocating. Creatures that don’t breathe are immune; greater restoration, heal or wish ends it.",
+      "higherLevel": "+1d6 thunder and +1d6 necrotic per slot level above 6th.",
+      "classes": [
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Magnetite Shard",
+      "level": 3,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "90 feet (20-ft radius)",
+      "components": "V, S, M (a piece of magnetite)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Creatures in the sphere: Dex save, 4d6 cold + 3d6 piercing, half on success. Creatures made of ferrous material or wearing ferrous armour have disadvantage.",
+      "higherLevel": "+1d6 cold per slot level above 3rd.",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Magnetobolt",
+      "level": 0,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "90 feet",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Ranged spell attack: 1d6 force, and the target makes a Str save or falls prone (disadvantage if made of ferrous metal or wearing ferrous armour). 2d6 at 5th level, 3d6 at 11th, 4d6 at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Mass Leech",
+      "level": 3,
+      "school": "Necromancy",
+      "castingTime": "1 action",
+      "range": "Self (20-ft radius)",
+      "components": "V, S, M (a live leech that has fed on humanoid blood in the past 24 hours)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Creatures of your choice within 20 ft: Con save, 2d8 necrotic, half on success. You regain HP equal to half the necrotic damage dealt to Small or larger creatures.",
+      "higherLevel": "+1d8 per slot level above 3rd.",
+      "classes": [
+        "Cleric",
+        "Warlock",
+        "Wizard",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Mechamagic",
+      "level": 4,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "Touch",
+      "components": "V, S, M (adhesive tape with gorillas drawn on it)",
+      "duration": "1 hour",
+      "concentration": false,
+      "ritual": false,
+      "description": "One item gains a property by type:\n• Armour: 1d4 temp HP at the start of each of the wearer’s turns.\n• Belt: flying speed 30 ft.\n• Boots: +10 ft walking speed, triple jump distance.\n• Cloak: advantage on Stealth to hide; can hide while lightly obscured.\n• Gloves: climbing speed equal to walking speed, climbs difficult surfaces and ceilings without checks, advantage on grappling checks.\n• Headwear: no need to breathe, advantage on saves against being poisoned, resistance to poison.\nCasting it again ends the previous casting.",
+      "higherLevel": "+1 item per slot level above 4th.",
+      "classes": [
+        "Bard",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Mireball",
+      "level": 3,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "150 feet (15-ft radius)",
+      "components": "V, S, M (a tiny ball of guano and mud)",
+      "duration": "1 minute",
+      "concentration": false,
+      "ritual": false,
+      "description": "Creatures in the sphere: Str save, 3d10 bludgeoning and prone; half and not prone on success. For 1 minute the area is slick, sticky mud: the first time a creature moves through it on a turn, Dex save against your spell save DC or fall prone (no save if moving at half speed).",
+      "higherLevel": "+1d10 per slot level above 3rd.",
+      "classes": [
+        "Bard",
+        "Druid",
+        "Sorcerer",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Mortiferous Pulse",
+      "level": 2,
+      "school": "Biomancy (or necromancy)",
+      "castingTime": "1 action",
+      "range": "Self (50-ft line)",
+      "components": "V, S, M (a dead animal)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Creatures in a 5-ft-wide, 50-ft-long line from you: Dex save, 3d8 necrotic, half on success.",
+      "higherLevel": "+1d8 per slot level above 2nd.",
+      "classes": [
+        "Druid",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Peppermint Plate",
+      "level": 1,
+      "school": "Abjuration",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S, M (well-chewed peppermint chewing gum)",
+      "duration": "Up to 1 hour",
+      "concentration": true,
+      "ritual": false,
+      "description": "+1 AC, and a creature that hits you with a melee attack takes 1d4 fire (at most once per turn).",
+      "higherLevel": "+1d4 fire per slot level above 1st.",
+      "classes": [
+        "Cleric",
+        "Paladin",
+        "Sorcerer",
+        "Warlock",
+        "Wizard",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Pins & Needles",
+      "level": 0,
+      "school": "Biomancy (or evocation)",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "A creature you can see makes a Con save or takes 1d8 psychic; failing by 5 or more also gives it disadvantage on its next attack roll before the end of its next turn. 2d8 at 5th level, 3d8 at 11th, 4d8 at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Power Word Shield",
+      "level": 7,
+      "school": "Abjuration",
+      "castingTime": "1 reaction, when a creature you can see is targeted by an attack or spell",
+      "range": "60 feet",
+      "components": "V",
+      "duration": "1 round",
+      "concentration": false,
+      "ritual": false,
+      "description": "Until the end of its next turn the creature is immune to all damage except psychic, has advantage on all saving throws, and other power word spells don’t affect it. It stops being poisoned, and any flames on it go out.",
+      "higherLevel": "",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Sorcerer",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Preserve",
+      "level": 2,
+      "school": "Biomancy (or abjuration)",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S, M (some ether)",
+      "duration": "24 hours",
+      "concentration": false,
+      "ritual": false,
+      "description": "Creatures in a 10-ft-radius sphere on a point you can see make a Cha save or are soulbound for 24 hours. If one dies while soulbound, its corpse can be harvested any time in the next 24 hours (book p. 87); starting the harvest ends the spell for that corpse. Creatures with robust or stronger essence (typically CR 7+) succeed automatically.",
+      "higherLevel": "Higher auto-success threshold: potent (about CR 12) at 4th, mythic (about CR 18) at 6th, deific (about CR 25) at 8th.",
+      "classes": [
+        "Cleric",
+        "Druid",
+        "Paladin",
+        "Ranger",
+        "Wizard",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Primal Scent",
+      "level": 0,
+      "school": "Divination",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "S",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Advantage on your next ability check that relies on smell, and a d20 roll of 4 or lower counts as a 5. From 5th level, any smell-based check treats 7 or lower as 8; 10→11 at 11th; 13→14 at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Protection",
+      "level": 2,
+      "school": "Abjuration",
+      "castingTime": "1 action",
+      "range": "30 feet",
+      "components": "V, S, M (a miniature silver shield worth 10 gp, consumed)",
+      "duration": "Up to 1 hour",
+      "concentration": true,
+      "ritual": false,
+      "description": "A ward circles a willing creature you can see. Just before it next takes non-psychic damage, it gains resistance to all damage except psychic (including that hit) until the end of its next turn; then the spell ends on it.",
+      "higherLevel": "+1 target per slot level above 2nd.",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Druid",
+        "Paladin",
+        "Ranger",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Riptide",
+      "level": 2,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "300 feet",
+      "components": "V, S",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Pick a creature you can see in at least 2 ft of water, and a direction. At the start of each of its turns it makes a Str save: on a failure it’s dragged 30 ft that way and its swimming speed is 0 until the start of its next turn. Bonus action: change the direction. Ends if it leaves range or the water is shallower than 2 ft.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard",
+        "Tamer (Infuser)"
+      ]
+    },
+    {
+      "name": "Shackles of Pain",
+      "level": 4,
+      "school": "Abjuration",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S, M (a pair of manacles)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Link a willing creature (the source) to another creature (the target), which makes a Cha save or is linked for 1 minute: whenever the source takes damage, the target takes psychic damage equal to half of it (before your concentration save, if you are the source). The target repeats the save each time it takes this damage.",
+      "higherLevel": "",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Paladin",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Shielding Word",
+      "level": 2,
+      "school": "Abjuration",
+      "castingTime": "1 reaction, when a creature you can see is hit by an attacker you can see or fails a Str or Dex save",
+      "range": "30 feet",
+      "components": "V",
+      "duration": "1 round",
+      "concentration": false,
+      "ritual": false,
+      "description": "The creature gains 15 temporary HP just before it takes the triggering damage; they last until the start of its next turn.",
+      "higherLevel": "Per slot level above 2nd: +30 ft range or +5 temp HP.",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Paladin",
+        "Sorcerer",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Smokescreen",
+      "level": 0,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "Self (5-ft-wide, 10-ft-high cylinder)",
+      "components": "V, S, M (a puffball mushroom)",
+      "duration": "Up to 1 round",
+      "concentration": true,
+      "ritual": false,
+      "description": "Dense smoke heavily obscures a 5-ft-wide, 10-ft-high cylinder centred on you until the start of your next turn; it stays put or moves with you (your choice). Maximum size: 15 ft wide and 20 ft high at 5th level, 25/30 ft at 11th, 35/40 ft at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Wizard",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Spark",
+      "level": 0,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Ranged spell attack: 1d8 lightning; on a critical hit the target is also blinded until the end of its next turn. Two sparks at 5th level, three at 11th, four at 17th (separate attacks, same or different targets).",
+      "higherLevel": "",
+      "classes": [
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Spore Cloud",
+      "level": 0,
+      "school": "Biomancy (or conjuration)",
+      "castingTime": "1 action",
+      "range": "Self (5-ft radius)",
+      "components": "V, S, M (a toadstool)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Each other creature within 5 ft makes a Con save or takes 1d4 poison; failing by 5 or more also poisons it until the end of its next turn. 2d4 at 5th level, 3d4 at 11th, 4d4 at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Stalker’s Eye",
+      "level": 0,
+      "school": "Enchantment",
+      "castingTime": "1 action",
+      "range": "Touch",
+      "components": "V, S, M (a small magnifying lens)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A willing creature makes its next attack with advantage, then the spell ends. That attack is a critical hit on 19–20 from 5th level, 18–20 from 11th, 17–20 from 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Bard",
+        "Druid",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Stench",
+      "level": 3,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "90 feet (20-ft radius)",
+      "components": "V, S, M (a skunk’s tail)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A sphere of noxious fumes. Entering it for the first time on a turn or starting a turn there: Con save, 3d6 poison and poisoned until the end of its next turn; half and not poisoned on success. While poisoned this way it has disadvantage on concentration saves.",
+      "higherLevel": "+1d6 per slot level above 3rd.",
+      "classes": [
+        "Bard",
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Sugar Rush",
+      "level": 2,
+      "school": "Biomancy (or transmutation)",
+      "castingTime": "1 action",
+      "range": "30 feet",
+      "components": "V, S, M (some candy)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A willing creature gets +15 ft speed and +1 AC, and can Dash, Disengage, Hide or Use an Object as a bonus action. When the spell ends, or if it doesn’t move at least its walking speed by the end of a turn, it’s poisoned until the end of its next turn.",
+      "higherLevel": "+1 target per slot level above 2nd.",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Paladin",
+        "Sorcerer",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Swarm",
+      "level": 0,
+      "school": "Biomancy (or conjuration)",
+      "castingTime": "1 action",
+      "range": "90 feet",
+      "components": "V, S, M (a spider sac)",
+      "duration": "1 round",
+      "concentration": false,
+      "ritual": false,
+      "description": "The target makes a Dex save or is poisoned until the end of its next turn. On a failure it also takes poison damage: 1d10 at 5th level, 2d10 at 11th, 3d10 at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Switcheroo",
+      "level": 3,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "90 feet",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Swap places with a Large or smaller creature you can see in range: it makes a Cha save (a willing creature can choose to fail) or you both teleport. It succeeds automatically if either space can’t fit the other.",
+      "higherLevel": "+30 ft range per slot level above 3rd; Huge targets at 6th, Gargantuan at 9th.",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Sorcerer",
+        "Warlock",
+        "Wizard",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Tentacle Lash",
+      "level": 4,
+      "school": "Biomancy (or transmutation)",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S, M (a miniature plunger)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Your arm becomes a long tentacle. On casting and as an action on later turns: melee spell attack against a creature within 30 ft, 5d8 bludgeoning; a Huge or smaller target then makes a Str save or you knock it prone, shove it 5 ft, or take an item it’s holding. It also works as a grappling hook or rope (GM’s call).",
+      "higherLevel": "+1d8 per slot level above 4th.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "The Bends",
+      "level": 3,
+      "school": "Biomancy (or transmutation)",
+      "castingTime": "1 action",
+      "range": "90 feet",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "A creature you can see makes a Con save: 5d8 poison and poisoned for 1 minute (repeat the save at the end of each turn); half and not poisoned on success. Use d10s instead of d8s if it’s fully underwater.",
+      "higherLevel": "+1d8 per slot level above 3rd.",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Totem Arrows",
+      "level": 4,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "Touch",
+      "components": "V, S, M (a quiver containing at least one piece of ammunition)",
+      "duration": "Up to 1 hour",
+      "concentration": true,
+      "ritual": false,
+      "description": "Ammunition in the quiver carries a spirit; creatures hit (for Hawk, targeted) also suffer its effect. Bonus action: change the spirit.\n• Cat: +1d6 slashing (2d6 if the attack had advantage).\n• Elk: +1d6 bludgeoning, and Str save or knocked prone or shoved 5 ft.\n• Hawk: ignores half and three-quarters cover.\n• Hogweed: Con save or blinded until the end of its next turn.\n• Psilocybin: Wis save or \"tripping\" for the duration (d4 each turn: on a 1 incapacitated for that turn and the effect ends).\n• Roc: Str save or speed 0 and lifted 20 ft until the end of its next turn, then it falls.\n• Snake: +1d6 poison, and Con save or poisoned (repeat at the end of each turn).\n• Spider: Dex save or restrained until the end of its next turn (action: Athletics or Acrobatics against your spell save DC to escape).",
+      "higherLevel": "At 5th level or higher, concentration up to 8 hours.",
+      "classes": [
+        "Druid",
+        "Ranger"
+      ]
+    },
+    {
+      "name": "Water Whip",
+      "level": 0,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Pick water (at least 1 gallon) you can see in range; melee spell attack against a creature within 30 ft of it: 1d6 slashing, and a Large or smaller target makes a Str save or is pulled 10 ft toward the water. 2d6 and 15 ft at 5th level, 3d6 and 20 ft at 11th, 4d6 and 25 ft at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Weave Entanglement",
+      "level": 6,
+      "school": "Abjuration",
+      "castingTime": "1 action",
+      "range": "90 feet (20-ft radius)",
+      "components": "V, S, M (a piece of felt)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "In the sphere, a creature casting a spell of 1st level or higher makes a spellcasting ability check against your spell save DC. On a failure the spell works but also triggers a d10 effect: 1 gravity smash, 2 phantasmal killer, 3 confusion, 4 fireball, 5 zippit!, 6 web, 7 darkness, 8 silence, 9 the caster regains 2d10 HP, 10 no spell slot is used.\nExtra spells target or centre on the caster, use its spell save DC, and need no concentration. At initiative count 20 each round, roll a d20 per ongoing extra effect; it ends on 11 or higher.",
+      "higherLevel": "+10 ft radius per slot level above 6th.",
+      "classes": [
+        "Bard",
+        "Sorcerer",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Weavebend",
+      "level": 4,
+      "school": "Abjuration",
+      "castingTime": "1 reaction, when you see a creature in range casting a spell",
+      "range": "60 feet",
+      "components": "S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Redirect a spell of 3rd level or lower: move a ranged spell attack to another target within 10 ft of the original, or shift its area up to 10 ft in any direction. For a spell of 4th level or higher, you need a spellcasting ability check against DC 10 + its level.",
+      "higherLevel": "Automatic for spells of a lower level than the slot you use (5th or higher).",
+      "classes": [
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Zippit!",
+      "level": 3,
+      "school": "Biomancy (or transmutation)",
+      "castingTime": "1 reaction, when a creature in range vocalises",
+      "range": "60 feet",
+      "components": "V, S",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "The creature makes a Con save or its mouth fuses shut (silenced). If it was casting a spell with verbal components, its action is wasted but not the slot. At the end of each of its turns it can make a Str save to tear its mouth open (1d8 slashing, no longer silenced), or use an action and a blade to cut it open (1d8 slashing).",
+      "higherLevel": "+1d8 per slot level above 3rd.",
+      "classes": [
+        "Bard",
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard",
+        "Tamer (Splicer)"
+      ]
+    }
+  ]
+}

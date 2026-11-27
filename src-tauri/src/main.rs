@@ -3,6 +3,7 @@
 
 mod commands;
 mod db;
+mod seed;
 
 use std::{path::PathBuf, sync::Mutex, thread, time::Duration};
 
@@ -24,7 +25,13 @@ fn main() {
                 }
             };
             eprintln!("[db] {}", path.display());
-            app.manage(commands::Db(Mutex::new(db::open(&path)?)));
+            let mut conn = db::open(&path)?;
+            // Built-in classes, spells and Class info (content/ in the repo).
+            match seed::seed(&mut conn) {
+                Ok(r) => eprintln!("[content] added {:?} updated {:?} adopted {:?}", r.added, r.updated, r.adopted),
+                Err(e) => eprintln!("[content] couldn't add built-in content: {e}"),
+            }
+            app.manage(commands::Db(Mutex::new(conn)));
             Ok(())
         })
         // Close handshake: hold the window, ask the page to flush pending saves; the page

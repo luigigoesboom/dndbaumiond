@@ -1,0 +1,851 @@
+{
+  "name": "Chapter 13 spells",
+  "spells": [
+    {
+      "name": "Bakuryo’s Blessèd Blizzard",
+      "level": 5,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "Self (20-ft radius)",
+      "components": "V, S, M (a mithral snowflake worth 500+ gp)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A freezing 20-ft aura moves with you. When you cast it, and when a creature you can see enters it for the first time on a turn, choose whether to bless it.\nBlessed: +2 AC while in the aura (stays blessed until the spell ends).\nNot blessed: Con save; on a failure 4d8 cold and speed 0 while in the aura, on a success half damage and speed halved while in the aura.",
+      "higherLevel": "+1d8 per slot level above 5th.",
+      "classes": [
+        "Cleric",
+        "Druid",
+        "Paladin",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Bloodweave",
+      "level": 2,
+      "school": "Enchantment",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S",
+      "duration": "1 round",
+      "concentration": false,
+      "ritual": false,
+      "description": "A Humanoid you can see makes a Con save. On a failure it uses its reaction to move up to its speed in a direction you choose, then uses its action on its next turn to fall prone, drop what it holds, or make one weapon attack against a creature you choose. Creatures of CR or level 5+ automatically succeed.",
+      "higherLevel": "The auto-success CR/level rises by 3 per slot level above 2nd. At 5th level or higher it can target any creature with blood.",
+      "classes": [
+        "Bard",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Cage of Frozen Tears",
+      "level": 4,
+      "school": "Conjuration",
+      "castingTime": "1 minute",
+      "range": "Touch",
+      "components": "V, S, M (a snowflake)",
+      "duration": "24 hours",
+      "concentration": false,
+      "ritual": false,
+      "description": "You trap a 20-ft-radius circle of ground (Investigation vs your spell save DC to find). Trigger, chosen on casting: a creature of a type you specify enters or reaches the centre; any creature not designated enters or reaches the centre; or your reaction.\nWhen triggered, each creature in the area makes a Dex save: on a failure 2d8 piercing + 2d8 cold and restrained for 1 minute; on a success half and not restrained. A creature can use its action for a Str check vs your DC to free itself or a creature in reach.\nA restrained creature starting its turn there makes a Wis save or is frightened until the start of its next turn (and can’t try the Str check). Ending its turn restrained: 2d8 cold.",
+      "higherLevel": "Cold damage +1d8 per slot level above 4th.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Calm Air",
+      "level": 2,
+      "school": "Transmutation",
+      "castingTime": "1 bonus action",
+      "range": "120 feet (60-ft cube)",
+      "components": "V, S",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "In a 60-ft cube, wind goes still, poisonous gases stop flowing, and air-based spells of a lower level than this one (such as wind drake) are prevented or suppressed.",
+      "higherLevel": "Suppresses higher-level air spells with a higher slot.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Calm Earth",
+      "level": 2,
+      "school": "Transmutation",
+      "castingTime": "1 bonus action",
+      "range": "120 feet (60-ft cube)",
+      "components": "V, S",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "In a 60-ft cube, rockslides halt, tremors are soothed, and earth-based spells of a lower level than this one (such as earthen uppercut) are prevented or suppressed.",
+      "higherLevel": "Suppresses higher-level earth spells with a higher slot.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Calm Flames",
+      "level": 2,
+      "school": "Transmutation",
+      "castingTime": "1 bonus action",
+      "range": "120 feet (60-ft cube)",
+      "components": "V, S",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "In a 60-ft cube, fires die to embers or go out, and fire-based spells of a lower level than this one (such as flaming sphere) are prevented or suppressed.",
+      "higherLevel": "Suppresses higher-level fire spells with a higher slot.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Calm Waters",
+      "level": 2,
+      "school": "Transmutation",
+      "castingTime": "1 bonus action",
+      "range": "120 feet (60-ft cube)",
+      "components": "V, S",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "In a 60-ft cube, rough water becomes swimmable, and water-based spells of a lower level than this one (such as riptide) are prevented or suppressed.",
+      "higherLevel": "Suppresses higher-level water spells with a higher slot.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Cloud Stride",
+      "level": 4,
+      "school": "Transmutation",
+      "castingTime": "1 minute",
+      "range": "30 feet",
+      "components": "V, S, M (a mithral feather worth 100+ gp, consumed)",
+      "duration": "24 hours",
+      "concentration": false,
+      "ritual": true,
+      "description": "Up to ten willing creatures you can see can walk on heavily obscuring water vapour (cloud, fog, mist) as if solid. Each can switch this off or on as a bonus action.\nAffected creatures fall 60 ft per round, take no falling damage and land on their feet. Jump distance is quadrupled when jumping off vapour, leaving an obvious contrail.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Sorcerer",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Cyclone",
+      "level": 5,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S, M (a smoke-filled crystal)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "You gain a 30-ft flying speed and can hover; weapon attack rolls against you have disadvantage.\nBonus action each turn: melee or ranged spell attack against a creature within 30 ft; on a hit 3d8 bludgeoning and pushed 15 ft away.",
+      "higherLevel": "Per slot level above 5th: damage reduction +1d10 and blast +1d8. (The damage reduction itself is missing from the pasted text.)",
+      "classes": [
+        "Druid",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Dash Strike",
+      "level": 0,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Move up to 10 ft, then make an unarmed strike or melee weapon attack against a creature in reach. Right after, you can move up to 10 ft without provoking opportunity attacks. Distance: 15 ft at 5th level, 20 ft at 11th, 25 ft at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Bard",
+        "Druid",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Earthen Fist",
+      "level": 0,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "10 feet",
+      "components": "S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Melee spell attack against a creature within 10 ft: 1d8 bludgeoning, and it makes a Str save or you knock it prone or push it 5 ft away (your choice). Scales to 2d8/10 ft at 5th level, 3d8/15 ft at 11th, 4d8/20 ft at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Druid"
+      ]
+    },
+    {
+      "name": "Earthen Uppercut",
+      "level": 1,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "Self (30-ft line)",
+      "components": "S, M (a mosaic tile)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Stone erupts in a 30-ft long, 10-ft wide, 10-ft high line. Dex save: on a failure 1d10 bludgeoning and flung 10 ft in a direction you choose, landing prone; on a success half and not flung.",
+      "higherLevel": "+1d10 damage and +5 ft fling distance per slot level above 1st.",
+      "classes": [
+        "Druid",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Eruption",
+      "level": 5,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "90 feet (20-ft-radius circle)",
+      "components": "S, M (a broken stone tile)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Jagged rock spikes burst from a stone or earth surface in a 20-ft radius; the area becomes difficult terrain (each 5-ft patch takes 1 minute to clear by hand). Str save (Huge or larger have advantage): on a failure 4d8 piercing and thrown 2d6 × 10 ft straight up; on a success half and not thrown.",
+      "higherLevel": "+1d8 per slot level above 5th. Thrown distance: 2d8 × 10 ft at 6th, 2d10 × 10 at 7th, 2d12 × 10 at 8th, 2d20 × 10 at 9th.",
+      "classes": [
+        "Druid",
+        "Sorcerer"
+      ]
+    },
+    {
+      "name": "Extract Shirikodama",
+      "level": 3,
+      "school": "Necromancy",
+      "castingTime": "1 action",
+      "range": "15 feet",
+      "components": "V, S, M (a slice of cucumber)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "A creature you can see makes a Cha save (soulless creatures automatically succeed). On a failure it takes 8d6 necrotic, you regain HP equal to half the damage, and you have advantage on your next attack roll, ability check or save before the end of your next turn. On a success, half damage and no benefits.",
+      "higherLevel": "+1d6 per slot level above 3rd.",
+      "classes": [
+        "Cleric",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Flash",
+      "level": 1,
+      "school": "Evocation",
+      "castingTime": "1 reaction, when a creature within 10 ft targets you with an attack",
+      "range": "10 feet",
+      "components": "S, M (a bead of magnesium)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "The attacker makes a Con save or is blinded until the end of its next turn.",
+      "higherLevel": "",
+      "classes": [
+        "Cleric",
+        "Druid",
+        "Paladin",
+        "Sorcerer",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Flashbang",
+      "level": 3,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "60 feet (10-ft-radius sphere)",
+      "components": "V, S, M (a handful of metal powder)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "A flash and bang (heard 600 ft away) in a 10-ft radius. Con save: on a failure 2d8 thunder and blinded and deafened for 1 minute (repeat the save at the end of each turn); on a success half and no conditions.",
+      "higherLevel": "+1d8 damage and +5 ft radius per slot level above 3rd.",
+      "classes": [
+        "Bard",
+        "Ranger",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Flaming Tiger Leap",
+      "level": 3,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "Self (15-ft-radius, 5-ft-high cylinder)",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Each creature in a 15-ft-radius, 5-ft-high cylinder centred on you makes a Dex save: 5d6 fire, half on success. Until the end of your turn you have a 120-ft flying speed and your movement doesn’t provoke opportunity attacks.",
+      "higherLevel": "+1d6 damage and +30 ft flying speed per slot level above 3rd.",
+      "classes": [
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Iminada’s Umigiri",
+      "level": 5,
+      "school": "Illusion",
+      "castingTime": "1 action",
+      "range": "120 feet (60-ft cube)",
+      "components": "S, M (a piece of whalebone)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A 60-ft cube of swirling green fog, centred on a point in range, lasts for the duration. It heavily obscures the area, spreads around corners and isn’t affected by wind.\nA creature that starts its turn in the area or enters it for the first time on a turn makes an Int save: on a failure 5d8 psychic and frightened of the illusions; on a success half damage and not frightened.\nA frightened creature that attacks the illusions (AC = your spell save DC) and hits can repeat the save, ending the condition on a success and automatically succeeding on saves against the spell for the duration. The fear also ends if it leaves the area.",
+      "higherLevel": "+1d8 damage and +20 ft fog size per slot level above 5th.",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Ice Moon",
+      "level": 1,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "Self (30-ft line)",
+      "components": "V, S, M (a snowflake)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "A blade of ice rushes along a 5-ft wide, 30-ft line. Dex save: on a failure 1d6 slashing + 1d6 cold and speed −10 ft until the end of its next turn; on a success half damage and no slow.",
+      "higherLevel": "+1d6 per slot level above 1st.",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Incendiary Strike",
+      "level": 0,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Make a melee weapon attack or unarmed strike against a creature within 5 ft. On a hit it takes the normal effects plus 1d6 fire. At 5th level: 2d6 and reach 10 ft; 11th: 3d6 and 15 ft; 17th: 4d6 and 20 ft.",
+      "higherLevel": "",
+      "classes": [
+        "Druid"
+      ]
+    },
+    {
+      "name": "Inner Flame",
+      "level": 1,
+      "school": "Abjuration",
+      "castingTime": "1 bonus action",
+      "range": "Self",
+      "components": "V",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Creatures you’re touching make a Con save: 2d6 fire, half on success. A creature you’re grappling, or that is grappling you, automatically fails; if it was grappling you, the grapple ends.",
+      "higherLevel": "+1d6 per slot level above 1st.",
+      "classes": [
+        "Cleric",
+        "Druid",
+        "Paladin",
+        "Ranger",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Lifesap Aura",
+      "level": 2,
+      "school": "Necromancy",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S",
+      "duration": "1 minute",
+      "concentration": false,
+      "ritual": false,
+      "description": "Necrotic energy spirals around you. At the start of each of your turns, your current HP and HP maximum drop by the spell’s level; your maximum returns to normal when the spell ends.\nA creature that hits you with a melee attack roll takes 3d8 necrotic damage. You’re immune to being frightened and have advantage on Charisma (Intimidation) checks. You can dismiss the spell as an action.",
+      "higherLevel": "+1d8 damage per slot level above 2nd.",
+      "classes": [
+        "Cleric",
+        "Druid",
+        "Paladin"
+      ]
+    },
+    {
+      "name": "Lion’s Roar",
+      "level": 4,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S, M (some burnt hair)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A flaming lion’s head moves with you. On casting and as a bonus action on later turns, choose one:\nFiery Maw: melee spell attack against a creature or object within 30 ft, 4d6 fire on a hit.\nFlaming Mane: until the start of your next turn, a creature within 10 ft that hits you with a melee attack takes 3d6 fire.\nRoar of the Pride: each creature within 20 ft makes a Wis save or is frightened of you until the spell ends (repeat at the end of each of its turns; immune after a success).",
+      "higherLevel": "Fiery Maw and Flaming Mane +1d6 per slot level above 4th.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Sorcerer",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Magatsuchi’s Lantern",
+      "level": 5,
+      "school": "Illusion",
+      "castingTime": "1 action",
+      "range": "Self (10-ft radius)",
+      "components": "S, M (a piece of spirit lantern amber)",
+      "duration": "Up to 10 minutes",
+      "concentration": true,
+      "ritual": false,
+      "description": "Dim light in a 10-ft aura moves with you. When you create it, choose any number of creatures to be unaffected.\nA creature that starts its turn in the aura or enters it for the first time on a turn makes a Wis save or is charmed by you: incapacitated, and it moves only when you command it (verbally or with a gesture) to use its reaction to move, including following you to stay in the aura.\nA creature that leaves the aura stops being charmed at the start of its next turn. The effect also ends if it takes damage or someone uses an action to shake it out of its stupor. Afterwards it knows it was charmed by you and has advantage on saves against this spell for 24 hours.",
+      "higherLevel": "+5 ft aura radius per slot level above 5th.",
+      "classes": [
+        "Bard",
+        "Druid",
+        "Paladin",
+        "Ranger",
+        "Warlock"
+      ]
+    },
+    {
+      "name": "Mirror of Reflection",
+      "level": 2,
+      "school": "Conjuration",
+      "castingTime": "1 bonus action",
+      "range": "60 feet",
+      "components": "V, S, M (a shard of reflective glass)",
+      "duration": "10 minutes",
+      "concentration": false,
+      "ritual": false,
+      "description": "A floating mirror of curved ice appears in range. When a creature you can see makes a ranged attack with ammunition or another physical missile passing within 10 ft of the mirror, you can use your reaction to intercept: make a ranged spell attack, and if it beats the missile’s attack roll, the missile turns back on the attacker using your roll. Bonus action: move the mirror up to 20 ft.",
+      "higherLevel": "Per slot level above 2nd: interception distance +5 ft and bonus-action move +10 ft.",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Druid",
+        "Ranger",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Nomi’s Adamantine Carapace",
+      "level": 5,
+      "school": "Biomancy (or transmutation)",
+      "castingTime": "1 action",
+      "range": "Touch",
+      "components": "V, S, M (a hunk of adamantine worth 300+ gp)",
+      "duration": "Up to 1 hour",
+      "concentration": true,
+      "ritual": false,
+      "description": "A willing creature’s AC can’t be less than 20 regardless of armour (shields still add), and it has resistance to acid, bludgeoning, piercing and slashing damage.",
+      "higherLevel": "Minimum AC +1 per slot level above 5th.",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Druid",
+        "Paladin",
+        "Ranger",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Raiko’s Rending Rage",
+      "level": 5,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S, M (a piece of fulgurite)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Until the end of the turn: +40 ft movement, your movement doesn’t provoke opportunity attacks, and you can make up to four melee weapon attacks (no action), each against a different target, dealing +2d4 lightning on a hit.\nAt the end of the turn, a boom (heard 2,500 ft away): each creature you attacked makes a Con save, 2d4 thunder and prone on a failure, half and not prone on a success.",
+      "higherLevel": "Lightning and thunder damage each +1d4 per slot level above 5th.",
+      "classes": [
+        "Ranger",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Redirect Lightning",
+      "level": 2,
+      "school": "Abjuration",
+      "castingTime": "1 reaction, when targeted by a spell that deals lightning damage with an attack roll or in a line",
+      "range": "Self",
+      "components": "S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Make an Arcana check with your spellcasting ability, DC = half the lightning damage. Failure: resistance to lightning until the end of the turn. Success: a line stops at you, you’re immune to lightning until the end of the turn, and you can reflect the lightning back as though it came from you, targeting the caster.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Sorcerer",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Reinforce",
+      "level": 0,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "Touch",
+      "components": "V, S, M (a spherical pebble)",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "One Large or smaller creature you touch gains 1d6 temporary HP; they vanish if you cast the spell again. 2d6 at 5th level, 3d6 at 11th, 4d6 at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Cleric",
+        "Druid",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)"
+      ]
+    },
+    {
+      "name": "Repulsing Palm",
+      "level": 1,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Make an unarmed strike or melee weapon attack against a creature in reach. On a hit, normal effects, and a Large or smaller target can be pushed up to 30 ft away. If it collides with another creature, both take 2d8 bludgeoning and fall prone.",
+      "higherLevel": "Collision damage +1d8 per slot level above 1st.",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Paladin",
+        "Ranger",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Rock Tomb",
+      "level": 4,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "60 feet",
+      "components": "V, S, M (a pebble)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "An earth tomb tries to encase a Large or smaller creature you can see. An unwilling target makes a Dex save; on a success it’s pushed to a free space within 5 ft of the tomb. Inside: blinded and restrained. The tomb gives total cover; it has AC 16, 50 HP, immunity to poison and psychic, vulnerability to thunder. At 0 HP it breaks and the spell ends.",
+      "higherLevel": "Per slot level above 4th: tomb AC +1 and HP +10. 6th level or higher: can target Huge; 8th or 9th: Gargantuan.",
+      "classes": [
+        "Bard",
+        "Druid"
+      ]
+    },
+    {
+      "name": "See Future Death",
+      "level": 1,
+      "school": "Divination",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "S, M (a piece of broken mirror)",
+      "duration": "1 minute",
+      "concentration": false,
+      "ritual": false,
+      "description": "Critical hits against you become normal hits, and opportunity attacks against you have disadvantage.\nWhen an attacker hits you with an attack, or you fail a Strength or Dexterity saving throw, you can use your reaction to roll a d4 and add it to your AC against that attack or to that save, possibly turning a hit into a miss or a failure into a success.",
+      "higherLevel": "Duration: 10 minutes at 3rd level, 1 hour at 5th, 8 hours at 7th, 24 hours at 9th. Reaction die: d6 at 2nd level, d8 at 4th, d10 at 6th, d12 at 8th.",
+      "classes": [
+        "Bard",
+        "Cleric",
+        "Druid",
+        "Sorcerer",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Skin of Steel",
+      "level": 4,
+      "school": "Biomancy (or transmutation)",
+      "castingTime": "1 minute",
+      "range": "Touch",
+      "components": "V, S, M (a steel figurine)",
+      "duration": "10 minutes",
+      "concentration": false,
+      "ritual": false,
+      "description": "A willing creature’s AC can’t be lower than 19 regardless of armour (shields still add), and it gains 3d6 temporary HP at the start of each of its turns.",
+      "higherLevel": "Temporary HP +1d6 per slot level above 4th.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Sorcerer",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Skin of Stone",
+      "level": 2,
+      "school": "Biomancy (or transmutation)",
+      "castingTime": "1 action",
+      "range": "Touch",
+      "components": "V, S, M (a carved stone figurine)",
+      "duration": "1 minute",
+      "concentration": false,
+      "ritual": false,
+      "description": "A willing creature’s speed drops by 5 ft. On casting and at the start of each of its turns it gains temporary HP equal to 1d4 + your spellcasting modifier. They’re lost when the spell ends.",
+      "higherLevel": "One additional creature per slot level above 2nd.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Sorcerer",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Slatestorm",
+      "level": 4,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, M (a thin piece of slate)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "Slate shards whirl around you. A creature starting its turn within 5 ft of you, or entering that space for the first time on a turn, takes 3d8 slashing.\nAction: fire slate in a 15-ft cone, Dex save, 3d8 slashing, half on success.",
+      "higherLevel": "+1d8 per slot level above 4th.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Snakebite",
+      "level": 2,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S, M (some sand)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A snake of dirt and sand moves with you. On casting and as a bonus action on later turns, choose one:\nEarthroot: you or a willing creature within 30 ft automatically succeeds on checks and saves against being moved or knocked prone until the start of your next turn.\nTetanus Tooth: melee spell attack against a creature within 20 ft, 1d6 piercing + 1d6 poison, and a Con save or poisoned until the end of your next turn.\nSandstorm: a creature within 30 ft makes a Con save or is blinded until the start of your next turn.",
+      "higherLevel": "Tetanus Tooth poison damage +1d6 per slot level above 2nd.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Sorcerer",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Soften Descent",
+      "level": 0,
+      "school": "Transmutation",
+      "castingTime": "1 reaction, when you’re about to hit a surface after falling",
+      "range": "Self",
+      "components": "S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Ignore the first 30 ft of the fall for falling damage: 60 ft at 5th level, 90 ft at 11th, 120 ft at 17th.",
+      "higherLevel": "",
+      "classes": [
+        "Bard",
+        "Druid",
+        "Sorcerer",
+        "Tamer (Leader)",
+        "Tamer (Infuser)",
+        "Tamer (Necromancer)",
+        "Tamer (Splicer)",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Sundering Sky",
+      "level": 4,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Leap up to 60 ft to a free space you can see, landing with a boom heard 600 ft away. Creatures within 10 ft of where you jumped from make a Str save or are pushed 10 ft away and knocked prone. Creatures within 20 ft of where you land make a Dex save: 5d10 thunder, half on success.",
+      "higherLevel": "+30 ft leap and +1d10 damage per slot level above 4th.",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Warlock",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Tempestuous Transformation",
+      "level": 4,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S",
+      "duration": "Up to 10 minutes",
+      "concentration": true,
+      "ritual": false,
+      "description": "You can’t cast spells, and you gain: 40-ft flying speed; you fit through 1-inch gaps without squeezing and don’t provoke opportunity attacks; resistance to bludgeoning, lightning, piercing, slashing and thunder.\nOn casting and as a bonus action on later turns: a creature within 30 ft makes a Dex save, 2d8 lightning + 2d8 thunder, half on success.\nWhen the spell ends, DC 15 Con save or gain 1 level of exhaustion.",
+      "higherLevel": "",
+      "classes": [
+        "Druid",
+        "Sorcerer"
+      ]
+    },
+    {
+      "name": "Wanyudo’s Fury",
+      "level": 2,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Move up to 30 ft in a straight line without provoking opportunity attacks. Each creature within 5 ft of you along the way makes a Dex save: 4d6 fire, half on success.",
+      "higherLevel": "+10 ft movement and +1d6 per slot level above 2nd.",
+      "classes": [
+        "Ranger",
+        "Sorcerer"
+      ]
+    },
+    {
+      "name": "Water Wyrm",
+      "level": 3,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S, M (a dried tadpole)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A wyrm of frothing water moves with you. On casting and as a bonus action on later turns, choose one:\nIce Fang: melee spell attack against a creature or object within 20 ft, 2d6 piercing + 1d6 cold.\nEngulf: a creature within 40 ft makes a Str save or is restrained; while it is, you can only use Ice Fang, against it at any range. A Str check vs your DC (action) frees it or a creature in reach; when the wyrm stops restraining, the spell ends.\nWeird Water: until the start of your next turn, ranged attacks that hit you deal 1d6 + your spellcasting modifier less damage.",
+      "higherLevel": "Ice Fang cold damage and Weird Water reduction +1d6 per slot level above 3rd.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Sorcerer",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "White Water Wall",
+      "level": 5,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "120 feet",
+      "components": "V, S, M (a perfectly round pebble)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "An opaque wall of turbulent water: up to 60 ft long, 20 ft high and 5 ft thick, or a ring up to 20 ft across, 20 ft high and 5 ft thick. Ranged attacks can’t pass through.\nA creature in its space when it appears makes a Str save or is entrained (Huge or larger succeed automatically); Large or smaller creatures entering willingly are entrained too. Entrained: can’t breathe, speed 0.\nEntering the wall for the first time, and at the start of an entrained creature’s turn: 3d10 bludgeoning. Action, Str check vs your DC: exit prone within 5 ft.\nWhite Water Whip (bonus action): a creature within 10 ft of the wall makes a Str save or takes 3d10 slashing and is pulled in and entrained.",
+      "higherLevel": "+1d10 per slot level above 5th. At 7th level or higher: +30 ft length and +5 ft thickness, and the auto-success size rises by one per two slot levels above 5th (Huge at 7th, Gargantuan at 9th).",
+      "classes": [
+        "Druid",
+        "Sorcerer",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Wind Drake",
+      "level": 1,
+      "school": "Conjuration",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "V, S, M (a dandelion seedhead)",
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "description": "A drake of spiralling wind moves with you. On casting and as a bonus action on later turns, choose one:\nThunder Strike: melee spell attack against a creature or object within 20 ft, 1d6 thunder.\nVortex Grapple: a Large or smaller creature within 20 ft makes a Dex save or is restrained for the duration or until you use another effect (it can repeat the save as an action; success ends the spell).\nWindstrider: +10 ft speed and your movement doesn’t provoke opportunity attacks until the start of your next turn.",
+      "higherLevel": "Per slot level above 1st: Thunder Strike +1d6 and Windstrider +10 ft.",
+      "classes": [
+        "Druid",
+        "Ranger",
+        "Sorcerer",
+        "Wizard"
+      ]
+    },
+    {
+      "name": "Wind Strike",
+      "level": 2,
+      "school": "Transmutation",
+      "castingTime": "1 action",
+      "range": "Self",
+      "components": "S",
+      "duration": "Instantaneous",
+      "concentration": false,
+      "ritual": false,
+      "description": "Leap up to 30 ft, then make one unarmed strike or melee weapon attack (two if you have Extra Attack). On a hit, +1d8 + your spellcasting modifier thunder damage.",
+      "higherLevel": "Per slot level above 2nd: +15 ft leap and +1d8 thunder on a hit.",
+      "classes": [
+        "Paladin",
+        "Ranger",
+        "Wizard"
+      ]
+    }
+  ]
+}

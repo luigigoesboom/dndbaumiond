@@ -62,7 +62,9 @@ it with hot reload. Rust changes need a restart. Closing the window stops both.
 src-tauri/            The desktop shell (Rust)
   src/main.rs          Window, DB path, close handshake, command registration
   src/db.rs            SQLite connection + migrations (PRAGMA user_version)
-  src/commands.rs      Characters, JSON libraries, images, embedded SRD files
+  src/commands.rs      Characters, JSON libraries, images, embedded SRD files, exports
+  src/seed.rs          Adds the built-in content (content/) to every install
+  build.rs             Bakes content/ into the exe
   tauri.conf.json      Window + build config; capabilities/: permissions; icons/: app icon
 shared/              Rules and data shapes (TypeScript)
   character.ts         Character document, defaults, normalizeCharacter() (runs on every load/save)
@@ -71,6 +73,10 @@ shared/              Rules and data shapes (TypeScript)
   srdBuild.ts          Reshape raw SRD JSON into catalogs
   customClass.ts       Custom class JSON format, template, validation
   customSpells.ts      Spell collection JSON format, template, validation
+  classInfo.ts         Class info documents (book pages as pictures)
+  familiars.ts         Bespoke familiars: stat blocks + improvement trees
+  companionTraining.ts Tamer companion improvements: what's allowed, and the numbers they add up to
+  characterExport.ts   Character export/import file format
   dice.ts              Dice notation parser + crypto-random roller
   id.ts / validate.ts  newId(), small validation helpers
 src/
@@ -82,12 +88,30 @@ src/
   roll/                Roll context (dice state) + floating d20 / roll log
   sheet/               The character sheet: header + drawers, boxes, tabs, useCharacterDoc (load/autosave),
                        CompanionPicture (pasted stat-sheet pictures)
-server/              Old Express API, no longer used (safe to delete along with express deps)
+content/             Built-in content every install starts with (baked into the exe, see below)
+  classes/*.json       Custom classes (the four Tamer versions)
+  spells/*.json        Spell collections (Appendix B, Chapter 13)
+  class-info/<name>/   info.json (name + page order) and the page pictures
 scripts/dev.ts       Runs Vite + the desktop app together
+scripts/export-content.ts  Copies classes / spells / Class info from your app database into content/
 tests/               node:test suites for rules, dice, normalization, SRD picks, custom content
 srd/raw/2014|2024    Raw SRD JSON from 5e-bits/5e-database (see srd/ATTRIBUTION.md)
 public/fonts/        Barlow + Barlow Condensed (OFL)
 ```
+
+## Built-in content
+
+`content/` holds the classes, spell collections and Class info pages that ship with the app.
+`src-tauri/build.rs` bakes every file in it into the exe, and on start-up `src-tauri/src/seed.rs` adds
+them to the database. Characters are never part of it.
+
+- A new install gets all of it.
+- If a later version of the app ships changed content, copies you haven't edited are updated. Your edits
+  are kept, and anything you deleted isn't added back. `builtin_seed` records what was last written.
+
+To update it after adding or changing content in the app, run `npm run export-content`. That writes
+your database's classes, spells and Class info into `content/`, leaving out the "My spells" test
+collection. Then check `git diff`, run `npm test` (it validates every file), and rebuild.
 
 ## Data model
 

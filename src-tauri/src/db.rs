@@ -65,6 +65,16 @@ const MIGRATIONS: &[&str] = &[
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     ",
+    r"
+    -- v7: what built-in content (content/ in the repo) was last written, so app updates can refresh
+    -- what you haven't touched and never re-add what you deleted (src-tauri/src/seed.rs).
+    CREATE TABLE builtin_seed (
+      kind TEXT NOT NULL,
+      name TEXT NOT NULL,
+      data TEXT NOT NULL,
+      PRIMARY KEY (kind, name)
+    );
+    ",
 ];
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {

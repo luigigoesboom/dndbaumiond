@@ -1,0 +1,744 @@
+{
+  "name": "Tamer (Infuser)",
+  "hitDie": 8,
+  "savingThrows": [
+    "con",
+    "cha"
+  ],
+  "spellcastingAbility": "wis",
+  "skillChoices": {
+    "choose": 2,
+    "from": [
+      "animalHandling",
+      "insight",
+      "medicine",
+      "nature",
+      "perception",
+      "persuasion"
+    ]
+  },
+  "proficiencies": [
+    "Light armor",
+    "Medium armor",
+    "Shields",
+    "Simple weapons",
+    "Nets"
+  ],
+  "tools": [
+    "One type of artisan’s tools or one musical instrument of your choice"
+  ],
+  "resources": [
+    {
+      "key": "soul-bond-pool",
+      "name": "Soul Bond pool (HP)",
+      "recharge": "long"
+    },
+    {
+      "key": "malleable-presence",
+      "name": "Malleable Presence",
+      "recharge": "short"
+    },
+    {
+      "key": "magnificent-presence",
+      "name": "Magnificent Presence",
+      "recharge": "long"
+    },
+    {
+      "key": "summon-the-horde",
+      "name": "Summon the Horde",
+      "recharge": "long"
+    },
+    {
+      "key": "alpha-strike",
+      "name": "Alpha Strike",
+      "recharge": "long",
+      "scaling": "spellcastingMod"
+    },
+    {
+      "key": "switcheroo",
+      "name": "Switcheroo",
+      "recharge": "long",
+      "scaling": "spellcastingMod"
+    },
+    {
+      "key": "elemental-discharge",
+      "name": "Elemental Discharge (per companion)",
+      "recharge": "short"
+    },
+    {
+      "key": "primordial-shield",
+      "name": "Primordial Shield",
+      "recharge": "short"
+    },
+    {
+      "key": "unstable-fusion",
+      "name": "Unstable Fusion",
+      "recharge": "long"
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "features": [
+        "Pocket Familiar",
+        "Monster Trainer",
+        "Soul Bond",
+        "Tame Creature"
+      ],
+      "cantripsKnown": 0,
+      "spellsKnown": 0,
+      "slots": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 5
+      }
+    },
+    {
+      "level": 2,
+      "features": [
+        "Bolster",
+        "Psychic Bond",
+        "Spellcasting"
+      ],
+      "cantripsKnown": 2,
+      "spellsKnown": 2,
+      "slots": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 10
+      }
+    },
+    {
+      "level": 3,
+      "features": [
+        "Pocket Family I",
+        "Training Paradigm",
+        "Infuse",
+        "Infuser Spells"
+      ],
+      "cantripsKnown": 2,
+      "spellsKnown": 3,
+      "slots": [
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 15
+      }
+    },
+    {
+      "level": 4,
+      "features": [
+        "Ability Score Improvement",
+        "Companion limit: Medium, CR 1"
+      ],
+      "cantripsKnown": 2,
+      "spellsKnown": 3,
+      "slots": [
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 20
+      }
+    },
+    {
+      "level": 5,
+      "features": [
+        "Multiattack",
+        "Malleable Presence",
+        "Go for the Throat ×2"
+      ],
+      "cantripsKnown": 2,
+      "spellsKnown": 4,
+      "slots": [
+        4,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 25,
+        "malleable-presence": 1
+      }
+    },
+    {
+      "level": 6,
+      "features": [
+        "Alpha Strike",
+        "Wilful Blows",
+        "Infuse (1d6)"
+      ],
+      "cantripsKnown": 2,
+      "spellsKnown": 4,
+      "slots": [
+        4,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 30,
+        "malleable-presence": 1,
+        "alpha-strike": 1
+      }
+    },
+    {
+      "level": 7,
+      "features": [
+        "Pocket Family II",
+        "Companion limit: CR 2",
+        "Elemental Discharge"
+      ],
+      "cantripsKnown": 2,
+      "spellsKnown": 5,
+      "slots": [
+        4,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 35,
+        "malleable-presence": 1,
+        "alpha-strike": 1,
+        "elemental-discharge": 3
+      }
+    },
+    {
+      "level": 8,
+      "features": [
+        "Ability Score Improvement"
+      ],
+      "cantripsKnown": 2,
+      "spellsKnown": 5,
+      "slots": [
+        4,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 40,
+        "malleable-presence": 1,
+        "alpha-strike": 1,
+        "elemental-discharge": 3
+      }
+    },
+    {
+      "level": 9,
+      "features": [
+        "Go for the Throat ×3"
+      ],
+      "cantripsKnown": 2,
+      "spellsKnown": 6,
+      "slots": [
+        4,
+        3,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 45,
+        "malleable-presence": 1,
+        "alpha-strike": 1,
+        "elemental-discharge": 3
+      }
+    },
+    {
+      "level": 10,
+      "features": [
+        "Companion limit: Large, CR 3",
+        "Primordial Shield",
+        "Infuse (1d8)"
+      ],
+      "cantripsKnown": 3,
+      "spellsKnown": 6,
+      "slots": [
+        4,
+        3,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 50,
+        "malleable-presence": 1,
+        "alpha-strike": 1,
+        "elemental-discharge": 3,
+        "primordial-shield": 1
+      }
+    },
+    {
+      "level": 11,
+      "features": [
+        "Pocket Family III"
+      ],
+      "cantripsKnown": 3,
+      "spellsKnown": 7,
+      "slots": [
+        4,
+        3,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 55,
+        "malleable-presence": 1,
+        "alpha-strike": 1,
+        "elemental-discharge": 4,
+        "primordial-shield": 1
+      }
+    },
+    {
+      "level": 12,
+      "features": [
+        "Ability Score Improvement"
+      ],
+      "cantripsKnown": 3,
+      "spellsKnown": 7,
+      "slots": [
+        4,
+        3,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 60,
+        "malleable-presence": 1,
+        "alpha-strike": 1,
+        "elemental-discharge": 4,
+        "primordial-shield": 1
+      }
+    },
+    {
+      "level": 13,
+      "features": [
+        "Switcheroo",
+        "Companion limit: CR 4"
+      ],
+      "cantripsKnown": 3,
+      "spellsKnown": 8,
+      "slots": [
+        4,
+        3,
+        3,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 65,
+        "malleable-presence": 1,
+        "alpha-strike": 1,
+        "switcheroo": 1,
+        "elemental-discharge": 4,
+        "primordial-shield": 1
+      }
+    },
+    {
+      "level": 14,
+      "features": [
+        "Unstable Fusion",
+        "Infuse (1d10)"
+      ],
+      "cantripsKnown": 4,
+      "spellsKnown": 8,
+      "slots": [
+        4,
+        3,
+        3,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 70,
+        "malleable-presence": 1,
+        "alpha-strike": 1,
+        "switcheroo": 1,
+        "elemental-discharge": 4,
+        "primordial-shield": 1,
+        "unstable-fusion": 1
+      }
+    },
+    {
+      "level": 15,
+      "features": [
+        "Pocket Family IV"
+      ],
+      "cantripsKnown": 4,
+      "spellsKnown": 9,
+      "slots": [
+        4,
+        3,
+        3,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 75,
+        "malleable-presence": 1,
+        "alpha-strike": 1,
+        "switcheroo": 1,
+        "elemental-discharge": 5,
+        "primordial-shield": 1,
+        "unstable-fusion": 1
+      }
+    },
+    {
+      "level": 16,
+      "features": [
+        "Ability Score Improvement",
+        "Companion limit: Huge, CR 5"
+      ],
+      "cantripsKnown": 4,
+      "spellsKnown": 9,
+      "slots": [
+        4,
+        3,
+        3,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 80,
+        "malleable-presence": 1,
+        "alpha-strike": 1,
+        "switcheroo": 1,
+        "elemental-discharge": 5,
+        "primordial-shield": 1,
+        "unstable-fusion": 1
+      }
+    },
+    {
+      "level": 17,
+      "features": [
+        "Magnificent Presence"
+      ],
+      "cantripsKnown": 4,
+      "spellsKnown": 10,
+      "slots": [
+        4,
+        3,
+        3,
+        3,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 85,
+        "malleable-presence": 1,
+        "magnificent-presence": 1,
+        "alpha-strike": 1,
+        "switcheroo": 1,
+        "elemental-discharge": 5,
+        "primordial-shield": 1,
+        "unstable-fusion": 1
+      }
+    },
+    {
+      "level": 18,
+      "features": [
+        "Elemental Discharge (twice per rest)"
+      ],
+      "cantripsKnown": 4,
+      "spellsKnown": 10,
+      "slots": [
+        4,
+        3,
+        3,
+        3,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 90,
+        "malleable-presence": 1,
+        "magnificent-presence": 1,
+        "alpha-strike": 1,
+        "switcheroo": 1,
+        "elemental-discharge": 10,
+        "primordial-shield": 1,
+        "unstable-fusion": 1
+      }
+    },
+    {
+      "level": 19,
+      "features": [
+        "Ability Score Improvement",
+        "Pocket Family V",
+        "Companion limit: CR 6"
+      ],
+      "cantripsKnown": 4,
+      "spellsKnown": 11,
+      "slots": [
+        4,
+        3,
+        3,
+        3,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 95,
+        "malleable-presence": 1,
+        "magnificent-presence": 1,
+        "alpha-strike": 1,
+        "switcheroo": 1,
+        "elemental-discharge": 12,
+        "primordial-shield": 1,
+        "unstable-fusion": 1
+      }
+    },
+    {
+      "level": 20,
+      "features": [
+        "Summon the Horde"
+      ],
+      "cantripsKnown": 4,
+      "spellsKnown": 11,
+      "slots": [
+        4,
+        3,
+        3,
+        3,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resources": {
+        "soul-bond-pool": 100,
+        "malleable-presence": 1,
+        "magnificent-presence": 1,
+        "summon-the-horde": 1,
+        "alpha-strike": 1,
+        "switcheroo": 1,
+        "elemental-discharge": 12,
+        "primordial-shield": 1,
+        "unstable-fusion": 1
+      }
+    }
+  ],
+  "featureDescriptions": {
+    "Companion limit: Medium, CR 1": "From this level you can tame and bond companions up to Medium size with a CR of up to 1 (Tamer Companion Summary, page 198). A vessel for a CR 1 creature needs components worth at least 100 gp.",
+    "Companion limit: CR 2": "From this level you can tame and bond companions with a CR of up to 2 (Tamer Companion Summary, page 198). A vessel for a CR 2 creature needs components worth at least 200 gp.",
+    "Companion limit: Large, CR 3": "From this level you can tame and bond companions up to Large size with a CR of up to 3 (Tamer Companion Summary, page 198). A vessel for a CR 3 creature needs components worth at least 300 gp.",
+    "Companion limit: CR 4": "From this level you can tame and bond companions with a CR of up to 4 (Tamer Companion Summary, page 198). A vessel for a CR 4 creature needs components worth at least 400 gp.",
+    "Companion limit: Huge, CR 5": "From this level you can tame and bond companions up to Huge size with a CR of up to 5 (Tamer Companion Summary, page 198). A vessel for a CR 5 creature needs components worth at least 500 gp.",
+    "Companion limit: CR 6": "From this level you can tame and bond companions with a CR of up to 6 (Tamer Companion Summary, page 198). A vessel for a CR 6 creature needs components worth at least 600 gp.",
+    "Go for the Throat ×2": "Each companion can now take the Go for the Throat improvement twice (up to +2 to attack and damage rolls with natural weapons or unarmed strikes).",
+    "Go for the Throat ×3": "Each companion can now take the Go for the Throat improvement three times (up to +3).",
+    "Pocket Familiar": "Bond a companion: Small or smaller, CR ½ or lower, not a humanoid, giant or swarm. Its max HP is the average of its Hit Dice, it can’t cast spells, and it obeys you.\n\nVessel: when not summoned it lives in a vessel you design (skull, egg, sphere…): full cover, unaffected by outside effects, in stasis, immune to poison and disease (existing ones are paused). A companion at 0 HP is stabilised when it enters. If the vessel breaks or it’s released, it stops being your companion but keeps its improvements. If banished, it reappears in its vessel.\n\nSummon: action, it appears within 30 ft of you (or within 5 ft). Dismiss: bonus action or action, within 30 ft. You must hold the vessel. Only one companion summoned at a time.\n\nCombat: it shares your initiative and acts right after you. It moves and uses reactions on its own but only takes the Dodge action unless you spend a bonus action or action to command another action (from its stat block or otherwise). If you’re incapacitated it acts freely. No Multiattack before tamer level 5.\n\nRest: long rest alongside you; at 1+ HP it regains all HP on a long rest. It can’t spend Hit Dice on short rests (see Soul Bond).\n\nItems: it can wear or carry gear its body allows, but needs proficiency: non-proficient armour gives disadvantage on Str/Dex checks, saves and attacks; non-proficient weapons don’t add proficiency to attacks. Item Bonding: 1 hour to bond an item it can wear or carry (max 3); unbonded items drop when it’s recalled. It can’t attune to magic items unless an ability lets it.\n\nBarding: any armour can be bought as barding. Cost multiplier (humanoid shape / other shape): Tiny 0.5×/1×, Small 1×/2×, Medium 1×/2×, Large 2×/4×, Huge 4×/8×. Weight doubles per size above Medium, halves per size below Small.\n\nDominated companions (e.g. dominate monster) can resist recall with a Cha save against your tamer spell save DC.",
+    "Monster Trainer": "Companions use your proficiency bonus instead of their own (attacks, saves, skills and their save DCs).\n\nTraining: whenever a tamer level gives you an Ability Score Improvement, each companion gains a Hit Die: roll it, add its Con modifier (min 0), and add the total to its max HP.\n\nEach tamer level after 1st, each bonded companion gains one improvement:\n• Speed Training: +15 ft to one existing speed, max 150% of its base speed (rounded up to 5 ft).\n• Toughen Up: +1 Hit Die (roll + Con mod, min 0, added to max HP).\n• Ability Boost: +1 to one ability score, max 20.\n• Go for the Throat: +1 to attack and damage with natural weapons or unarmed strikes (not weapons). Once per companion; twice from tamer 5th, three times from 9th.\n• Survival Instincts: proficiency in one saving throw.\n• War Training: proficiency with one armour type or two weapons (armour in order: light, then medium, then heavy).\n\nNewly gained companions get Hit Dice and improvements as if bonded since 1st level (by CR, see Tame Creature).",
+    "Soul Bond": "Companions make death saving throws, can die, and can be revived like a player character. A stabilised companion stays unconscious until it regains HP or you finish a long rest; a stable companion at 0 HP regains half its max HP when you finish a long rest.\n\nHealing pool: 5 × your tamer level, refilled on a long rest (the \"Soul Bond pool\" tracker). When you finish a short rest you can spend from it to heal your companions, split however you like.",
+    "Tame Creature": "Vessel: 8 hours of work and components worth at least 100 gp × the target’s CR (CR ½: 50 gp, CR 1: 100 gp). A too-cheap vessel makes the creature auto-succeed, and the vessel can be recovered. Old vessels can be broken down for a new one.\n\nTaming: action, throw an empty vessel at a creature you can see within 30 ft. It makes a Cha save against your tamer spell save DC or is trapped, becoming your companion when you next finish a long rest.\nAuto-success if it is a humanoid, giant or swarm; larger than your max companion size (unaltered size); above your max companion CR or what the vessel can hold; or above half its HP.\nOtherwise auto-fail if it has fewer than 10 HP or under a quarter of its HP.\n\nLost on becoming a companion: spellcasting (it keeps spells known, see Psychic Bond), summoning or creature-creating actions, Regeneration, Rejuvenation, Legendary Resistance, legendary/lair/mythic actions and regional effects.\n\nMax companions / size / CR by tamer level: 1–2: 1, Small, ½ · 3: 2, Small, ½ · 4–6: 2, Medium, 1 · 7–9: 3, Medium, 2 · 10: 3, Large, 3 · 11–12: 4, Large, 3 · 13–14: 4, Large, 4 · 15: 5, Large, 4 · 16–18: 5, Huge, 5 · 19–20: 6, Huge, 6.\n\nA newly tamed companion immediately gains (your level − entry level) improvements, and one Hit Die for each tamer Ability Score Improvement level above the entry level. Entry level by CR: ½ or lower 1st, CR 1 4th, CR 2 7th, CR 3 10th, CR 4 13th, CR 5 16th, CR 6 19th. (E.g. a 10th-level tamer taming a CR 1 creature: 6 improvements, 1 Hit Die.)\n\nRecharge abilities can be swapped for time-based recharges: Recharge 4–6 → after 1 minute, 5–6 → after 10 minutes, 6 → on a short or long rest. Always-on powerful traits (e.g. gazes) can make a creature immune for 24 hours after a save, by agreement with your GM.\n\nCompanion proficiency bonus: a creature’s own PB is +2 at CR 0–4 and +3 at CR 5–6. To find which ability an attack or DC uses, subtract its PB (and 8 for DCs) and match the rest to its ability modifiers.",
+    "Bolster": "Action: expend a spell slot to heal a companion within 100 ft (or in a vessel you’re holding): your spellcasting modifier (min 1) + 2d4 per level of the slot.",
+    "Psychic Bond": "Telepathy with your companion within 100 ft. Action: see and hear through its senses (special senses included) until the start of your next turn; you’re blind and deaf to your own senses meanwhile.\n\nSpell Swap: while it’s summoned within 100 ft and you hold its vessel, the spells it knows are added to your known spells, and your self- or touch-range spells can target it.",
+    "Spellcasting": "Spellcasting ability: Intelligence, Wisdom or Charisma, chosen at 1st level (change it on the Spells tab). Save DC = 8 + proficiency + modifier; spell attack = proficiency + modifier. A companion’s vessel is your spellcasting focus. Slots come back on a long rest.\n\nSpells known (1st level and up, counted on the Spells tab): 2 at 2nd, 3 at 3rd–4th, 4 at 5th–6th, 5 at 7th–8th, 6 at 9th–10th, 7 at 11th–12th, 8 at 13th–14th, 9 at 15th–16th, 10 at 17th–18th, 11 at 19th–20th. Each new tamer level you can swap one known spell for another tamer spell you have slots for.\n\nAdd spells (with the class filter on) shows the whole tamer spell list from the book (page 495), both its SRD spells and the starred book spells from the Appendix B collection, plus your paradigm’s spells.",
+    "Pocket Family I": "You can be bonded to 2 companions (3 at 7th, 4 at 11th, 5 at 15th, 6 at 19th). Bonding beyond the max means releasing one from its vessel. New companions get improvements and Hit Dice by CR (see Tame Creature).\n\nNote: this feature’s text gives companion sizes as Medium at 5th, Large at 9th and Huge at 13th, while the companion table says 4th, 10th and 16th. Check with your GM which one you use.",
+    "Pocket Family II": "You can be bonded to 3 companions.",
+    "Pocket Family III": "You can be bonded to 4 companions.",
+    "Pocket Family IV": "You can be bonded to 5 companions.",
+    "Pocket Family V": "You can be bonded to 6 companions.",
+    "Ability Score Improvement": "+2 to one ability score or +1 to two (max 20). Each companion also gains a Hit Die (see Monster Trainer).",
+    "Multiattack": "When you command a companion with a bonus action or action, it can use its Multiattack action if it has one.",
+    "Malleable Presence": "Once per short or long rest. As part of commanding a companion within 100 ft, pick one creature you can see and a behaviour:\n• Aggressive: it has disadvantage on attacks against creatures other than your companion.\n• Cautious: it has disadvantage on attacks against your companion if another creature hostile to it is within 5 ft of it.\nFor 1 minute, at the start of each of its turns, if it’s within 30 ft of your companion and can see it, it makes a Wis save against your tamer spell save DC or has that effect until the start of its next turn.",
+    "Alpha Strike": "As part of the action to summon a companion, command it to take an action (it acts on its turn). Uses: your spellcasting modifier (min 1), regained on a long rest (the Alpha Strike tracker follows your modifier).",
+    "Wilful Blows": "Your companions’ attacks count as magical for overcoming resistance and immunity to nonmagical attacks and damage.",
+    "Switcheroo": "While you and a companion are within 100 ft of each other: bonus action, or reaction when you or it is targeted by an attack from an attacker you can see, to swap places. As a reaction, whoever ends up in the target’s space becomes the target. Uses: your spellcasting modifier (min 1), regained on a long rest (the Switcheroo tracker follows your modifier).",
+    "Magnificent Presence": "Once per long rest. As part of commanding a companion within 100 ft, give it one behaviour for 1 minute:\n• Provoking Poise: hostile creatures within 15 ft of it that can see it have disadvantage on attacks against anyone else.\n• Shrinking Violet: hostile creatures have disadvantage on attacks against it if another creature hostile to them is within 15 ft of them.",
+    "Summon the Horde": "Once per long rest. Action: summon up to three companions whose vessels you carry, for 1 minute. On later turns, one action commands all of them at once (each takes an action); you choose their order. When the minute ends, all but one (your choice) return to their vessels, and you can’t move or take actions until the end of your next turn.",
+    "Training Paradigm": "You follow the Infuser paradigm, with features at 3rd, 7th, 10th, 14th and 18th level.",
+    "Infuse": "When you finish a long rest, infuse each companion with acid, cold, fire or lightning (replacing its previous infusion). The first time it hits with an attack on its turn, it deals an extra 1d4 of that type (1d6 at 6th, 1d8 at 10th, 1d10 at 14th).",
+    "Infuse (1d6)": "Infuse damage is now 1d6.",
+    "Infuse (1d8)": "Infuse damage is now 1d8.",
+    "Infuse (1d10)": "Infuse damage is now 1d10.",
+    "Infuser Spells": "Always known; they count as tamer spells but not against your spells known. 3rd: hellish rebuke, peppermint plate* · 5th: eelskin*, riptide* · 9th: protection from energy, wind wall · 13th: control water, fire shield · 17th: feverskin*, wall of stone. (* book spells, in the \"Appendix B (book spells)\" collection.) All of these show up in Add spells for this class.",
+    "Elemental Discharge": "An infused companion gains an action for its element (save DC = your tamer spell save DC), usable once per short or long rest (the tracker has one use per companion you can bond, two each from 18th level):\n• Acid, Caustic Mist: 20-ft cube from it for 1 minute (until a moderate wind disperses it). Creatures starting their turn inside: Con save, 4d4 acid, half on success.\n• Cold, Snap Freeze: 10-ft radius around it. Con save: 4d8 cold and speed halved until the end of their next turn; on success half damage, no slow.\n• Fire, Flametongue: 25-ft cone. Dex save: 6d6 fire, half on success. Ignites unattended flammable objects.\n• Lightning, Sparkstep: 10-ft radius. Dex save: 4d6 lightning and no reactions until the start of their next turn; on success half damage, reactions fine. Then it can fly up to 30 ft.",
+    "Primordial Shield": "Your companion has resistance to its infused element. Reaction when it takes damage of that type: it becomes immune to it (including the triggering damage) until the start of your next turn. Once per short or long rest.",
+    "Unstable Fusion": "Once per long rest. Action: infuse a companion with a second element for 1 minute; it gets Infuse, Elemental Discharge and Primordial Shield for both. Primordial Shield during it gives immunity to both types.",
+    "Elemental Discharge (twice per rest)": "A companion can use its Elemental Discharge action twice per short or long rest, but only once on the same turn."
+  },
+  "spells": [],
+  "srdSpells": [
+    "Guidance",
+    "Light",
+    "Resistance",
+    "Spare the Dying",
+    "Vicious Mockery",
+    "Cure Wounds",
+    "Detect Magic",
+    "Expeditious Retreat",
+    "Faerie Fire",
+    "False Life",
+    "Feather Fall",
+    "Grease",
+    "Healing Word",
+    "Heroism",
+    "Identify",
+    "Jump",
+    "Longstrider",
+    "Protection from Evil and Good",
+    "Purify Food and Drink",
+    "Sanctuary",
+    "Shield of Faith",
+    "Silent Image",
+    "Sleep",
+    "Speak with Animals",
+    "Aid",
+    "Alter Self",
+    "Animal Messenger",
+    "Barkskin",
+    "Blur",
+    "Calm Emotions",
+    "Darkvision",
+    "Detect Thoughts",
+    "Enhance Ability",
+    "Enlarge/Reduce",
+    "Invisibility",
+    "Lesser Restoration",
+    "Levitate",
+    "Locate Animals or Plants",
+    "Locate Object",
+    "Mirror Image",
+    "Pass without Trace",
+    "Protection from Poison",
+    "See Invisibility",
+    "Silence",
+    "Spider Climb",
+    "Warding Bond",
+    "Blink",
+    "Create Food and Water",
+    "Daylight",
+    "Dispel Magic",
+    "Fear",
+    "Fly",
+    "Haste",
+    "Nondetection",
+    "Protection from Energy",
+    "Remove Curse",
+    "Tongues",
+    "Water Breathing",
+    "Water Walk",
+    "Control Water",
+    "Death Ward",
+    "Dimension Door",
+    "Dominate Beast",
+    "Fire Shield",
+    "Freedom of Movement",
+    "Greater Invisibility",
+    "Locate Creature",
+    "Resilient Sphere",
+    "Stoneskin",
+    "Antilife Shell",
+    "Awaken",
+    "Dispel Evil and Good",
+    "Dominate Person",
+    "Geas",
+    "Greater Restoration",
+    "Legend Lore",
+    "Mislead",
+    "Telepathic Bond",
+    "Scrying",
+    "Hellish Rebuke",
+    "Wind Wall",
+    "Wall of Stone"
+  ]
+}
