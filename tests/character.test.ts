@@ -108,7 +108,7 @@ test('companion training: budget, Hit Dice, HP, speeds, Go for the Throat (Carva
       { id: 'c', name: 'Claws', ability: 'dex', dice: '1d4', damageType: 'slashing', kind: 'natural' },
     ],
   };
-  let t: import('../shared/companionTraining.ts').Training = { base, familiar: null, picks: [], hpAdjust: 0 };
+  let t: import('../shared/companionTraining.ts').Training = { base, familiar: null, picks: [], hpAdjust: 0, augments: [] };
   let d = T.derive(t, 6);
   assert.equal(d.allowed, 5); // tamer 6, joined at 1 → 5 improvements (table: 5/1)
   assert.equal(d.hitDice, 5); // 4 own + ASI at 4th
@@ -192,4 +192,73 @@ test('bespoke familiars: free bonus improvement, Shared Resilience, Growth, prer
   const { normalizeCharacter } = await import('../shared/character.ts');
   const back = normalizeCharacter(JSON.parse(JSON.stringify({ companions: [{ ...ko, training: kt }] }))).companions[0];
   assert.deepEqual(back.training, kt);
+});
+
+test('splicer augments: shared pool, costs, limits, touches, senses, growth hormone', async () => {
+  const T = await import('../shared/companionTraining.ts');
+  const { FAMILIARS } = await import('../shared/familiars.ts');
+  const { normalizeCharacter } = await import('../shared/character.ts');
+  const base = T.familiarCompanion(FAMILIARS.find((f) => f.name === 'Kawawappa')!, 6, 'k');
+  let t = base.training!;
+  const add = (key: string) => (t = { ...t, augments: [...t.augments, { id: `${t.augments.length}`, key }] });
+  const keys = (level: number, left = 99) => T.augmentOptions(t, level, left).filter((o) => !o.blocked).map((o) => o.key);
+
+  // Kawawappa already has darkvision 60: one Darkvision augment reaches the 120 cap
+  assert.deepEqual(T.derive(t, 6).senses, ['darkvision 60 ft.']);
+  add('darkvision');
+  assert.deepEqual(T.derive(t, 6).senses, ['darkvision 120 ft.']);
+  assert.ok(!keys(6).includes('darkvision'));
+
+  // Wings (fly 30), Natural Armour ×3 max, Tremorsense 15 → 30
+  add('wings');
+  add('natural-armour');
+  add('natural-armour');
+  add('natural-armour');
+  add('tremorsense');
+  let d = T.derive(t, 6);
+  assert.equal(d.speeds.fly, 30);
+  assert.equal(d.speeds.swim, 30); // it already swims 30: unchanged
+  assert.equal(d.armorClass, 13 + 3);
+  assert.ok(!keys(6).includes('natural-armour'));
+  assert.ok(d.senses.includes('tremorsense 15 ft.'));
+  assert.equal(d.augmentPoints, 1 + 3 + 2 * 3 + 3);
+
+  // Touches: one kind only; the second time needs its tamer level
+  add('poisonous-touch');
+  assert.ok(!keys(6).includes('corrosive-touch') && !keys(6).includes('decaying-touch'));
+  assert.ok(!keys(8).includes('poisonous-touch'));
+  assert.ok(keys(9).includes('poisonous-touch'));
+  d = T.derive(t, 6);
+  assert.equal(d.touch, '1d4 poison');
+  assert.match(d.attacks[0].damageType, /\+1d4 poison on its first hit each turn/);
+  add('poisonous-touch');
+  assert.equal(T.derive(t, 9).touch, '2d4 poison');
+  assert.equal(T.derive(t, 8).touch, '1d4 poison'); // level dropped below 9: back to 1d4
+
+  // Growth Hormone: never past the size the tamer level allows (Medium until 10th)
+  const small = { ...t, augments: [] }; // Kawawappa base: Tiny
+  t = small;
+  assert.ok(keys(6).includes('growth-hormone'));
+  add('growth-hormone');
+  add('growth-hormone');
+  d = T.derive(t, 6);
+  assert.equal(d.size, 'Medium');
+  assert.equal(d.hitDie, 8);
+  assert.equal(d.maxHp, 3 + 1 * 2 + 5 * (5 + 1)); // 6 Hit Dice: first die +2 (two steps), 5 more at d8 avg 5 + Con 1
+  assert.ok(!keys(6).includes('growth-hormone'));
+  assert.ok(keys(10).includes('growth-hormone'));
+
+  // Points: one pool for all companions; options say what you can't afford
+  assert.equal(T.augmentOptions(t, 6, 1).find((o) => o.key === 'wings')?.blocked, 'needs 3, 1 left');
+  let c = normalizeCharacter({
+    level: 6,
+    resources: [{ id: 'sp', name: 'Splicer points', max: 6, spent: 0, recharge: 'none', classKey: 'splicer-points' }],
+    companions: [{ ...base, training: t }, { ...base, id: 'k2', training: { ...base.training!, augments: [{ id: 'x', key: 'wings' }] } }],
+  });
+  assert.deepEqual(T.splicerPool(c), { pool: 6, spent: 8 + 3 });
+  c = T.syncSplicerTracker(c);
+  assert.equal(c.resources[0].spent, 6); // tracker can't go past its max; the card shows "over"
+  assert.equal(T.splicerPool({ resources: [], companions: [] }), null); // not a Splicer: no augments
+  // augments survive save/load
+  assert.deepEqual(normalizeCharacter(JSON.parse(JSON.stringify(c))).companions[0].training?.augments, t.augments);
 });

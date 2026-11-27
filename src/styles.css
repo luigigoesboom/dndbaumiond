@@ -854,3 +854,6 @@ code { padding: 0 0.25rem; background: var(--panel-2); border-radius: 3px; font-
 .base-editor legend { font-size: 0.8rem; color: var(--muted); padding: 0 0.3rem; }
 .base-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .training-start { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }
+
+.augments { display: grid; gap: 0.5rem; margin-top: 0.4rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+.pick.augment { border-color: #3d6b5a; }

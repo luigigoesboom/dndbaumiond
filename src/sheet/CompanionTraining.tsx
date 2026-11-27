@@ -3,6 +3,7 @@ import type { Companion } from '../../shared/character.ts';
 import {
   CRS,
   SIZES,
+  augmentOptions,
   derive,
   familiarOf,
   formatSpeeds,
@@ -26,11 +27,14 @@ export function TrainingPanel({
   tamerLevel,
   label,
   onChange,
+  splicer,
 }: {
   training: Training;
   tamerLevel: number;
   label: string;
   onChange: (t: Training) => void;
+  /** Splicer paradigm: the shared pool and what every companion has spent; null = no augments. */
+  splicer: { pool: number; spent: number } | null;
 }) {
   const d = derive(training, tamerLevel);
   const options = pickOptions(training, tamerLevel);
@@ -122,6 +126,12 @@ export function TrainingPanel({
             <dd>{d.saves.map((a) => `${ABILITY_NAMES[a].slice(0, 3)} ${formatMod(abilityMod(d.abilities[a]) + pb)}`).join(', ')}</dd>
           </div>
         )}
+        {d.senses.length > 0 && (
+          <div>
+            <dt>Senses</dt>
+            <dd>{d.senses.join(', ')}</dd>
+          </div>
+        )}
         {(d.armour.length > 0 || d.weapons.length > 0) && (
           <div>
             <dt>Proficient with</dt>
@@ -142,7 +152,97 @@ export function TrainingPanel({
       {locked.length > 0 && (
         <p className="hint locked">Later: {locked.map((l) => `${l.name} (${l.why})`).join(' · ')}</p>
       )}
+
+      {splicer && <Augments training={training} tamerLevel={tamerLevel} label={label} splicer={splicer} onChange={onChange} />}
     </section>
+  );
+}
+
+/** Splicer augments: bought from the tamer's shared splicer points. */
+function Augments({
+  training,
+  tamerLevel,
+  label,
+  splicer,
+  onChange,
+}: {
+  training: Training;
+  tamerLevel: number;
+  label: string;
+  splicer: { pool: number; spent: number };
+  onChange: (t: Training) => void;
+}) {
+  const d = derive(training, tamerLevel);
+  const left = splicer.pool - splicer.spent;
+  const options = augmentOptions(training, tamerLevel, left);
+  const names = new Map(d.augments.map((x) => [x.augment.key, x.augment.name]));
+
+  return (
+    <div className="augments">
+      <div className="training-head">
+        <h4>Splicer augments</h4>
+        <span className={`training-count${left < 0 ? ' over' : ''}`}>
+          {d.augmentPoints} {d.augmentPoints === 1 ? 'point' : 'points'} on {label} · {left < 0 ? `${-left} over` : `${left} of ${splicer.pool} left`} (all companions)
+        </span>
+      </div>
+      {(training.augments ?? []).length > 0 && (
+        <ul className="pick-list">
+          {(training.augments ?? []).map((a) => (
+            <li key={a.id} className="pick augment">
+              {names.get(a.key) ?? a.key}
+              <button
+                type="button"
+                className="icon-button tiny"
+                onClick={() => onChange({ ...training, augments: training.augments.filter((x) => x.id !== a.id) })}
+                aria-label={`Remove ${names.get(a.key) ?? a.key} (refunds its points)`}
+              >
+                <CloseIcon />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <select
+        className="pick-add"
+        value=""
+        onChange={(e) => {
+          const o = options.find((x) => x.key === e.target.value);
+          if (o && !o.blocked) onChange({ ...training, augments: [...(training.augments ?? []), { id: newId(), key: o.key }] });
+        }}
+        aria-label={`Add a splicer augment to ${label}`}
+      >
+        <option value="">{left > 0 ? `+ Add an augment (${left} ${left === 1 ? 'point' : 'points'} left)…` : '+ Add an augment…'}</option>
+        {[0, 1, 2, 3, 4].map((cost) => {
+          const group = options.filter((o) => o.cost === cost);
+          return group.length ? (
+            <optgroup key={cost} label={`${cost} ${cost === 1 ? 'point' : 'points'}`}>
+              {group.map((o) => (
+                <option key={o.key} value={o.key} disabled={o.blocked !== null}>
+                  {o.label}
+                  {o.blocked ? ` (${o.blocked})` : ''}
+                </option>
+              ))}
+            </optgroup>
+          ) : null;
+        })}
+      </select>
+      {d.augments.length > 0 && (
+        <ul className="perk-list">
+          {d.augments.map(({ augment: a, times }) => (
+            <li key={a.key}>
+              <strong>
+                {a.name}
+                {times > 1 ? ` ×${times}` : ''}
+              </strong>{' '}
+              {a.text}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="hint locked">
+        Augments take effect when you next finish a long rest. Removing one (or releasing the companion) refunds its points.
+      </p>
+    </div>
   );
 }
 

@@ -266,6 +266,7 @@ function normalizeTraining(v: unknown): Training | null {
   return {
     familiar: typeof v.familiar === 'string' && v.familiar ? v.familiar : null,
     hpAdjust: num(v.hpAdjust, 0, -999, 999),
+    augments: list(v.augments, (a) => ({ id: txt(a.id), key: txt(a.key) })).filter((a) => a.key),
     picks: list(v.picks, (p) => ({ id: txt(p.id), key: txt(p.key) as Training['picks'][number]['key'], choice: txt(p.choice) })).filter((p) =>
       T_PICKS.includes(p.key),
     ),
@@ -278,6 +279,11 @@ function normalizeTraining(v: unknown): Training | null {
       hitDice: num(b.hitDice, 1, 1, 99),
       hitDie: [4, 6, 8, 10, 12, 20].includes(b.hitDie as number) ? (b.hitDie as number) : 8,
       speeds,
+      senses: Object.fromEntries(
+        Object.entries(obj(b.senses))
+          .filter(([k]) => ['darkvision', 'tremorsense', 'blindsight'].includes(k))
+          .map(([k, n]) => [k, num(n, 0, 0, 999)]),
+      ),
       abilities: abilityRecord(b.abilities, 10, 1, 30),
       saves: (Array.isArray(b.saves) ? b.saves : []).filter((a): a is Ability => ABILITIES.includes(a as Ability)),
       attacks: list(b.attacks, (a) => ({

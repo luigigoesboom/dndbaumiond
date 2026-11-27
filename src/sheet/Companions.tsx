@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { newCompanion, type Companion, type CompanionAttack, type HitPoints } from '../../shared/character.ts';
-import { SIZES, applyTraining, baseFromCompanion, familiarCompanion, type Training } from '../../shared/companionTraining.ts';
+import { SIZES, applyTraining, baseFromCompanion, familiarCompanion, splicerPool, syncSplicerTracker, type Training } from '../../shared/companionTraining.ts';
 import { FAMILIARS } from '../../shared/familiars.ts';
 import { newId } from '../../shared/id.ts';
 import { ABILITIES, ABILITY_NAMES, abilityMod, formatMod } from '../../shared/rules.ts';
@@ -18,11 +18,13 @@ const newAttack = (): CompanionAttack => ({ id: newId(), name: 'Bite', toHit: 4,
 function CompanionCard({
   pet,
   tamerLevel,
+  splicer,
   onChange,
   onRemove,
 }: {
   pet: Companion;
   tamerLevel: number;
+  splicer: { pool: number; spent: number } | null;
   onChange: (fn: (p: Companion) => Companion) => void;
   onRemove: () => void;
 }) {
@@ -37,7 +39,7 @@ function CompanionCard({
   const setTraining = (training: Training | null) => onChange((p) => applyTraining({ ...p, training }, tamerLevel));
   function startTraining() {
     const size = SIZES.find((x) => pet.kind.toLowerCase().startsWith(x.toLowerCase())) ?? 'Small';
-    setTraining({ base: baseFromCompanion(pet, '1/2', size), familiar: null, picks: [], hpAdjust: 0 });
+    setTraining({ base: baseFromCompanion(pet, '1/2', size), familiar: null, picks: [], hpAdjust: 0, augments: [] });
     setEditing(true);
   }
 
@@ -165,7 +167,7 @@ function CompanionCard({
       </div>
 
       {pet.training && (
-        <TrainingPanel training={pet.training} tamerLevel={tamerLevel} label={label} onChange={setTraining} />
+        <TrainingPanel training={pet.training} tamerLevel={tamerLevel} label={label} onChange={setTraining} splicer={splicer} />
       )}
 
       {editing && pet.training && (
@@ -214,11 +216,13 @@ function CompanionCard({
 }
 
 export function Companions({ c, update }: Omit<SheetProps, 'catalog'>) {
+  // Every companion change also refreshes the shared "Splicer points" tracker (augments spend from it).
   const change = (id: string) => (fn: (p: Companion) => Companion) =>
-    update((prev) => ({ ...prev, companions: prev.companions.map((p) => (p.id === id ? fn(p) : p)) }));
+    update((prev) => syncSplicerTracker({ ...prev, companions: prev.companions.map((p) => (p.id === id ? fn(p) : p)) }));
+  const splicer = splicerPool(c);
   const remove = (pet: Companion) => {
     if (window.confirm(`Remove ${pet.name || 'this companion'}?`)) {
-      update((prev) => ({ ...prev, companions: removeById(prev.companions, pet.id) }));
+      update((prev) => syncSplicerTracker({ ...prev, companions: removeById(prev.companions, pet.id) }));
       if (pet.imageId !== null) void images.remove(pet.imageId).catch(() => {});
     }
   };
@@ -256,7 +260,7 @@ export function Companions({ c, update }: Omit<SheetProps, 'catalog'>) {
       ) : (
         <div className="companion-list">
           {c.companions.map((pet) => (
-            <CompanionCard key={pet.id} pet={pet} tamerLevel={c.level} onChange={change(pet.id)} onRemove={() => remove(pet)} />
+            <CompanionCard key={pet.id} pet={pet} tamerLevel={c.level} splicer={pet.training ? splicer : null} onChange={change(pet.id)} onRemove={() => remove(pet)} />
           ))}
         </div>
       )}

@@ -1,9 +1,10 @@
 // Tamer companion training (Domen's book: Monster Trainer p. 197, Tamer Companion Summary p. 198,
 // bespoke familiars pp. 205-220). A trained companion keeps its stat block as `base` plus the
 // improvements picked for it; every number on its card is worked out from those and the tamer level.
-import { newCompanion, type Companion, type CompanionAttack } from './character.ts';
+import { newCompanion, type Character, type Companion, type CompanionAttack } from './character.ts';
 import { FAMILIARS, type Familiar, type FamiliarImprovement } from './familiars.ts';
 import { ABILITIES, ABILITY_NAMES, abilityMod, proficiencyBonus, type Ability } from './rules.ts';
+import { AUGMENTS, augment, augmentCost, maxCompanionSize, type Augment, type AugmentPick, type AugmentSense } from './splicer.ts';
 
 export const SIZES = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'] as const;
 export type Size = (typeof SIZES)[number];
@@ -40,6 +41,8 @@ export interface TrainingBase {
   abilities: Record<Ability, number>;
   saves: Ability[];
   attacks: TrainingAttack[];
+  /** Senses from its stat block that Splicer augments can extend, e.g. { darkvision: 60 }. */
+  senses?: Partial<Record<AugmentSense, number>>;
 }
 
 export interface TrainingPick {
@@ -57,6 +60,8 @@ export interface Training {
   picks: TrainingPick[];
   /** Added to max HP, e.g. when you roll Hit Dice instead of taking the average. */
   hpAdjust: number;
+  /** Splicer augments bought for it with the tamer's shared splicer points. */
+  augments: AugmentPick[];
 }
 
 // ---------------------------------------------------------------- rules
@@ -107,6 +112,14 @@ export interface Derived {
   allowed: number;
   used: number;
   saveDc: number | null;
+  /** Senses from its stat block and augments, e.g. ["darkvision 120 ft.", "tremorsense 15 ft."]. */
+  senses: string[];
+  /** Splicer augments it has, with how many times each. */
+  augments: { augment: Augment; times: number }[];
+  /** Splicer points spent on it. */
+  augmentPoints: number;
+  /** Its touch augment's extra damage, e.g. "2d4 poison"; null if none. */
+  touch: string | null;
 }
 
 const ceil5 = (n: number) => Math.ceil(n / 5) * 5;
@@ -136,6 +149,13 @@ export function derive(t: Training, tamerLevel: number): Derived {
     if (e.attackDie && e.attackDie > (attackDie ?? 0)) attackDie = e.attackDie;
   }
 
+  // Growth Hormone: one size category and one Hit Die size per time taken.
+  const hormone = (t.augments ?? []).filter((a) => augment(a.key)?.growth).length;
+  if (hormone) {
+    size = SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(size) + hormone)];
+    hitDie = Math.min(12, hitDie + 2 * hormone);
+  }
+
   const reached = (levels: number[], after = 0) => levels.filter((l) => l > after && l <= tamerLevel).length;
   const entry = entryLevel(b.cr);
   const hitDice =
@@ -160,7 +180,25 @@ export function derive(t: Training, tamerLevel: number): Derived {
     for (const s of e.matchWalk ?? []) speeds[s] = Math.max(speeds[s] ?? 0, speeds.walk ?? 0);
   }
 
-  const armorClass = b.armorClass + effects.reduce((n, e) => n + (e.ac ?? 0), 0);
+  const augs = augmentCounts(t);
+  for (const { augment: a } of augs) {
+    for (const [s, v] of Object.entries(a.speeds ?? {})) speeds[s as SpeedType] = Math.max(speeds[s as SpeedType] ?? 0, v);
+  }
+  const armorClass =
+    b.armorClass + effects.reduce((n, e) => n + (e.ac ?? 0), 0) + augs.reduce((n, x) => n + (x.augment.ac ?? 0) * x.times, 0);
+  const senseRange: Partial<Record<AugmentSense, number>> = { ...(b.senses ?? {}) };
+  for (const { augment: a, times } of augs) {
+    if (a.sense) senseRange[a.sense.kind] = Math.min(a.sense.cap, (senseRange[a.sense.kind] ?? 0) + a.sense.step * times);
+  }
+  const senses = (['darkvision', 'tremorsense', 'blindsight'] as const)
+    .filter((k) => (senseRange[k] ?? 0) > 0)
+    .map((k) => `${k} ${senseRange[k]} ft.`);
+  const touchAug = augs.find((x) => x.augment.touch);
+  const touch = touchAug
+    ? touchAug.times >= 2 && tamerLevel >= touchAug.augment.touch!.againAt
+      ? `${touchAug.augment.touch!.againDice} ${touchAug.augment.touch!.damageType}`
+      : `${touchAug.augment.touch!.dice} ${touchAug.augment.touch!.damageType}`
+    : null;
   const saves = [...new Set([...b.saves, ...t.picks.filter((p) => p.key === 'save').map((p) => p.choice as Ability)])];
   const armour = t.picks.filter((p) => p.key === 'war' && p.choice.startsWith('armour:')).map((p) => p.choice.slice(7));
   const weapons = t.picks.filter((p) => p.key === 'war' && p.choice.startsWith('weapons:')).map((p) => p.choice.slice(8));
@@ -177,7 +215,9 @@ export function derive(t: Training, tamerLevel: number): Derived {
       name: a.name,
       toHit: m + pb + bonus,
       damage: `${dice}${plus(m + bonus)}${extras.map((x) => `+${x.split(' ')[0]}`).join('')}`,
-      damageType: [a.damageType, ...extras.map((x) => `${x.split(' ')[0]} ${x.split(' ').slice(1).join(' ')}`)].join(' + '),
+      damageType:
+        [a.damageType, ...extras.map((x) => `${x.split(' ')[0]} ${x.split(' ').slice(1).join(' ')}`)].join(' + ') +
+        (touch && a.kind !== 'spell' ? `; +${touch} on its first hit each turn` : ''),
     };
   });
 
@@ -198,7 +238,65 @@ export function derive(t: Training, tamerLevel: number): Derived {
     allowed: improvementsAllowed(t, tamerLevel),
     used: t.picks.length,
     saveDc: f ? 8 + pb + abilityMod(abilities[f.saveAbility]) : null,
+    senses,
+    augments: augs,
+    augmentPoints: augmentCost(t.augments ?? []),
+    touch,
   };
+}
+
+/** Augments on a companion, grouped, in the book's order. */
+export function augmentCounts(t: Training): { augment: Augment; times: number }[] {
+  return AUGMENTS.map((a) => ({ augment: a, times: (t.augments ?? []).filter((p) => p.key === a.key).length })).filter((x) => x.times > 0);
+}
+
+export interface AugmentOption {
+  key: string;
+  label: string;
+  cost: number;
+  /** Why it can't be bought right now (not enough points); null = it can. */
+  blocked: string | null;
+}
+
+/** Augments this companion could get now: its limits, touch rules and size cap, with costs against the points left. */
+export function augmentOptions(t: Training, tamerLevel: number, pointsLeft: number): AugmentOption[] {
+  const d = derive(t, tamerLevel);
+  const has = (key: string) => (t.augments ?? []).filter((p) => p.key === key).length;
+  const touchKey = d.augments.find((x) => x.augment.touch)?.augment.key;
+  const out: AugmentOption[] = [];
+  for (const a of AUGMENTS) {
+    const n = has(a.key);
+    if (n >= (a.max ?? 1)) continue;
+    if (a.touch) {
+      if (touchKey && touchKey !== a.key) continue; // only one of the three touches
+      if (n === 1 && tamerLevel < a.touch.againAt) continue;
+    }
+    if (a.sense) {
+      const now = Number(d.senses.find((s) => s.startsWith(a.sense!.kind))?.split(' ')[1] ?? 0);
+      if (now >= a.sense.cap) continue;
+    }
+    if (a.growth && SIZES.indexOf(d.size) >= SIZES.indexOf(maxCompanionSize(tamerLevel))) continue;
+    let what = a.name;
+    if (a.touch) what += n === 1 ? ` again (${a.touch.againDice} ${a.touch.damageType})` : ` (${a.touch.dice} ${a.touch.damageType})`;
+    else if (a.sense) {
+      const now = Number(d.senses.find((s) => s.startsWith(a.sense!.kind))?.split(' ')[1] ?? 0);
+      what += ` (${now ? `${now} → ` : ''}${Math.min(a.sense.cap, now + a.sense.step)} ft.)`;
+    } else if (a.ac) what += ` (AC ${d.armorClass} → ${d.armorClass + a.ac})`;
+    else if (a.growth) what += ` (${d.size} → ${SIZES[SIZES.indexOf(d.size) + 1]}, d${d.hitDie} → d${Math.min(12, d.hitDie + 2)})`;
+    else if (a.max && a.max > 1) what += ` (${n + 1} of ${a.max})`;
+    out.push({
+      key: a.key,
+      label: `${what}: ${a.cost} ${a.cost === 1 ? 'point' : 'points'}`,
+      cost: a.cost,
+      blocked: a.cost > pointsLeft ? `needs ${a.cost}, ${pointsLeft} left` : null,
+    });
+  }
+  return out;
+}
+
+/** Removing an augment also removes a second touch if the first is gone (they're the same pick twice). */
+export function removeAugment(t: Training, id: string): Training {
+  return { ...t, augments: (t.augments ?? []).filter((p) => p.id !== id) };
 }
 
 export function formatSpeeds(s: Partial<Record<SpeedType, number>>): string {
@@ -350,12 +448,20 @@ export function baseFromCompanion(pet: Companion, cr: Cr, size: Size): TrainingB
     speeds: parseSpeeds(pet.speed),
     abilities: { ...pet.abilities },
     saves: [],
+    senses: parseSenses(pet.senses),
     attacks: pet.attacks.map((a) => {
       const ability = ABILITIES.find((x) => abilityMod(pet.abilities[x]) + ownPb === a.toHit) ?? 'str';
       const m = /^(\d+d\d+)/.exec(a.damage.replace(/\s/g, ''));
       return { id: a.id, name: a.name, ability, dice: m?.[1] ?? '1d4', damageType: a.damageType, kind: 'natural' as const };
     }),
   };
+}
+
+/** "darkvision 60 ft., passive Perception 10" → { darkvision: 60 }. */
+export function parseSenses(text: string): Partial<Record<AugmentSense, number>> {
+  const out: Partial<Record<AugmentSense, number>> = {};
+  for (const m of text.matchAll(/(darkvision|tremorsense|blindsight)\s+(\d+)/gi)) out[m[1].toLowerCase() as AugmentSense] = Number(m[2]);
+  return out;
 }
 
 export function familiarTraining(f: Familiar): Training {
@@ -377,7 +483,27 @@ export function familiarTraining(f: Familiar): Training {
       attacks: f.attack
         ? [{ id: `${f.name.toLowerCase()}-attack`, name: f.attack.name, ability: f.attack.ability, dice: f.attack.damage, damageType: f.attack.damageType, kind: f.attack.kind }]
         : [],
+      senses: parseSenses(f.senses),
     },
+    augments: [],
+  };
+}
+
+/** Splicer points: the pool (your "Splicer points" tracker's max) and what all companions have spent. */
+export function splicerPool(c: Pick<Character, 'resources' | 'companions'>): { pool: number; spent: number } | null {
+  const tracker = c.resources.find((r) => r.classKey === 'splicer-points');
+  if (!tracker) return null;
+  const spent = c.companions.reduce((n, p) => n + augmentCost(p.training?.augments ?? []), 0);
+  return { pool: tracker.max, spent };
+}
+
+/** Keeps the "Splicer points" tracker showing what the companions' augments use. */
+export function syncSplicerTracker<C extends Pick<Character, 'resources' | 'companions'>>(c: C): C {
+  const s = splicerPool(c);
+  if (!s) return c;
+  return {
+    ...c,
+    resources: c.resources.map((r) => (r.classKey === 'splicer-points' ? { ...r, spent: Math.min(r.max, s.spent) } : r)),
   };
 }
 
