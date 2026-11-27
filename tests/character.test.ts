@@ -66,4 +66,130 @@ describe('normalizeCharacter', () => {
     assert.deepEqual(c.resources, []);
     assert.deepEqual(c.companions, []);
   });
+
+  test('companion pictures: older saves have none, bad ids are dropped', () => {
+    const pets = normalizeCharacter({ companions: [{ id: 'a' }, { id: 'b', imageId: 7 }, { id: 'c', imageId: -1 }, { id: 'd', imageId: '7' }] })
+      .companions;
+    assert.deepEqual(pets.map((p) => p.imageId), [null, 7, null, null]);
+  });
+});
+
+test('character export: round trip with pictures, bare characters, and wrong files', async () => {
+  const { buildExport, parseExport, remapImages, exportFileName } = await import('../shared/characterExport.ts');
+  const { normalizeCharacter } = await import('../shared/character.ts');
+  const base = normalizeCharacter({ name: 'Euric', level: 6 });
+  const withPets = normalizeCharacter({ ...base, companions: [{ name: 'Pip', imageId: 12 }, { name: 'Bo', imageId: 40 }] });
+  const file = JSON.parse(JSON.stringify(buildExport(withPets, { 12: 'data:image/png;base64,AAA' })));
+  const parsed = parseExport(file);
+  assert.ok(parsed.ok);
+  assert.equal(parsed.value.character.name, 'Euric');
+  assert.deepEqual(Object.keys(parsed.value.images), ['12']);
+  const remapped = remapImages(parsed.value.character, new Map([['12', 99]]));
+  assert.deepEqual(remapped.companions.map((p) => p.imageId), [99, null]); // picture 40 wasn't in the file
+  assert.equal(exportFileName(withPets), 'Euric (level 6)');
+  assert.ok(parseExport({ name: 'Bare', level: 3 }).ok);
+  assert.equal(parseExport({ format: 'something-else' }).ok, false);
+  assert.equal(parseExport([1, 2]).ok, false);
+  assert.equal(parseExport({ hello: 'world' }).ok, false);
+  const bad = parseExport({ format: 'dndbaumiond-character', character: { name: 'X' }, images: { 1: 'javascript:alert(1)' } });
+  assert.ok(bad.ok && Object.keys(bad.value.images).length === 0);
+});
+
+test('companion training: budget, Hit Dice, HP, speeds, Go for the Throat (Carvaloth, CR 1/2)', async () => {
+  const T = await import('../shared/companionTraining.ts');
+  assert.equal(T.entryLevel('1/2'), 1);
+  assert.equal(T.entryLevel('1'), 4);
+  assert.equal(T.entryLevel('6'), 19);
+  const base: import('../shared/companionTraining.ts').TrainingBase = {
+    size: 'Small', type: 'beast, unaligned', cr: '1/2', armorClass: 13, hp: 18, hitDice: 4, hitDie: 6,
+    speeds: { walk: 30 }, abilities: { str: 6, dex: 14, con: 13, int: 3, wis: 12, cha: 5 }, saves: [],
+    attacks: [
+      { id: 'b', name: 'Bite', ability: 'dex', dice: '1d4', damageType: 'piercing', kind: 'natural', extra: '1d4 acid' },
+      { id: 'c', name: 'Claws', ability: 'dex', dice: '1d4', damageType: 'slashing', kind: 'natural' },
+    ],
+  };
+  let t: import('../shared/companionTraining.ts').Training = { base, familiar: null, picks: [], hpAdjust: 0 };
+  let d = T.derive(t, 6);
+  assert.equal(d.allowed, 5); // tamer 6, joined at 1 → 5 improvements (table: 5/1)
+  assert.equal(d.hitDice, 5); // 4 own + ASI at 4th
+  assert.equal(d.maxHp, 23); // 18 + (3.5+0.5 fixed 4 + Con 1)
+  assert.equal(d.attacks[0].toHit, 5); // DEX +2 + tamer PB +3
+  assert.equal(d.attacks[0].damage, '1d4+2+1d4');
+  const pick = (key: string, choice = '') => (t = { ...t, picks: [...t.picks, { id: `${t.picks.length}`, key: key as never, choice }] });
+  pick('toughen');
+  pick('ability', 'con'); // 13 → 14, Con mod +2 applies to every gained Hit Die
+  pick('speed', 'walk');
+  pick('throat');
+  d = T.derive(t, 6);
+  assert.equal(d.hitDice, 6);
+  assert.equal(d.maxHp, 18 + 2 * (4 + 2));
+  assert.equal(d.speeds.walk, 45);
+  assert.equal(d.attacks[0].toHit, 6);
+  assert.equal(d.attacks[0].damage, '1d4+3+1d4');
+  const labels = T.pickOptions(t, 6).map((o) => o.label);
+  assert.ok(!labels.some((l) => l.startsWith('Speed Training: walk')), 'walk is at its 150% cap (45)');
+  assert.ok(labels.some((l) => l.startsWith('Go for the Throat')), 'twice allowed from tamer 5th');
+  assert.ok(!T.pickOptions(t, 4).some((o) => o.label.startsWith('Go for the Throat')), 'once only before 5th');
+  assert.ok(labels.includes('War Training: light armour') && !labels.includes('War Training: medium armour'));
+  pick('war', 'armour:light');
+  pick('war', 'armour:medium');
+  const lightId = t.picks.find((p) => p.choice === 'armour:light')!.id;
+  assert.deepEqual(T.removePick(t, lightId).picks.map((p) => p.choice).filter((c) => c.startsWith('armour')), [], 'medium needs light');
+  assert.equal(T.derive(t, 6).used, 6); // over the budget of 5: the card warns
+});
+
+test('bespoke familiars: free bonus improvement, Shared Resilience, Growth, prerequisites', async () => {
+  const T = await import('../shared/companionTraining.ts');
+  const { FAMILIARS } = await import('../shared/familiars.ts');
+  const byName = (n: string) => FAMILIARS.find((f) => f.name === n)!;
+  assert.deepEqual(FAMILIARS.map((f) => f.name), ['Bancho-gama', 'Betobeto-kun', 'Kawawappa', 'Ko-inari', 'Senryoka']);
+
+  // Bancho-gama at tamer 6: 1 own + 2 bonus + Shared Resilience (3rd, 5th) + ASI (4th) = 6 Hit Dice,
+  // d6 from its free Growth I: 3 + 1 (first die grows) + 5 × (4 + Con 1) = 29.
+  const bancho = T.familiarCompanion(byName('Bancho-gama'), 6, 'p1');
+  assert.equal(bancho.kind, 'Small Monstrosity, lawful neutral (bespoke familiar)');
+  assert.equal(bancho.hp.max, 29);
+  assert.equal(bancho.hp.current, 29);
+  assert.equal(bancho.attacks[0].toHit, 5);
+  assert.equal(bancho.attacks[0].damage, '1d4+2'); // Growth I doesn't change the dagger
+  assert.equal(T.derive(bancho.training!, 6).saveDc, 13);
+  assert.equal(T.derive(bancho.training!, 6).allowed, 5);
+  // Go for the Throat isn't offered: a dagger is a weapon, not a natural attack
+  assert.ok(!T.pickOptions(bancho.training!, 6).some((o) => o.pick.key === 'throat'));
+  // Pipe Elemental I (9th) adds fire to weapon attacks; II upgrades it
+  let t = { ...bancho.training!, picks: [{ id: 'a', key: 'familiar' as const, choice: 'Pipe Elemental I' }] };
+  assert.equal(T.derive(t, 9).attacks[0].damage, '1d4+2+1d4');
+  assert.equal(T.derive(t, 9).attacks[0].damageType, 'piercing + 1d4 fire');
+  assert.ok(T.pickOptions(t, 13).some((o) => o.pick.choice === 'Pipe Elemental II'));
+  assert.ok(!T.pickOptions(t, 12).some((o) => o.pick.choice === 'Pipe Elemental II'), 'needs tamer 13th');
+  t = { ...t, picks: [...t.picks, { id: 'b', key: 'familiar', choice: 'Pipe Elemental II' }] };
+  assert.equal(T.derive(t, 13).attacks[0].damage, '1d4+2+1d6');
+  assert.deepEqual(T.removePick(t, 'a').picks, [], 'Pipe Elemental II goes when I is removed');
+
+  // Ko-inari: Growth I (3rd) → Small, d6 and Radiant Strike d6; Scout +10 ft
+  const ko = T.familiarCompanion(byName('Ko-inari'), 6, 'p2');
+  assert.equal(ko.hp.max, 23); // 6d4: 3 + 5 × (3 + 1)
+  const kt = { ...ko.training!, picks: [{ id: 'g', key: 'familiar' as const, choice: 'Growth I' }, { id: 's', key: 'familiar' as const, choice: 'Scout' }] };
+  const kd = T.derive(kt, 6);
+  assert.equal(kd.size, 'Small');
+  assert.equal(kd.maxHp, 3 + 1 + 5 * (4 + 1));
+  assert.equal(kd.attacks[0].damage, '1d6+2');
+  assert.equal(kd.speeds.walk, 40);
+  assert.ok(T.lockedFamiliarImprovements(kt, 6).some((l) => l.name === 'Growth II' && l.why === 'tamer level 9'));
+
+  // Senryoka Junk Armour: +2 AC, from tamer 9th
+  const sen = T.familiarCompanion(byName('Senryoka'), 9, 'p3');
+  assert.ok(T.pickOptions(sen.training!, 9).some((o) => o.pick.choice === 'Junk Armour'));
+  assert.equal(T.derive({ ...sen.training!, picks: [{ id: 'j', key: 'familiar', choice: 'Junk Armour' }] }, 9).armorClass, 14);
+
+  // Betobeto-kun has no attack roll (Frighten is a save) and keeps working
+  const beto = T.familiarCompanion(byName('Betobeto-kun'), 1, 'p4');
+  assert.equal(beto.attacks.length, 0);
+  assert.equal(beto.hp.max, 3 + 2 * (3 + 1)); // 3d4 at tamer 1
+  for (const f of FAMILIARS) for (const i of f.improvements) assert.ok([1, 3, 5, 9, 13, 17].includes(i.level), `${f.name}: ${i.name}`);
+
+  // training survives a save/load round trip
+  const { normalizeCharacter } = await import('../shared/character.ts');
+  const back = normalizeCharacter(JSON.parse(JSON.stringify({ companions: [{ ...ko, training: kt }] }))).companions[0];
+  assert.deepEqual(back.training, kt);
 });

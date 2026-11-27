@@ -1,27 +1,26 @@
-// Loads the raw 5e-bits SRD JSON and reshapes it into the compact catalogs in
-// shared/srd.ts. Raw shapes differ between the 2014 and 2024 datasets, so every
-// accessor below is deliberately defensive. Results are cached per ruleset.
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { ABILITIES, SKILLS, SKILL_KEYS, type Ability, type SkillKey } from '../shared/rules.ts';
-import type {
-  Ruleset,
-  SrdBackground,
-  SrdCatalog,
-  SrdClass,
-  SrdCondition,
-  SrdLineage,
-  SrdSpell,
-} from '../shared/srd.ts';
+// Reshapes the raw 5e-bits SRD JSON into the compact catalogs in shared/srd.ts.
+// Raw shapes differ between the 2014 and 2024 datasets, so every accessor below is
+// deliberately defensive. File loading is injected: the desktop app gets the files
+// from Rust (src/srd.ts), tests and scripts can read them from disk.
+import { ABILITIES, SKILLS, SKILL_KEYS, type Ability, type SkillKey } from './rules.ts';
+import type { Ruleset, SrdBackground, SrdCatalog, SrdClass, SrdCondition, SrdLineage, SrdSpell } from './srd.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw third-party JSON
 type Raw = any;
 
-const RAW_DIR = path.resolve('srd', 'raw');
+/** Returns the parsed array from `srd/raw/<ruleset>/5e-SRD-<name>.json`. */
+export type SrdLoader = (name: string) => Raw[];
 
-function load(ruleset: Ruleset, name: string): Raw[] {
-  return JSON.parse(readFileSync(path.join(RAW_DIR, ruleset, `5e-SRD-${name}.json`), 'utf8'));
+const lineageFiles = (ruleset: Ruleset) =>
+  ruleset === '2014' ? { main: 'Races', sub: 'Subraces' } : { main: 'Species', sub: 'Subspecies' };
+
+/** Every raw file `buildCatalog` reads. */
+export function catalogFiles(ruleset: Ruleset): string[] {
+  const { main, sub } = lineageFiles(ruleset);
+  return ['Levels', 'Classes', main, sub, 'Backgrounds', 'Conditions', 'Languages'];
 }
+
+export const SPELL_FILE = 'Spells';
 
 const asAbility = (index: unknown): Ability | null =>
   ABILITIES.includes(index as Ability) ? (index as Ability) : null;
@@ -46,10 +45,16 @@ function bonuses(list: Raw[] | undefined): Partial<Record<Ability, number>> {
   return out;
 }
 
-function buildClasses(ruleset: Ruleset): SrdClass[] {
-  const levels = load(ruleset, 'Levels').filter((l) => !l.subclass);
+/** Spells known per level, for classes whose SRD level table has it (2014 bard, ranger, sorcerer, warlock…). */
+function knownSpells(byLevel: (lvl: number) => Raw | undefined): { spellsKnown?: number[] } {
+  const known = Array.from({ length: 20 }, (_, i) => Number(byLevel(i + 1)?.spellcasting?.spells_known ?? 0));
+  return known.some((n) => n > 0) ? { spellsKnown: known } : {};
+}
 
-  return load(ruleset, 'Classes').map((c): SrdClass => {
+function buildClasses(load: SrdLoader): SrdClass[] {
+  const levels = load('Levels').filter((l) => !l.subclass);
+
+  return load('Classes').map((c): SrdClass => {
     const own = levels.filter((l) => l.class?.index === c.index).sort((a, b) => a.level - b.level);
     const byLevel = (lvl: number) => own.find((l) => l.level === lvl);
 
@@ -77,17 +82,18 @@ function buildClasses(ruleset: Ruleset): SrdClass[] {
         return Array.from({ length: 9 }, (_, s) => Number(sc[`spell_slots_level_${s + 1}`] ?? 0));
       }),
       cantripsKnown: Array.from({ length: 20 }, (_, i) => Number(byLevel(i + 1)?.spellcasting?.cantrips_known ?? 0)),
+      ...knownSpells(byLevel),
       features: own.flatMap((l) => (l.features ?? []).map((f: Raw) => ({ level: l.level, name: String(f.name) }))),
     };
   });
 }
 
-function buildLineages(ruleset: Ruleset): SrdLineage[] {
-  const is2014 = ruleset === '2014';
-  const subs = load(ruleset, is2014 ? 'Subraces' : 'Subspecies');
-  const parentKey = is2014 ? 'race' : 'species';
+function buildLineages(ruleset: Ruleset, load: SrdLoader): SrdLineage[] {
+  const files = lineageFiles(ruleset);
+  const subs = load(files.sub);
+  const parentKey = ruleset === '2014' ? 'race' : 'species';
 
-  return load(ruleset, is2014 ? 'Races' : 'Species').map((r) => ({
+  return load(files.main).map((r) => ({
     index: r.index,
     name: r.name,
     speed: Number(r.speed ?? 30),
@@ -106,8 +112,8 @@ function buildLineages(ruleset: Ruleset): SrdLineage[] {
   }));
 }
 
-function buildBackgrounds(ruleset: Ruleset): SrdBackground[] {
-  return load(ruleset, 'Backgrounds').map((b) => {
+function buildBackgrounds(load: SrdLoader): SrdBackground[] {
+  return load('Backgrounds').map((b) => {
     const profs: string[] = (b.starting_proficiencies ?? b.proficiencies ?? []).map((p: Raw) => String(p.name));
     return {
       index: b.index,
@@ -120,16 +126,29 @@ function buildBackgrounds(ruleset: Ruleset): SrdBackground[] {
   });
 }
 
-function buildConditions(ruleset: Ruleset): SrdCondition[] {
-  return load(ruleset, 'Conditions').map((c) => ({
+function buildConditions(load: SrdLoader): SrdCondition[] {
+  return load('Conditions').map((c) => ({
     index: c.index,
     name: c.name,
     description: stripMarkdown(text(c.description ?? c.desc)),
   }));
 }
 
-function buildSpells(ruleset: Ruleset): SrdSpell[] {
-  return load(ruleset, 'Spells')
+export function buildCatalog(ruleset: Ruleset, load: SrdLoader): SrdCatalog {
+  return {
+    ruleset,
+    classes: buildClasses(load),
+    lineages: buildLineages(ruleset, load),
+    backgrounds: buildBackgrounds(load),
+    conditions: buildConditions(load),
+    languages: load('Languages').map((l) => String(l.name)),
+  };
+}
+
+export const bySpellOrder = (a: SrdSpell, b: SrdSpell) => a.level - b.level || a.name.localeCompare(b.name);
+
+export function buildSpells(load: SrdLoader): SrdSpell[] {
+  return load(SPELL_FILE)
     .map((s) => ({
       index: s.index,
       name: s.name,
@@ -147,33 +166,5 @@ function buildSpells(ruleset: Ruleset): SrdSpell[] {
       description: stripMarkdown(text(s.description ?? s.desc)),
       higherLevel: stripMarkdown(text(s.higher_level)),
     }))
-    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
-}
-
-const catalogs = new Map<Ruleset, SrdCatalog>();
-const spellLists = new Map<Ruleset, SrdSpell[]>();
-
-export function getCatalog(ruleset: Ruleset): SrdCatalog {
-  let catalog = catalogs.get(ruleset);
-  if (!catalog) {
-    catalog = {
-      ruleset,
-      classes: buildClasses(ruleset),
-      lineages: buildLineages(ruleset),
-      backgrounds: buildBackgrounds(ruleset),
-      conditions: buildConditions(ruleset),
-      languages: load(ruleset, 'Languages').map((l) => String(l.name)),
-    };
-    catalogs.set(ruleset, catalog);
-  }
-  return catalog;
-}
-
-export function getSpells(ruleset: Ruleset): SrdSpell[] {
-  let spells = spellLists.get(ruleset);
-  if (!spells) {
-    spells = buildSpells(ruleset);
-    spellLists.set(ruleset, spells);
-  }
-  return spells;
+    .sort(bySpellOrder);
 }

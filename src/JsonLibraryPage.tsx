@@ -221,7 +221,7 @@ const CLASS_CONFIG: LibraryConfig<CustomClassFile> = {
   title: 'Custom classes',
   noun: 'class',
   intro:
-    "Add classes from your own books or homebrew. Fill in the template once; the class then appears in every character's class picker for your whole group, with its features, spell slots, resources and spells.",
+    "Add classes from your own books or homebrew. Fill in the template once; the class then appears in every character's class picker, with its features, spell slots, resources and spells.",
   api: classApi,
   badge: (d) => `d${d.hitDie}`,
   summary: (d) =>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Resource } from '../../shared/character.ts';
 import { newId } from '../../shared/id.ts';
+import { resourceMax } from '../../shared/rules.ts';
 import type { Recharge } from '../../shared/srd.ts';
 import { CloseIcon, PlusIcon } from '../icons.tsx';
 import { Field, NumberInput, Tally, TextInput } from './fields.tsx';
@@ -35,23 +36,29 @@ export function LimitedUse({ c, update }: Omit<SheetProps, 'catalog'>) {
         <ul className="resource-list">
           {c.resources.map((r) => {
             const isEditing = editing === r.id;
+            const max = resourceMax(c, r);
             return (
               <li key={r.id}>
                 <div className="resource-line">
                   <span className="resource-name">{r.name}</span>
                   <span className={`recharge-tag ${r.recharge}`}>{RECHARGE_LABEL[r.recharge]}</span>
-                  {r.max <= 12 ? (
-                    <Tally total={r.max} spent={Math.min(r.spent, r.max)} onChange={(spent) => edit(r.id, { spent })} label={`${r.name} used`} />
+                  {r.scaling === 'spellcastingMod' && (
+                    <span className="muted resource-note" title="Uses equal your spellcasting modifier (minimum 1)">
+                      = spellcasting mod
+                    </span>
+                  )}
+                  {max <= 12 ? (
+                    <Tally total={max} spent={Math.min(r.spent, max)} onChange={(spent) => edit(r.id, { spent })} label={`${r.name} used`} />
                   ) : (
                     <span className="resource-count">
                       <NumberInput
                         min={0}
-                        max={r.max}
-                        value={r.max - r.spent}
-                        onChange={(left) => edit(r.id, { spent: Math.min(r.max, Math.max(0, r.max - left)) })}
+                        max={max}
+                        value={max - Math.min(r.spent, max)}
+                        onChange={(left) => edit(r.id, { spent: Math.min(max, Math.max(0, max - left)) })}
                         aria-label={`${r.name} remaining`}
                       />
-                      <span className="muted">/ {r.max}</span>
+                      <span className="muted">/ {max}</span>
                     </span>
                   )}
                   {r.classKey === null && (
@@ -66,7 +73,7 @@ export function LimitedUse({ c, update }: Omit<SheetProps, 'catalog'>) {
                       <TextInput value={r.name} onChange={(name) => edit(r.id, { name })} />
                     </Field>
                     <Field label="Uses" className="narrow">
-                      <NumberInput min={1} max={99} value={r.max} onChange={(max) => edit(r.id, { max, spent: Math.min(r.spent, max) })} />
+                      <NumberInput min={1} max={999} value={r.max} onChange={(max) => edit(r.id, { max, spent: Math.min(r.spent, max) })} />
                     </Field>
                     <Field label="Recharges on">
                       <select value={r.recharge} onChange={(e) => edit(r.id, { recharge: e.target.value as Recharge })}>

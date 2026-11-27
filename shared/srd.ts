@@ -24,7 +24,11 @@ export interface ClassResource {
   name: string;
   recharge: Recharge;
   maxByLevel: number[];
+  /** 'spellcastingMod': uses equal your spellcasting modifier (min 1) at levels where maxByLevel > 0. */
+  scaling?: ResourceScaling;
 }
+
+export type ResourceScaling = 'spellcastingMod';
 
 export interface SrdClass {
   index: string;
@@ -39,10 +43,16 @@ export interface SrdClass {
   slots: number[][];
   /** cantripsKnown[characterLevel - 1] */
   cantripsKnown: number[];
+  /** spellsKnown[characterLevel - 1]; only for classes that learn a fixed number of spells. */
+  spellsKnown?: number[];
+  /** Tool proficiencies the class grants, e.g. "One artisan's tools or musical instrument". */
+  tools?: string[];
   features: SrdFeature[];
   /** Set for user-defined classes (see shared/customClass.ts). */
   custom?: { id: number };
   resources?: ClassResource[];
+  /** Custom classes: SRD spell names the class can also learn (by name, case-insensitive). */
+  spellList?: string[];
 }
 
 export interface SrdSubLineage {

@@ -1,26 +1,30 @@
 # DnD Baumiond
 
-A self-hosted, D&D Beyond–style 5e character sheet for a play group. React + Vite frontend,
-Express API, SQLite storage, the 5e SRD (2014 **and** 2024 rules) built in.
+My personal D&D Beyond–style 5e character sheet: a single-user Windows desktop app. React + Vite UI in a
+[Tauri 2](https://tauri.app) window, a small Rust backend with SQLite storage, and the 5e SRD
+(2014 **and** 2024 rules) compiled in.
 
 ## Requirements
 
-- Node.js **22.18+** (uses the built-in `node:sqlite` module and native TypeScript type-stripping — no native build step, no `tsx`).
+- Node.js **22.18+** (Vite, TypeScript, tests).
+- Rust (stable, MSVC toolchain) and the Microsoft C++ build tools. WebView2 ships with Windows 11.
+- No Tauri CLI and no `@tauri-apps/*` packages: plain `cargo` builds the app, and the page talks to
+  Rust through the global API Tauri injects (`withGlobalTauri`).
 
 ## Getting started
 
 ```bash
 npm install
+cargo fetch --manifest-path src-tauri/Cargo.toml
 npm run dev
 ```
 
-- Web: http://localhost:5173 (Vite, proxies `/api` → the API)
-- API: http://localhost:3001 (override with `API_PORT`)
-- Database: `data/dnd.sqlite` (created on first run; override with `DB_PATH`)
+`npm run dev` starts Vite on http://localhost:5173 and `cargo run`s the desktop window, which loads
+it with hot reload. Rust changes need a restart. Closing the window stops both.
 
-Tests: `npm test` (Node's built-in test runner, no extra packages) and `npm run typecheck`.
-
-Production-ish: `npm run build && npm start` — the API serves `dist/` on the API port.
+- Database: `%APPDATA%\dev.dndbaumiond.sheet\dnd.sqlite` (created on first run; override with `DND_DB_PATH`).
+- Release build: `npm run build` → `src-tauri/target/release/dndbaumiond.exe` (one standalone file).
+- Tests: `npm test` (Node's test runner, then `cargo test`) and `npm run typecheck`.
 
 ## What the sheet does
 
@@ -39,45 +43,47 @@ Production-ish: `npm run build && npm start` — the API serves `dist/` on the A
   derived from the SRD; personality, appearance, notes.
 - **Custom classes** (My Characters → Custom classes): homebrew or classes from books you own, entered as
   JSON from a template (hit die, saves, spellcasting, slot table, features + descriptions per level,
-  limited-use resources, class spells). Stored in SQLite, shared by the whole group, and listed under
-  "Your classes" in the class picker. The app ships no third-party content; you type in your own.
+  limited-use resources, class spells). Stored in SQLite and listed under
+  "Your classes" in the class picker.
 - **Custom spells** (My Characters → Custom spells): spell collections as JSON (one per book works well),
   each spell tagged with the classes that can learn it (empty = everyone). They appear in the spell browser
   with a source tag.
 - **Limited use** trackers (Actions tab): class resources sync with level; add your own for items/feats.
   Short rest ("Finish short rest") and long rest recharge them.
-- **Companions** tab: tamed monsters, pets, familiars, steeds with AC, HP, speed, abilities and attacks to roll.
-- **Safe saving**: autosave with one request in flight; if the sheet was changed in another tab or by another
-  player, saving pauses and a banner offers "Reload theirs" or "Keep mine" instead of silently overwriting.
+- **Companions** tab: tamed monsters, pets, familiars, steeds with AC, HP, speed, abilities and attacks to roll,
+  plus a picture of each one's stat sheet (paste with Ctrl+V, drop, or choose a file; click it for full size).
+- **Autosave**: one save in flight at a time, retried on failure; closing the window waits for pending edits.
 - D&D Beyond-style dark layout: ability boxes, saves/senses/skills columns, AC shield, tabbed
   Actions / Spells / Inventory / Features & Traits / Background / Notes, floating d20 with roll toasts.
 
 ## Layout
 
 ```
-shared/              Code used by both client and server
-  character.ts         Character document, defaults, normalizeCharacter() (validates every save)
+src-tauri/            The desktop shell (Rust)
+  src/main.rs          Window, DB path, close handshake, command registration
+  src/db.rs            SQLite connection + migrations (PRAGMA user_version)
+  src/commands.rs      Characters, JSON libraries, images, embedded SRD files
+  tauri.conf.json      Window + build config; capabilities/: permissions; icons/: app icon
+shared/              Rules and data shapes (TypeScript)
+  character.ts         Character document, defaults, normalizeCharacter() (runs on every load/save)
   rules.ts             Modifiers, proficiency, skills, saves, spell DC, HP, rests (derived, never stored)
   srd.ts / srdApply.ts SRD catalog types; applying class/race/background picks
+  srdBuild.ts          Reshape raw SRD JSON into catalogs
   customClass.ts       Custom class JSON format, template, validation
   customSpells.ts      Spell collection JSON format, template, validation
   dice.ts              Dice notation parser + crypto-random roller
-  id.ts / validate.ts  newId() (works over plain-http LAN), small validation helpers
-server/
-  index.ts             Express app; http.ts: id parsing + error handler
-  db.ts                SQLite connection + migrations (PRAGMA user_version)
-  characterRepo.ts     Characters (versioned saves); routes.ts: /api/characters
-  jsonLibrary.ts       Generic store + routes for user-entered JSON documents
-  libraries.ts         The two libraries (custom classes, spell collections); libraryRoutes.ts mounts them
-  srd.ts / srdRoutes.ts  Reshape srd/raw into catalogs; serve them with custom content merged in
+  id.ts / validate.ts  newId(), small validation helpers
 src/
   App.tsx              Hash routing (#/character/:id, #/classes, #/spells)
   CharacterList.tsx    "My Characters"
   JsonLibraryPage.tsx  Custom classes / Custom spells pages (JSON editor)
-  api.ts / srd.ts      API client; cached SRD catalog hooks
+  desktop.ts           Tauri bridge: invoke(), onAppClose()
+  api.ts / srd.ts      Data access over Rust commands; cached SRD catalog hooks
   roll/                Roll context (dice state) + floating d20 / roll log
-  sheet/               The character sheet: header + drawers, boxes, tabs, useCharacterDoc (load/autosave)
-scripts/dev.ts       Runs API + Vite together
+  sheet/               The character sheet: header + drawers, boxes, tabs, useCharacterDoc (load/autosave),
+                       CompanionPicture (pasted stat-sheet pictures)
+server/              Old Express API, no longer used (safe to delete along with express deps)
+scripts/dev.ts       Runs Vite + the desktop app together
 tests/               node:test suites for rules, dice, normalization, SRD picks, custom content
 srd/raw/2014|2024    Raw SRD JSON from 5e-bits/5e-database (see srd/ATTRIBUTION.md)
 public/fonts/        Barlow + Barlow Condensed (OFL)
@@ -87,36 +93,33 @@ public/fonts/        Barlow + Barlow Condensed (OFL)
 
 One row per character; the whole sheet is a JSON document in `characters.data`.
 `name`, `race`, `class_name`, `level` are SQLite **generated columns** extracted from the JSON.
-SRD reference data is not stored in SQLite: it is read-only and served from `srd/raw`.
+Pictures live in their own `images` table (as `data:` URLs); a companion stores only `imageId`, so the
+character document stays small. Big pictures are scaled down to 2400 px before saving.
+SRD reference data is not stored in SQLite: it is read-only, compiled into the exe from `srd/raw`.
 
 To add a field: extend `Character` + `defaultCharacter()` in `shared/character.ts`.
 `normalizeCharacter()` fills it in for old rows, so most changes need no migration.
 
-## API
+## Rust commands
 
-| Method | Path                         | Notes |
-|--------|------------------------------|-------|
-| GET    | `/api/characters`            | list (summary columns) |
-| POST   | `/api/characters`            | optional partial character |
-| GET    | `/api/characters/:id`        | |
-| PUT    | `/api/characters/:id`        | full character; send `X-Base-Version` to get 409 on stale saves |
-| DELETE | `/api/characters/:id`        | |
-| GET    | `/api/srd/:ruleset`          | classes, races/species, backgrounds, conditions, languages |
-| GET    | `/api/srd/:ruleset/spells`   | full spell list (~400-500 KB), custom class + collection spells merged in |
-| GET    | `/api/classes`               | custom classes |
-| GET    | `/api/classes/template`      | blank class template (`?name=` optional) |
-| POST   | `/api/classes`               | create; 422 with `details[]` when invalid |
-| PUT    | `/api/classes/:id`           | replace |
-| DELETE | `/api/classes/:id`           | |
-| *      | `/api/spell-collections[...]`| same five routes as `/api/classes`, for spell collections |
+Rust only stores documents and serves the raw SRD files. Normalizing characters, validating custom
+content and reshaping the SRD stay in TypeScript (`src/api.ts`, `src/srd.ts`, `shared/`), so the rules
+live in one language. Errors come back as `{ status, error }` with HTTP-style codes.
 
-## Licensing
-
-SRD content © Wizards of the Coast, CC-BY-4.0 — see `srd/ATTRIBUTION.md`. Not affiliated with Wizards of the Coast.
+| Command              | Arguments                          | Notes |
+|----------------------|------------------------------------|-------|
+| `characters_list`    |                                    | summary columns, newest first |
+| `character_get`      | `id`                               | 404 if missing |
+| `character_create`   | `data`                             | |
+| `character_update`   | `id, data`                         | replaces the stored sheet |
+| `character_delete`   | `id`                               | |
+| `library_list` / `library_create` / `library_update` / `library_delete` | `library` (`custom_classes` \| `spell_collections`), `id`, `data` | custom classes and spell collections |
+| `image_save` / `image_get` / `image_delete` | `dataUrl` / `id` | pictures (`data:image/...`) |
+| `srd_files`          | `ruleset, names[]`                 | raw 5e-bits JSON text, embedded in the exe |
+| `close_window`       |                                    | close handshake: on close the shell emits `close-requested`, the page flushes saves, then calls this (3 s fallback) |
 
 ## Ideas / next steps
 
 - Multiclassing (`classes: { name, level }[]`)
 - Class resources (rage, ki, sorcery points) from the SRD `class_specific` level data
 - Equipment from the SRD (weapons → attacks, armor → AC)
-- Schema validation with zod on the API

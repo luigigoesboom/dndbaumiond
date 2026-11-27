@@ -1,0 +1,63 @@
+// No console window in release builds.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod commands;
+mod db;
+
+use std::{path::PathBuf, sync::Mutex, thread, time::Duration};
+
+use tauri::{Emitter, Manager, WindowEvent};
+
+/// How long the page gets to flush unsaved edits before the window closes anyway.
+const CLOSE_GRACE: Duration = Duration::from_secs(3);
+
+fn main() {
+    tauri::Builder::default()
+        .setup(|app| {
+            // DND_DB_PATH overrides the location (handy for testing against a scratch copy).
+            let path = match std::env::var_os("DND_DB_PATH") {
+                Some(p) => PathBuf::from(p),
+                None => {
+                    let dir = app.path().app_data_dir()?;
+                    std::fs::create_dir_all(&dir)?;
+                    dir.join("dnd.sqlite")
+                }
+            };
+            eprintln!("[db] {}", path.display());
+            app.manage(commands::Db(Mutex::new(db::open(&path)?)));
+            Ok(())
+        })
+        // Close handshake: hold the window, ask the page to flush pending saves; the page
+        // calls `close_window` when done. If it never answers, close after a grace period.
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.emit("close-requested", ());
+                let window = window.clone();
+                thread::spawn(move || {
+                    thread::sleep(CLOSE_GRACE);
+                    let _ = window.destroy();
+                });
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::characters_list,
+            commands::character_get,
+            commands::character_create,
+            commands::character_update,
+            commands::character_delete,
+            commands::library_list,
+            commands::library_create,
+            commands::library_update,
+            commands::library_delete,
+            commands::image_save,
+            commands::image_get,
+            commands::image_delete,
+            commands::srd_files,
+            commands::close_window,
+            commands::save_to_downloads,
+            commands::show_in_folder,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running the app");
+}

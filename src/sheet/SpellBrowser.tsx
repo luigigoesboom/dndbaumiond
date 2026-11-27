@@ -3,7 +3,7 @@ import type { Character } from '../../shared/character.ts';
 import { LEVEL_NAME } from '../../shared/rules.ts';
 import { RULESET_LABEL, type SrdSpell } from '../../shared/srd.ts';
 import { CloseIcon, PlusIcon, SearchIcon } from '../icons.tsx';
-import { useSpellList } from '../srd.ts';
+import { useCatalog, useSpellList } from '../srd.ts';
 
 export function SpellBrowser({
   c,
@@ -35,6 +35,12 @@ export function SpellBrowser({
 
   const owned = useMemo(() => new Set(c.spells.map((s) => s.srdIndex).filter(Boolean)), [c.spells]);
   const className = c.srd.class ? c.className : null;
+  // Custom classes can also list SRD spells they learn (shared/customClass.ts srdSpells).
+  const catalog = useCatalog(c.ruleset);
+  const listed = useMemo(() => {
+    const cls = catalog?.classes.find((k) => k.index === c.srd.class);
+    return new Set((cls?.spellList ?? []).map((n) => n.toLowerCase()));
+  }, [catalog, c.srd.class]);
 
   const results = useMemo(() => {
     if (!spells) return [];
@@ -43,10 +49,10 @@ export function SpellBrowser({
       (s) =>
         (level === 'all' || s.level === level) &&
         // Collection spells tagged with no class are open to everyone.
-        (!onlyClass || !className || s.classes.length === 0 || s.classes.includes(className)) &&
+        (!onlyClass || !className || s.classes.length === 0 || s.classes.includes(className) || listed.has(s.name.toLowerCase())) &&
         (!q || s.name.toLowerCase().includes(q) || s.school.toLowerCase().includes(q)),
     );
-  }, [spells, deferredQuery, level, onlyClass, className]);
+  }, [spells, deferredQuery, level, onlyClass, className, listed]);
 
   return (
     <dialog ref={dialog} className="spell-browser" aria-labelledby="spell-browser-title" onClose={onClose}>

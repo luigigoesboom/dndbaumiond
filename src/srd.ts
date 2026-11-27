@@ -1,33 +1,61 @@
 import { useEffect, useState } from 'react';
+import { toSrdClass, toSrdSpells } from '../shared/customClass.ts';
+import { collectionToSrdSpells } from '../shared/customSpells.ts';
 import type { Ruleset, SrdCatalog, SrdSpell } from '../shared/srd.ts';
+import { buildCatalog, buildSpells, bySpellOrder, catalogFiles, SPELL_FILE, type SrdLoader } from '../shared/srdBuild.ts';
+import { classApi, spellCollectionApi } from './api.ts';
+import { invoke } from './desktop.ts';
 
-// Module-level caches: each ruleset is fetched at most once per page load.
-const catalogs = new Map<Ruleset, Promise<SrdCatalog>>();
-const spellLists = new Map<Ruleset, Promise<SrdSpell[]>>();
-
-/** Custom classes are merged into the catalog server-side; call this after editing one. */
-export function invalidateSrd(): void {
-  catalogs.clear();
-  spellLists.clear();
+/** Loads raw SRD files (embedded in the app) and hands them to the shared builders. */
+async function loader(ruleset: Ruleset, names: string[]): Promise<SrdLoader> {
+  const files = await invoke<Record<string, string>>('srd_files', { ruleset, names });
+  return (name) => JSON.parse(files[name]);
 }
 
-function fetchJson<T>(url: string): Promise<T> {
-  // 'no-cache' = always revalidate: custom classes can change while a browser holds an older copy.
-  return fetch(url, { cache: 'no-cache' }).then((res) => {
-    if (!res.ok) throw new Error(`GET ${url} failed (${res.status})`);
-    return res.json() as Promise<T>;
-  });
-}
-
-function cached<T>(cache: Map<Ruleset, Promise<T>>, ruleset: Ruleset, url: string): Promise<T> {
+function memo<T>(cache: Map<Ruleset, Promise<T>>, ruleset: Ruleset, load: () => Promise<T>): Promise<T> {
   let p = cache.get(ruleset);
   if (!p) {
-    p = fetchJson<T>(url);
+    p = load();
     p.catch(() => cache.delete(ruleset)); // allow a retry after a failure
     cache.set(ruleset, p);
   }
   return p;
 }
+
+// The SRD itself never changes while the app runs; only the merged-in custom content does.
+const baseCatalogs = new Map<Ruleset, Promise<SrdCatalog>>();
+const baseSpells = new Map<Ruleset, Promise<SrdSpell[]>>();
+const catalogs = new Map<Ruleset, Promise<SrdCatalog>>();
+const spellLists = new Map<Ruleset, Promise<SrdSpell[]>>();
+
+/** Custom classes / spells are merged into the catalogs; call this after editing one. */
+export function invalidateSrd(): void {
+  catalogs.clear();
+  spellLists.clear();
+}
+
+const loadCatalog = (ruleset: Ruleset) =>
+  memo(catalogs, ruleset, async () => {
+    const [base, custom] = await Promise.all([
+      memo(baseCatalogs, ruleset, async () => buildCatalog(ruleset, await loader(ruleset, catalogFiles(ruleset)))),
+      classApi.list(),
+    ]);
+    return { ...base, classes: [...base.classes, ...custom.map((r) => toSrdClass(r.id, r.data))] };
+  });
+
+const loadSpells = (ruleset: Ruleset) =>
+  memo(spellLists, ruleset, async () => {
+    const [base, classes, collections] = await Promise.all([
+      memo(baseSpells, ruleset, async () => buildSpells(await loader(ruleset, [SPELL_FILE]))),
+      classApi.list(),
+      spellCollectionApi.list(),
+    ]);
+    return [
+      ...base,
+      ...classes.flatMap((r) => toSrdSpells(r.id, r.data)),
+      ...collections.flatMap((r) => collectionToSrdSpells(r.id, r.data)),
+    ].sort(bySpellOrder);
+  });
 
 /** `load` must be fully determined by `key`; an empty key loads nothing. */
 function useCached<T>(load: () => Promise<T>, key: string): T | null {
@@ -43,9 +71,8 @@ function useCached<T>(load: () => Promise<T>, key: string): T | null {
   return state?.key === key ? state.value : null;
 }
 
-export const useCatalog = (ruleset: Ruleset) =>
-  useCached(() => cached(catalogs, ruleset, `/api/srd/${ruleset}`), ruleset);
+export const useCatalog = (ruleset: Ruleset) => useCached(() => loadCatalog(ruleset), ruleset);
 
-/** The full spell list is ~400-500 KB, so it only loads once `enabled` (the browser is opened). */
+/** The full spell list is large, so it only loads once `enabled` (the browser is opened). */
 export const useSpellList = (ruleset: Ruleset, enabled: boolean) =>
-  useCached(() => cached(spellLists, ruleset, `/api/srd/${ruleset}/spells`), enabled ? ruleset : '');
+  useCached(() => loadSpells(ruleset), enabled ? ruleset : '');

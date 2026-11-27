@@ -70,6 +70,18 @@ describe('custom classes', () => {
   });
 });
 
+describe('custom class SRD spell lists', () => {
+  test('srdSpells is optional, trimmed, and carried to the catalog', () => {
+    const plain = parseCustomClass({ ...filledClass(), srdSpells: undefined });
+    assert.ok(plain.ok);
+    assert.deepEqual(toSrdClass(1, plain.value).spellList, []);
+    const listed = parseCustomClass({ ...filledClass(), srdSpells: [' Haste ', '', 'Barkskin'] });
+    assert.ok(listed.ok);
+    assert.deepEqual(toSrdClass(1, listed.value).spellList, ['Haste', 'Barkskin']);
+    assert.ok(errorsOf(parseCustomClass({ ...filledClass(), srdSpells: 'Haste' })).some((e) => e.startsWith('srdSpells')));
+  });
+});
+
 describe('spell collections', () => {
   test('template is valid and blank rows are skipped', () => {
     const parsed = parseSpellCollection(spellCollectionTemplate());
@@ -99,4 +111,47 @@ test('slug is Unicode-aware', () => {
   assert.equal(slug('Čar'), 'car');
   assert.equal(slug('Žar'), 'zar');
   assert.equal(slug("  Melf's Acid Arrow! "), 'melf-s-acid-arrow');
+});
+
+test('class info matches the character’s class, longest name first', async () => {
+  const { infoForClass, parseClassInfo } = await import('../shared/classInfo.ts');
+  const docs = [{ name: 'Tamer' }, { name: 'Tamer (Splicer)' }, { name: 'Wizard' }];
+  assert.equal(infoForClass(docs, 'Tamer (Splicer)')?.name, 'Tamer (Splicer)');
+  assert.equal(infoForClass(docs, 'Tamer (Leader)')?.name, 'Tamer');
+  assert.equal(infoForClass(docs, 'Tamerlane'), null);
+  assert.equal(infoForClass(docs, ''), null);
+  assert.equal(parseClassInfo({ name: 'Tamer', pages: [1, 2] }).ok, true);
+  assert.equal(parseClassInfo({ name: '', pages: ['x'] }).ok, false);
+});
+
+test('custom class: spellcasting-modifier trackers, spells known and tools reach the sheet', async () => {
+  const { syncSlots, applyClass } = await import('../shared/srdApply.ts');
+  const { normalizeCharacter } = await import('../shared/character.ts');
+  const { resourceMax } = await import('../shared/rules.ts');
+  const t = filledClass();
+  t.tools = ['Thieves’ tools'];
+  t.resources.push({ key: 'rally', name: 'Rally', recharge: 'long', scaling: 'spellcastingMod' });
+  t.levels.forEach((l, i) => {
+    l.spellsKnown = i + 1;
+    if (i >= 5) l.resources.rally = 1;
+  });
+  const parsed = parseCustomClass(t);
+  assert.ok(parsed.ok, errorsOf(parsed).join('; '));
+  const cls = toSrdClass(7, parsed.value);
+  assert.equal(cls.spellsKnown?.[5], 6);
+  assert.deepEqual(cls.tools, ['Thieves’ tools']);
+
+  let c = normalizeCharacter({ level: 6 });
+  c = applyClass(c, cls);
+  assert.equal(c.proficiencies.tools, 'Thieves’ tools');
+  c = { ...c, spellcasting: { ...c.spellcasting, ability: 'wis' }, abilities: { ...c.abilities, wis: 18 } };
+  const rally = c.resources.find((r) => r.classKey === 'rally')!;
+  assert.equal(rally.scaling, 'spellcastingMod');
+  assert.equal(resourceMax(c, rally), 4);
+  assert.equal(resourceMax({ ...c, abilities: { ...c.abilities, wis: 6 } }, rally), 1); // minimum 1
+  // survives a save/load round trip, and disappears below the level you get it
+  assert.equal(normalizeCharacter(JSON.parse(JSON.stringify(c))).resources.find((r) => r.classKey === 'rally')?.scaling, 'spellcastingMod');
+  assert.equal(syncSlots({ ...c, level: 5 }, cls).resources.some((r) => r.classKey === 'rally'), false);
+
+  assert.ok(!parseCustomClass({ ...t, resources: [{ key: 'x', name: 'X', recharge: 'long', scaling: 'nope' }] }).ok);
 });

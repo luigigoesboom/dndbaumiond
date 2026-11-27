@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
 import { CharacterList } from './CharacterList.tsx';
+import { ClassInfoPage } from './ClassInfoPage.tsx';
 import { CustomClasses, CustomSpells } from './JsonLibraryPage.tsx';
 import { RollProvider } from './roll/RollContext.tsx';
 import { RollLog } from './roll/RollLog.tsx';
 import { CharacterSheet } from './sheet/CharacterSheet.tsx';
 
 // Minimal hash routing: "#/character/12", "#/classes", anything else shows the list.
-type Route = { page: 'list' } | { page: 'classes' } | { page: 'spells' } | { page: 'character'; id: number };
+type Route =
+  | { page: 'list' }
+  | { page: 'classes' }
+  | { page: 'spells' }
+  | { page: 'info'; id: number | null }
+  | { page: 'character'; id: number };
 
 function readRoute(): Route {
   const hash = window.location.hash;
@@ -14,6 +20,8 @@ function readRoute(): Route {
   if (match) return { page: 'character', id: Number(match[1]) };
   if (hash === '#/classes') return { page: 'classes' };
   if (hash === '#/spells') return { page: 'spells' };
+  const info = /^#\/info(?:\/(\d+))?$/.exec(hash);
+  if (info) return { page: 'info', id: info[1] ? Number(info[1]) : null };
   return { page: 'list' };
 }
 
@@ -40,19 +48,13 @@ export function App() {
             <CustomClasses onBack={() => go('')} />
           ) : route.page === 'spells' ? (
             <CustomSpells onBack={() => go('')} />
+          ) : route.page === 'info' ? (
+            <ClassInfoPage id={route.id} onBack={() => go('')} onOpen={(id) => go(id === null ? '/info' : `/info/${id}`)} />
           ) : (
-            <CharacterList onOpen={(id) => go(`/character/${id}`)} onClasses={() => go('/classes')} onSpells={() => go('/spells')} />
+            <CharacterList onOpen={(id) => go(`/character/${id}`)} onClasses={() => go('/classes')} onSpells={() => go('/spells')} onInfo={() => go('/info')} />
           )}
         </main>
         {route.page === 'character' && <RollLog />}
-        <footer className="colophon">
-          Rules text from the System Reference Document 5.1 and 5.2 by Wizards of the Coast LLC, licensed under{' '}
-          <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noreferrer">
-            CC-BY-4.0
-          </a>
-          . Data via 5e-bits/5e-database. Custom classes are entered by your group. Not affiliated with Wizards of the
-          Coast or D&amp;D Beyond.
-        </footer>
       </div>
     </RollProvider>
   );

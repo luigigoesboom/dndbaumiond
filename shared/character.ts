@@ -2,6 +2,7 @@
 import { newId } from './id.ts';
 import { ABILITIES, SKILL_KEYS, type Ability, type Proficiency, type SkillKey } from './rules.ts';
 import { isRuleset, type Recharge, type Ruleset } from './srd.ts';
+import type { Training } from './companionTraining.ts';
 
 export interface HitPoints {
   max: number;
@@ -63,6 +64,8 @@ export interface Resource {
   recharge: Recharge;
   /** The class resource key it came from; null for resources added by hand. */
   classKey: string | null;
+  /** Set when the uses equal your spellcasting modifier (min 1) instead of `max`; see resourceMax. */
+  scaling?: 'spellcastingMod';
 }
 
 export interface CompanionAttack {
@@ -85,6 +88,10 @@ export interface Companion {
   attacks: CompanionAttack[];
   senses: string;
   notes: string;
+  /** A picture of its stat sheet, stored separately (src/api.ts `images`); null = none. */
+  imageId: number | null;
+  /** Tamer improvement training: its stat block + picked improvements (shared/companionTraining.ts); null = plain companion. */
+  training: Training | null;
 }
 
 export interface Character {
@@ -215,6 +222,8 @@ export function newCompanion(id: string): Companion {
     attacks: [],
     senses: '',
     notes: '',
+    imageId: null,
+    training: null,
   };
 }
 
@@ -242,6 +251,48 @@ function abilityRecord(v: unknown, fallback: number, min: number, max: number): 
 }
 
 /** Keep only object entries, normalize each, and give every entry a unique id. */
+// Kept in step with shared/companionTraining.ts (not imported, to avoid a module cycle).
+const T_SIZES = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'];
+const T_CRS = ['0', '1/8', '1/4', '1/2', '1', '2', '3', '4', '5', '6'];
+const T_SPEEDS = ['walk', 'burrow', 'climb', 'fly', 'swim'];
+const T_PICKS = ['speed', 'toughen', 'ability', 'throat', 'save', 'war', 'familiar'];
+const T_ATTACK_KINDS = ['natural', 'weapon', 'spell'];
+
+function normalizeTraining(v: unknown): Training | null {
+  if (!isObj(v) || !isObj(v.base)) return null;
+  const b = v.base;
+  const speeds: Training['base']['speeds'] = {};
+  for (const [k, n] of Object.entries(obj(b.speeds))) if (T_SPEEDS.includes(k)) speeds[k as keyof typeof speeds] = num(n, 0, 0, 999);
+  return {
+    familiar: typeof v.familiar === 'string' && v.familiar ? v.familiar : null,
+    hpAdjust: num(v.hpAdjust, 0, -999, 999),
+    picks: list(v.picks, (p) => ({ id: txt(p.id), key: txt(p.key) as Training['picks'][number]['key'], choice: txt(p.choice) })).filter((p) =>
+      T_PICKS.includes(p.key),
+    ),
+    base: {
+      size: (T_SIZES.includes(txt(b.size)) ? txt(b.size) : 'Small') as Training['base']['size'],
+      type: txt(b.type),
+      cr: (T_CRS.includes(txt(b.cr)) ? txt(b.cr) : '1/2') as Training['base']['cr'],
+      armorClass: num(b.armorClass, 10, 0, 99),
+      hp: num(b.hp, 1, 1, 9999),
+      hitDice: num(b.hitDice, 1, 1, 99),
+      hitDie: [4, 6, 8, 10, 12, 20].includes(b.hitDie as number) ? (b.hitDie as number) : 8,
+      speeds,
+      abilities: abilityRecord(b.abilities, 10, 1, 30),
+      saves: (Array.isArray(b.saves) ? b.saves : []).filter((a): a is Ability => ABILITIES.includes(a as Ability)),
+      attacks: list(b.attacks, (a) => ({
+        id: txt(a.id),
+        name: txt(a.name),
+        ability: ABILITIES.includes(a.ability as Ability) ? (a.ability as Ability) : 'str',
+        dice: txt(a.dice, '1d4'),
+        damageType: txt(a.damageType),
+        kind: (T_ATTACK_KINDS.includes(txt(a.kind)) ? txt(a.kind) : 'natural') as 'natural' | 'weapon' | 'spell',
+        ...(typeof a.extra === 'string' && a.extra ? { extra: a.extra } : {}),
+      })),
+    },
+  };
+}
+
 function list<T extends { id: string }>(v: unknown, normalizeItem: (o: Obj) => T): T[] {
   const seen = new Set<string>();
   return (Array.isArray(v) ? v : []).filter(isObj).map((o) => {
@@ -337,7 +388,7 @@ export function normalizeCharacter(raw: unknown): Character {
       notes: txt(o.notes),
     })),
     resources: list(r.resources, (o) => {
-      const max = num(o.max, 1, 0, 99);
+      const max = num(o.max, 1, 0, 999);
       return {
         id: txt(o.id),
         name: txt(o.name),
@@ -345,6 +396,7 @@ export function normalizeCharacter(raw: unknown): Character {
         spent: num(o.spent, 0, 0, max),
         recharge: RECHARGES.includes(o.recharge as Recharge) ? (o.recharge as Recharge) : 'long',
         classKey: nullableTxt(o.classKey),
+        ...(o.scaling === 'spellcastingMod' ? { scaling: 'spellcastingMod' as const } : {}),
       };
     }),
     companions: list(r.companions, (o) => ({
@@ -364,6 +416,8 @@ export function normalizeCharacter(raw: unknown): Character {
       })),
       senses: txt(o.senses),
       notes: txt(o.notes),
+      imageId: Number.isInteger(o.imageId) && (o.imageId as number) > 0 ? (o.imageId as number) : null,
+      training: normalizeTraining(o.training),
     })),
     spellcasting: {
       ability: ability(casting.ability),

@@ -1,6 +1,8 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { infoForClass } from '../../shared/classInfo.ts';
 import { longRest } from '../../shared/rules.ts';
 import { RULESET_LABEL } from '../../shared/srd.ts';
+import { classInfoApi } from '../api.ts';
 import { initials } from '../format.ts';
 import { BackIcon, CampfireIcon, MoonIcon } from '../icons.tsx';
 import { TextInput } from './fields.tsx';
@@ -14,7 +16,6 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
   saving: 'Saving…',
   saved: 'Saved',
   error: 'Not saved yet, retrying…',
-  conflict: 'Not saved: changed elsewhere',
 };
 
 export function SheetHeader({
@@ -28,6 +29,19 @@ export function SheetHeader({
   const [panel, setPanel] = useState<'none' | 'manage' | 'short-rest'>('none');
   const manageId = useId();
   const restId = useId();
+
+  // The Class info document for this character's class, if you've added one.
+  const [infoId, setInfoId] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    classInfoApi.list().then(
+      (docs) => live && setInfoId(infoForClass(docs, c.className)?.id ?? null),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [c.className]);
 
   const toggle = (p: typeof panel) => setPanel((cur) => (cur === p ? 'none' : p));
 
@@ -57,9 +71,14 @@ export function SheetHeader({
             >
               Manage
             </button>
+            {infoId !== null && (
+              <button type="button" className="chip-button" onClick={() => (window.location.hash = `/info/${infoId}`)}>
+                Class info
+              </button>
+            )}
           </div>
           <p className="char-line">
-            {[c.subrace || c.race, c.className, c.subclass && `(${c.subclass})`].filter(Boolean).join(' ') || 'No class yet'}
+            {[c.subrace || c.race, c.className, c.subclass && !c.className.includes(`(${c.subclass})`) && `(${c.subclass})`].filter(Boolean).join(' ') || 'No class yet'}
             <span className="ruleset-tag">{RULESET_LABEL[c.ruleset]}</span>
           </p>
           <p className="char-level">

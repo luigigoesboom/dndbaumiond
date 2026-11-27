@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { zeroAbilities } from '../../shared/character.ts';
 import { ABILITIES, type Ability } from '../../shared/rules.ts';
 import { LINEAGE_TERM, RULESETS, RULESET_LABEL, type Ruleset } from '../../shared/srd.ts';
 import { applyBackground, applyClass, applyLineage, clearLineage, syncSlots } from '../../shared/srdApply.ts';
+import { applyTraining } from '../../shared/companionTraining.ts';
+import { characterFiles, showInFolder } from '../api.ts';
 import { Field, NumberInput, TextInput } from './fields.tsx';
 import { fieldSetter, type SheetProps } from './types.ts';
 
@@ -39,7 +42,13 @@ export function ManageDrawer({ c, update, catalog, id, hidden }: SheetProps & { 
     update((prev) => applyBackground(prev, picked, background));
   }
   function setLevel(level: number) {
-    update((prev) => syncSlots({ ...prev, level }, catalog?.classes.find((x) => x.index === prev.srd.class)));
+    // Trained companions' numbers follow the tamer level (proficiency bonus, Hit Dice, improvement count).
+    update((prev) =>
+      syncSlots(
+        { ...prev, level, companions: prev.companions.map((p) => applyTraining(p, level)) },
+        catalog?.classes.find((x) => x.index === prev.srd.class),
+      ),
+    );
   }
   function setRuleset(ruleset: Ruleset) {
     // SRD indices differ between rulesets: keep the names, drop the links and the race bonuses they set.
@@ -49,6 +58,15 @@ export function ManageDrawer({ c, update, catalog, id, hidden }: SheetProps & { 
       srd: { class: null, lineage: null, subLineage: null, background: null },
       raceBonuses: zeroAbilities(),
     }));
+  }
+  const [exported, setExported] = useState<{ path?: string; error?: string; busy?: boolean } | null>(null);
+  async function exportJson() {
+    setExported({ busy: true });
+    try {
+      setExported({ path: await characterFiles.export(c) });
+    } catch (e) {
+      setExported({ error: (e as Error).message });
+    }
   }
   const setBonus = (field: 'raceBonuses' | 'abilityBonuses', a: Ability) => (v: number) =>
     update((prev) => ({ ...prev, [field]: { ...prev[field], [a]: v } }));
@@ -180,6 +198,25 @@ export function ManageDrawer({ c, update, catalog, id, hidden }: SheetProps & { 
         Picking a class fills in saves, hit die, spell slots, resources, speed and skills. Everything stays editable.
         Homebrew or book classes: add them under <a href="#/classes">Custom classes</a>.
       </p>
+      <div className="export-row">
+        <button type="button" className="outline-button" onClick={exportJson} disabled={exported?.busy}>
+          {exported?.busy ? 'Exporting…' : 'Export to .json'}
+        </button>
+        {exported?.path && (
+          <span className="hint" role="status">
+            Saved to <code>{exported.path}</code>{' '}
+            <button type="button" className="link-button" onClick={() => void showInFolder(exported.path!).catch(() => {})}>
+              Show in folder
+            </button>
+          </span>
+        )}
+        {exported?.error && (
+          <span className="error" role="alert">
+            Couldn’t export: {exported.error}
+          </span>
+        )}
+        {!exported && <span className="hint">The whole character and its companion pictures, as one file you can back up or import again.</span>}
+      </div>
     </div>
   );
 }

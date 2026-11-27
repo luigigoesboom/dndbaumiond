@@ -1,5 +1,5 @@
 // 5e rules helpers. Everything here is derived from a Character and never stored.
-import type { Attack, Character, HitPoints } from './character.ts';
+import type { Attack, Character, HitPoints, Resource } from './character.ts';
 
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
 export type Ability = (typeof ABILITIES)[number];
@@ -80,6 +80,10 @@ export const spellSaveDc = (c: Character): number | null =>
 
 export const spellAttackBonus = (c: Character): number | null =>
   c.spellcasting.ability ? proficiencyBonus(c.level) + mod(c, c.spellcasting.ability) : null;
+
+/** A tracker's current number of uses: fixed, or your spellcasting modifier (min 1) for scaling ones. */
+export const resourceMax = (c: Character, r: Resource): number =>
+  r.scaling === 'spellcastingMod' ? Math.max(1, c.spellcasting.ability ? mod(c, c.spellcasting.ability) : 0) : r.max;
 
 /**
  * Set hit points; climbing back up from 0 clears death saves (you're stable and conscious again).

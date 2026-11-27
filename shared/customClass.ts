@@ -1,7 +1,7 @@
 // User-defined classes (homebrew or third-party books you own), entered as JSON.
 // Stored in SQLite (server/libraries.ts) and merged into the class picker.
 import { ABILITIES, SKILL_KEYS, type Ability, type SkillKey } from './rules.ts';
-import type { Recharge, SrdClass, SrdSpell } from './srd.ts';
+import type { Recharge, ResourceScaling, SrdClass, SrdSpell } from './srd.ts';
 import { isObj, str, type Result } from './validate.ts';
 
 export interface CustomSpellEntry {
@@ -23,6 +23,8 @@ export interface CustomLevelEntry {
   /** Names of features gained at this level (describe them in featureDescriptions). */
   features: string[];
   cantripsKnown: number;
+  /** Spells of 1st level and higher you know at this level (classes that learn a fixed number). */
+  spellsKnown?: number;
   /** Spell slots for spell levels 1-9 at this character level. */
   slots: number[];
   /** Uses per resource key at this level, e.g. { "bond-points": 3 }. */
@@ -38,10 +40,14 @@ export interface CustomClassFile {
   spellcastingAbility: Ability | null;
   skillChoices: { choose: number; from: SkillKey[] };
   proficiencies: string[];
-  resources: { key: string; name: string; recharge: Recharge }[];
+  /** Tool proficiencies, e.g. ["One artisan's tools or musical instrument of your choice"]. */
+  tools?: string[];
+  resources: { key: string; name: string; recharge: Recharge; scaling?: ResourceScaling }[];
   levels: CustomLevelEntry[];
   featureDescriptions: Record<string, string>;
   spells: CustomSpellEntry[];
+  /** SRD spell names this class can also learn (shown for it in the spell browser). */
+  srdSpells?: string[];
 }
 
 export const HIT_DICE = [4, 6, 8, 10, 12];
@@ -54,8 +60,11 @@ const INSTRUCTIONS = [
   'hitDie: 4, 6, 8, 10 or 12. spellcastingAbility: an ability or null.',
   'levels: exactly 20 entries. slots = spell slots for spell levels 1-9 at that character level.',
   'resources: define each limited-use resource once (key, name, recharge: short | long | none), then give its uses per level in levels[n].resources, e.g. { "my-key": 2 }. Delete the blank example if you have none.',
+  'resources[n].scaling (optional): "spellcastingMod" makes the uses equal your spellcasting modifier (minimum 1); give it 1 in levels[n].resources from the level you get it.',
+  'levels[n].spellsKnown (optional): spells of 1st level and higher known at that level. tools (optional): tool proficiencies, e.g. ["Thieves’ tools"].',
   'featureDescriptions: { "Feature name": "what it does" }. Names must match the ones in levels[n].features.',
   'spells: class-specific spells. Rows with an empty name are skipped. They show up in the spell browser under this class.',
+  'srdSpells: names of SRD spells this class can also learn, e.g. ["Haste", "Barkskin"]; the spell browser lists them for this class.',
 ];
 
 export const blankSpellEntry = (): CustomSpellEntry => ({
@@ -91,6 +100,7 @@ export function customClassTemplate(name = 'Tamer'): CustomClassFile {
     })),
     featureDescriptions: {},
     spells: [blankSpellEntry()],
+    srdSpells: [],
   };
 }
 
@@ -161,6 +171,8 @@ export function parseCustomClass(raw: unknown): Result<CustomClassFile> {
   }) as SkillKey[];
 
   const proficiencies = (Array.isArray(raw.proficiencies) ? raw.proficiencies : []).map(str).filter(Boolean);
+  if (raw.tools !== undefined && !Array.isArray(raw.tools)) errors.push('tools: must be a list like ["Thieves’ tools"].');
+  const tools = (Array.isArray(raw.tools) ? raw.tools : []).map(str).filter(Boolean);
 
   const resources: CustomClassFile['resources'] = [];
   (Array.isArray(raw.resources) ? raw.resources : []).forEach((r, i) => {
@@ -172,7 +184,8 @@ export function parseCustomClass(raw: unknown): Result<CustomClassFile> {
     if (!rname) errors.push(`resources[${i}].name: required.`);
     if (!RECHARGES.includes(recharge)) errors.push(`resources[${i}].recharge: must be short, long or none.`);
     if (resources.some((x) => x.key === key)) errors.push(`resources[${i}].key: "${key}" is used twice.`);
-    resources.push({ key, name: rname, recharge });
+    if (r.scaling !== undefined && r.scaling !== 'spellcastingMod') errors.push(`resources[${i}].scaling: leave it out or use "spellcastingMod".`);
+    resources.push({ key, name: rname, recharge, ...(r.scaling === 'spellcastingMod' ? { scaling: 'spellcastingMod' as const } : {}) });
   });
   const resourceKeys = new Set(resources.map((r) => r.key));
 
@@ -192,13 +205,14 @@ export function parseCustomClass(raw: unknown): Result<CustomClassFile> {
       const res: Record<string, number> = {};
       for (const [k, v] of Object.entries(isObj(l.resources) ? l.resources : {})) {
         if (!resourceKeys.has(k)) errors.push(`${p}.resources: "${k}" is not defined in resources.`);
-        else if (int(v, 0, 99) === null) errors.push(`${p}.resources.${k}: a whole number 0-99.`);
+        else if (int(v, 0, 999) === null) errors.push(`${p}.resources.${k}: a whole number 0-999.`);
         else res[k] = v as number;
       }
       levels.push({
         level: i + 1,
         features: (Array.isArray(l.features) ? l.features : []).map(str).filter(Boolean),
         cantripsKnown: int(l.cantripsKnown, 0, 20) ?? 0,
+        ...(l.spellsKnown !== undefined ? { spellsKnown: int(l.spellsKnown, 0, 50) ?? 0 } : {}),
         slots: slots.map((s) => int(s, 0, 9) ?? 0),
         resources: res,
       });
@@ -209,6 +223,9 @@ export function parseCustomClass(raw: unknown): Result<CustomClassFile> {
   for (const [k, v] of Object.entries(isObj(raw.featureDescriptions) ? raw.featureDescriptions : {})) {
     if (typeof v === 'string' && k.trim()) featureDescriptions[k.trim()] = v;
   }
+
+  if (raw.srdSpells !== undefined && !Array.isArray(raw.srdSpells)) errors.push('srdSpells: must be a list like ["Haste"].');
+  const srdSpells = (Array.isArray(raw.srdSpells) ? raw.srdSpells : []).map(str).filter(Boolean);
 
   const spells = parseSpellEntries(raw.spells, 'spells', errors);
   const spellIds = new Set<string>();
@@ -227,10 +244,12 @@ export function parseCustomClass(raw: unknown): Result<CustomClassFile> {
       spellcastingAbility,
       skillChoices: { choose, from },
       proficiencies,
+      ...(raw.tools !== undefined ? { tools } : {}),
       resources,
       levels,
       featureDescriptions,
       spells,
+      srdSpells,
     },
   };
 }
@@ -255,11 +274,14 @@ export function toSrdClass(id: number, f: CustomClassFile): SrdClass {
     proficiencies: f.proficiencies,
     slots: f.levels.map((l) => l.slots),
     cantripsKnown: f.levels.map((l) => l.cantripsKnown),
+    ...(f.levels.some((l) => l.spellsKnown !== undefined) ? { spellsKnown: f.levels.map((l) => l.spellsKnown ?? 0) } : {}),
+    ...(f.tools?.length ? { tools: f.tools } : {}),
     features: f.levels.flatMap((l) =>
       l.features.map((name) => ({ level: l.level, name, description: own(f.featureDescriptions, name) })),
     ),
     custom: { id },
     resources: f.resources.map((r) => ({ ...r, maxByLevel: f.levels.map((l) => own(l.resources, r.key) ?? 0) })),
+    spellList: f.srdSpells ?? [],
   };
 }
 

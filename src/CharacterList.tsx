@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CharacterSummary } from '../shared/character.ts';
-import { api } from './api.ts';
+import { api, characterFiles } from './api.ts';
 import { initials } from './format.ts';
 import { PlusIcon, TrashIcon } from './icons.tsx';
 
@@ -14,10 +14,12 @@ export function CharacterList({
   onOpen,
   onClasses,
   onSpells,
+  onInfo,
 }: {
   onOpen: (id: number) => void;
   onClasses: () => void;
   onSpells: () => void;
+  onInfo: () => void;
 }) {
   const [characters, setCharacters] = useState<CharacterSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +40,16 @@ export function CharacterList({
     }
   }
 
+  const importInput = useRef<HTMLInputElement>(null);
+  async function importFile(file: File) {
+    setError(null);
+    try {
+      onOpen(await characterFiles.import(await file.text()));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function remove(c: CharacterSummary) {
     if (!window.confirm(`Delete ${c.name}? This cannot be undone.`)) return;
     try {
@@ -53,19 +65,36 @@ export function CharacterList({
       <header className="roster-head">
         <h1 id="roster-title">My Characters</h1>
         <div className="head-actions">
+          <button type="button" className="outline-button" onClick={onInfo}>
+            Class info
+          </button>
           <button type="button" className="outline-button" onClick={onClasses}>
             Custom classes
           </button>
           <button type="button" className="outline-button" onClick={onSpells}>
             Custom spells
           </button>
+          <button type="button" className="outline-button" onClick={() => importInput.current?.click()}>
+            Import character
+          </button>
+          <input
+            ref={importInput}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void importFile(file);
+              e.target.value = '';
+            }}
+          />
           <button type="button" className="solid-button" onClick={create} disabled={creating}>
             <PlusIcon /> New character
           </button>
         </div>
       </header>
 
-      {error && <p className="page-message error">Something went wrong talking to the server: {error}</p>}
+      {error && <p className="page-message error" role="alert">Something went wrong: {error}</p>}
       {!characters && !error && <p className="page-message">Loading…</p>}
 
       {characters?.length === 0 && (

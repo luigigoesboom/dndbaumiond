@@ -104,7 +104,7 @@ function SpellRow({
   );
 }
 
-export function Spells({ c, update }: Omit<SheetProps, 'catalog'>) {
+export function Spells({ c, update, catalog }: SheetProps) {
   const [browsing, setBrowsing] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -112,6 +112,13 @@ export function Spells({ c, update }: Omit<SheetProps, 'catalog'>) {
   const dc = spellSaveDc(c);
   const attack = spellAttackBonus(c);
   const slots = c.spellcasting.slots;
+  // How many cantrips / spells the class lets you know at this level, next to how many you have.
+  const cls = catalog?.classes.find((x) => x.index === c.srd.class);
+  const lvl = Math.min(20, Math.max(1, c.level)) - 1;
+  const cantripsAllowed = cls?.cantripsKnown[lvl] ?? 0;
+  const spellsAllowed = cls?.spellsKnown?.[lvl] ?? 0;
+  const cantripsHave = c.spells.filter((s) => s.level === 0).length;
+  const spellsHave = c.spells.filter((s) => s.level > 0).length;
 
   const editSpell = (id: string, patch: Partial<Spell>) =>
     update((prev) => ({ ...prev, spells: patchById(prev.spells, id, patch) }));
@@ -172,6 +179,22 @@ export function Spells({ c, update }: Omit<SheetProps, 'catalog'>) {
           {attack === null ? <span className="cast-value">—</span> : <RollButton label="Spell attack" bonus={attack} className="cast-roll" />}
           <span className="cast-label">Spell attack</span>
         </div>
+        {cantripsAllowed > 0 && (
+          <div className="cast-stat" title="Cantrips on your sheet / cantrips your class gives at this level. Cantrips from your species, background or feats come on top, so going over can be fine.">
+            <span className="cast-value">
+              {cantripsHave}/{cantripsAllowed}
+            </span>
+            <span className="cast-label">Cantrips known</span>
+          </div>
+        )}
+        {spellsAllowed > 0 && (
+          <div className="cast-stat" title="1st-level-and-up spells on your sheet / spells known at this level. Bonus spells that don't count (e.g. paradigm spells) make this go over.">
+            <span className="cast-value">
+              {spellsHave}/{spellsAllowed}
+            </span>
+            <span className="cast-label">Spells known</span>
+          </div>
+        )}
       </div>
 
       {adjusting && (

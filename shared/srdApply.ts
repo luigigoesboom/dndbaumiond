@@ -22,6 +22,7 @@ export function syncSlots(c: Character, cls: SrdClass | undefined): Character {
       spent: Math.min(existing?.spent ?? 0, max),
       recharge: def.recharge,
       classKey: def.key,
+      ...(def.scaling ? { scaling: def.scaling } : {}),
     };
   });
   return {
@@ -45,7 +46,7 @@ export function applyClass(c: Character, cls: SrdClass): Character {
       savingThrows: cls.savingThrows,
       hitDice: { die: cls.hitDie, spent: Math.min(c.hitDice.spent, c.level) },
       spellcasting: { ...c.spellcasting, ability: cls.spellcastingAbility },
-      proficiencies: { ...c.proficiencies, armor, weapons },
+      proficiencies: { ...c.proficiencies, armor, weapons, tools: cls.tools ? cls.tools.join(', ') : c.proficiencies.tools },
     },
     cls,
   );

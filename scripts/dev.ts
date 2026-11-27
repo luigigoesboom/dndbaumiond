@@ -1,10 +1,10 @@
-// Runs the API and Vite side by side with prefixed output. Replaces `concurrently`
-// (which pulled in a vulnerable shell-quote) with zero dependencies.
+// Runs Vite and the desktop app (cargo run) side by side with prefixed output; closing the
+// app window stops Vite too. Replaces `concurrently` and the Tauri CLI with zero dependencies.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 
 const tasks = [
-  { name: 'api', color: 34, script: 'dev:api' },
   { name: 'web', color: 35, script: 'dev:web' },
+  { name: 'app', color: 34, script: 'dev:app' },
 ];
 
 let stopping = false;

@@ -75,31 +75,8 @@ function SheetTabs(props: SheetProps) {
   );
 }
 
-function ConflictBanner({ onReload, onOverwrite }: { onReload: () => void; onOverwrite: () => void }) {
-  return (
-    <div className="conflict-banner" role="alert">
-      <p>
-        <strong>This sheet was changed somewhere else</strong> (another tab or player) since you opened it. Your newest
-        edits are not saved yet.
-      </p>
-      <div className="conflict-actions">
-        <button type="button" className="outline-button" onClick={onReload}>
-          Reload theirs
-        </button>
-        <button
-          type="button"
-          className="solid-button"
-          onClick={() => window.confirm('Overwrite the other changes with your version of this sheet?') && onOverwrite()}
-        >
-          Keep mine
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export function CharacterSheet({ id, onBack }: { id: number; onBack: () => void }) {
-  const { character, loadError, status, update, reloadFromServer, overwriteServer } = useCharacterDoc(id);
+  const { character, loadError, status, update } = useCharacterDoc(id);
   const catalog = useCatalog(character?.ruleset ?? '2014');
 
   if (loadError) return <p className="page-message error">Could not load this character: {loadError}</p>;
@@ -109,7 +86,6 @@ export function CharacterSheet({ id, onBack }: { id: number; onBack: () => void 
   return (
     <article className="sheet">
       <SheetHeader {...props} status={status} onBack={onBack} />
-      {status === 'conflict' && <ConflictBanner onReload={reloadFromServer} onOverwrite={overwriteServer} />}
       <div className="sheet-body">
         <div className="top-row">
           <AbilityScores {...props} />
