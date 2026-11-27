@@ -3,6 +3,7 @@ import type { RollMode } from '../../shared/dice.ts';
 import { formatMod } from '../../shared/rules.ts';
 import { CloseIcon, D20Icon } from '../icons.tsx';
 import { useRoll, type LogEntry } from './RollContext.tsx';
+import { SlotMachine } from './SlotMachine.tsx';
 
 const MODES: { mode: RollMode; label: string; title: string }[] = [
   { mode: 'disadvantage', label: 'Dis', title: 'Next d20 roll with disadvantage' },
@@ -11,6 +12,17 @@ const MODES: { mode: RollMode; label: string; title: string }[] = [
 ];
 
 const TOAST_MS = 4500;
+
+/** A setting remembered on this computer (localStorage), on by default. */
+function useSwitch(key: string): [boolean, () => void] {
+  const [on, setOn] = useState(() => localStorage.getItem(key) !== '0');
+  const toggle = () =>
+    setOn((v) => {
+      localStorage.setItem(key, v ? '0' : '1');
+      return !v;
+    });
+  return [on, toggle];
+}
 
 function Breakdown({ entry }: { entry: LogEntry }) {
   const r = entry.result!;
@@ -58,18 +70,42 @@ export function RollLog() {
   const latest = entries[0];
   // Only brand-new rolls toast: not the last roll again when the log closes or a sheet remounts.
   const lastToasted = useRef(latest?.id);
+  const [slots, toggleSlots] = useSwitch('dnd.slots');
+  const [sound, toggleSound] = useSwitch('dnd.slots.sound');
+  // The roll currently on the slot machine; its toast waits until the machine is done.
+  const [machine, setMachine] = useState<LogEntry | null>(null);
+  const [toastAt, setToastAt] = useState(0);
 
   useEffect(() => {
     if (!latest || latest.id === lastToasted.current) return;
     lastToasted.current = latest.id;
+    if (slots && latest.result) {
+      setMachine(latest);
+      return;
+    }
     if (open) return;
     setToastId(latest.id);
+    setToastAt(Date.now());
+  }, [latest, open, slots]);
+
+  useEffect(() => {
+    if (!toastId) return;
     const t = setTimeout(() => setToastId(null), TOAST_MS);
     return () => clearTimeout(t);
-  }, [latest, open]);
+  }, [toastId, toastAt]);
+
+  function machineDone() {
+    const finished = machine;
+    setMachine(null);
+    if (finished && !open && finished.id === entries[0]?.id) {
+      setToastId(finished.id);
+      setToastAt(Date.now());
+    }
+  }
 
   return (
     <div className="dice-dock">
+      {machine && <SlotMachine key={machine.id} entry={machine} sound={sound} onDone={machineDone} />}
       {open && (
         <aside id="roll-log" className="roll-panel" aria-label="Dice rolls">
           <header className="roll-panel-head">
@@ -124,6 +160,17 @@ export function RollLog() {
               {m.label}
             </button>
           ))}
+        </div>
+        <div className="slots-toggle" role="group" aria-label="Slot machine">
+          <button type="button" aria-pressed={slots} onClick={toggleSlots} title="Show rolls as a slot machine">
+            🎰 Slots
+          </button>
+          {slots && (
+            <button type="button" aria-pressed={sound} onClick={toggleSound} title="Slot machine sounds">
+              {sound ? '🔊' : '🔇'}
+              <span className="sr-only">Sound</span>
+            </button>
+          )}
         </div>
       </div>
     </div>
