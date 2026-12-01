@@ -1555,7 +1555,21 @@ h2.pg-title { border: 0; }
   .builder-head h1 { font-size: 1.7rem; }
 }
 
-/* Notebook pages use the whole width of a big screen. */
-.roster.notes-page { max-width: 1700px; }
+/* Notebook pages (campaign notebook, a character's notebook full screen) use the whole window:
+   full width, and tall enough that the page reaches the bottom of the screen. */
+.roster.notes-page { max-width: none; padding-top: clamp(14px, 2vw, 28px); padding-bottom: 1rem; }
+.notes-page .intro { margin-bottom: 0.6rem; }
+.notes-page .notebook { margin-bottom: 0; }
+.notes-page .nb-body { min-height: max(28rem, calc(100dvh - 18.8rem)); }
+.main:has(> .notes-page) { padding-bottom: 0; }
+.notes-page .nb-page { display: flex; flex-direction: column; }
+.notes-page .pg { flex: 1; display: flex; flex-direction: column; gap: 0.6rem; }
+/* Click anywhere under the text to keep writing. */
+.notes-page .pg > div:has(> .ProseMirror) { flex: 1; display: flex; flex-direction: column; }
+.notes-page .pg > div:has(> .ProseMirror) > .ProseMirror { flex: 1; }
 /* Lists of characters: a third column on wide screens. */
 @media (min-width: 1300px) { .roster-list { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); } }
+
+/* The editor shares the "prose" class with read-only text blocks (capped at 70ch); the editor
+   itself uses the page's full width. */
+.ProseMirror.prose { max-width: none; }
