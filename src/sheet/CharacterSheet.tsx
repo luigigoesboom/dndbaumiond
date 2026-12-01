@@ -1,5 +1,5 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { NotesPanel } from '../notes/NotesPanel.tsx';
+import { Notebook } from '../notes/NotesPanel.tsx';
 import { useShareRolls } from '../roll/RollContext.tsx';
 import { useCatalog } from '../srd.ts';
 import { AbilityScores } from './AbilityScores.tsx';
@@ -158,7 +158,7 @@ export function CharacterSheet({ id, onBack }: { id: number; onBack: () => void 
             <SheetTabs
               {...props}
               locked={locked}
-              notes={access.isOwner ? <NotesPanel scope={{ characterId: id }} sharedIn={access.campaignId} /> : null}
+              notes={access.isOwner ? <Notebook scope={{ characterId: id }} compact fullHref={`#/character/${id}/notebook`} /> : null}
             />
           </div>
         </div>

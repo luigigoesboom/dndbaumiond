@@ -93,6 +93,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir)?;
     }
+    // Downloads (the Windows app) live next to the database.
+    web::set_download_dir(path.parent().filter(|d| !d.as_os_str().is_empty()).map(|d| d.join("downloads")).unwrap_or_else(|| PathBuf::from("downloads")));
     eprintln!("[db] {}", path.display());
     let mut conn = db::open(&path)?;
     checkpoint(&conn);
@@ -116,6 +118,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/rpc/{command}", post(rpc::handle))
         .route("/api/live", get(live::handle))
         .route("/api/health", get(|| async { "ok" }))
+        .route("/download/{name}", get(web::download))
         .route("/", get(web::index))
         .route("/{*path}", get(web::file))
         // Pictures arrive as data: URLs (rpc.rs caps them at 25 MB).

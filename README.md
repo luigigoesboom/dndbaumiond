@@ -35,9 +35,11 @@ just some of them.
 Everyone connects to one server, **https://dnd.baumiweb.org**, with either client:
 
 - **The exe:** download the latest from
-  https://github.com/luigigoesboom/dndbaumiond/releases/download/app/DnD-Baumiond.exe (the web login page
-  links to it). `.github/workflows/release-app.yml` rebuilds it on GitHub's Windows machines after every
-  push to `main` that changes the app. It isn't code-signed, so Windows SmartScreen asks once ("More info"
+  https://dnd.baumiweb.org/download/DnD-Baumiond.exe (the web login page links to it).
+  `.github/workflows/release-app.yml` rebuilds it on GitHub's Windows machines after every push to `main`
+  that changes the app, and the runner in the server's container copies it to
+  `/var/lib/dnd-server/downloads/`, where the server serves it, so the link works with a private repo too.
+  To publish it without a code change: **Actions → Build the app → Run workflow**. It isn't code-signed, so Windows SmartScreen asks once ("More info"
   → "Run anyway"). The address is built in (`SERVER` in `src/server.ts`); there's no field to change it. A
   development build (`npm run dev`) talks to the local server on http://localhost:8787 instead. The
   exe's CSP (`src-tauri/tauri.conf.json`) only allows those two, so changing the address means
@@ -64,12 +66,18 @@ Everyone connects to one server, **https://dnd.baumiweb.org**, with either clien
 - **Rolls** on a campaign character's sheet go to the whole table's roll log, live.
 - **Libraries** (custom classes, spells, Class info) are shared: everyone reads, the admin and DMs edit
   (players don't see the edit buttons).
-- **Notes:** text and pictures (paste, drop or choose). Players keep notes per character (the sheet's Notes
-  tab); every campaign has a Notes page too, where the DM prepares handouts. Notes are private, even from
-  the DM and the admin, until their author shares them with chosen members of the campaign or everyone in
-  it. Shared notes stay live (edits show up, unticking someone takes it back); recipients get a pop-up
-  and an unread count next to the campaign's Notes. Pictures are only readable by people who can see a
-  note, sheet or Class info that uses them.
+- **Notebooks** (OneNote-style): every character has one (the sheet's Notes tab, or full screen), and every
+  campaign has one per member (the DM's handouts). Coloured **sections** with icons hold **pages** (with
+  subpages); pages are rich text: headings and sizes, colours and highlights, alignment, lists and
+  checklists, tables, callout boxes (note / warning / secret / done), quotes, links, and **pictures placed
+  in the text** (paste or drop them, resize, float left/right with text wrapping, captions). Type **/** for a
+  quick-insert menu; new pages can start from templates (session log, NPC, location, quest, shop, handout).
+  Search covers titles and text. Sections are private, even from the DM and the admin, until their author
+  **shares the section** with chosen campaign members or everyone; they then read every page in it (pages
+  added later too) and see changes live, with a pop-up and unread counts. Only the author edits. The editor
+  is TipTap (`src/notes/`), loaded only when a notebook opens; pictures are only readable by people who can
+  see a page, sheet or Class info using them.
+- **A little colour:** classes have colours (portraits and the class name), campaigns get one each.
 - **Character pictures:** click the portrait at the top of a sheet, or drop / paste an image onto it. It
   shows on the sheet and in the character list, and goes along in exports.
 

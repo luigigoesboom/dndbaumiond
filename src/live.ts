@@ -19,8 +19,21 @@ export type LiveEvent =
   | { type: 'refresh' }
   | { type: 'character'; id: number; version: number; by: number }
   | { type: 'roll'; roll: SharedRoll }
-  /** A note shared with you changed; `shared: true` = it's new to you (with what to show). */
-  | { type: 'note'; id: number; campaignId: number | null; shared: boolean; title?: string; by?: string; imageId?: number | null };
+  /**
+   * A notebook section shared with you changed (pageId: which page, if one). `shared: true` = the
+   * section was just shared with you, with what to show in the pop-up.
+   */
+  | {
+      type: 'notebook';
+      sectionId: number;
+      pageId?: number | null;
+      campaignId: number | null;
+      shared: boolean;
+      title?: string;
+      by?: string;
+      pages?: number;
+      imageId?: number | null;
+    };
 
 type Listener = (event: LiveEvent) => void;
 const listeners = new Set<Listener>();

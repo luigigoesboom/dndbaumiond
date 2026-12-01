@@ -1,7 +1,8 @@
-# Every push to main that changes the app builds the Windows exe on GitHub's own Windows machines
-# and publishes it to the "app" release, replacing the previous one. The download link never
-# changes (the web login page links to it):
-#   https://github.com/luigigoesboom/dndbaumiond/releases/download/app/DnD-Baumiond.exe
+# Every push to main that changes the app builds the Windows exe on GitHub's own Windows machines,
+# then the runner in the server's container copies it next to the database, where the server
+# serves it. The download link never changes (the web login page links to it):
+#   https://dnd.baumiweb.org/download/DnD-Baumiond.exe
+# It's also attached to the "app" GitHub release (only reachable while the repo is public).
 name: Build the app
 
 on:
@@ -55,7 +56,15 @@ jobs:
       - name: Build the exe
         run: npm run build
 
-      - name: Publish
+      - name: Keep the exe for the next job
+        uses: actions/upload-artifact@v4
+        with:
+          name: exe
+          path: src-tauri/target/release/dndbaumiond.exe
+          retention-days: 3
+
+      - name: Publish to the GitHub release
+        continue-on-error: true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,3 +76,20 @@ jobs:
           fi
           gh release upload app DnD-Baumiond.exe --clobber
           gh release edit app --notes "$notes"
+
+  # Puts the exe on the server, on the self-hosted runner in its container (see deploy/README.md).
+  publish:
+    needs: build
+    runs-on: [self-hosted, linux, dnd-server]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: exe
+          path: exe
+      - name: Copy to the server's downloads folder
+        run: |
+          install -d -m 755 /var/lib/dnd-server/downloads
+          install -m 644 exe/dndbaumiond.exe /var/lib/dnd-server/downloads/DnD-Baumiond.exe.new
+          mv -f /var/lib/dnd-server/downloads/DnD-Baumiond.exe.new /var/lib/dnd-server/downloads/DnD-Baumiond.exe
+          curl -fsSI http://127.0.0.1:8787/download/DnD-Baumiond.exe | head -1

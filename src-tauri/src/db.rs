@@ -158,6 +158,84 @@ const MIGRATIONS: &[&str] = &[
       PRIMARY KEY (note_id, user_id)
     );
     ",
+    // v11: notes become notebooks (server/src/notes.rs): sections (coloured tabs, shared as a whole)
+    // holding rich-text pages. Existing notes move in: unshared ones into a "Notes" section per
+    // notebook, each shared one into a section of its own with the same sharing. Pages keep the
+    // note's id, so "opened" marks carry over.
+    r"
+    CREATE TABLE note_sections (
+      id           INTEGER PRIMARY KEY,
+      author_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+      character_id INTEGER REFERENCES characters (id) ON DELETE CASCADE,
+      campaign_id  INTEGER REFERENCES campaigns (id) ON DELETE CASCADE,
+      name         TEXT NOT NULL,
+      color        TEXT NOT NULL DEFAULT 'red',
+      icon         TEXT NOT NULL DEFAULT '',
+      position     INTEGER NOT NULL DEFAULT 0,
+      share_all    INTEGER NOT NULL DEFAULT 0,
+      created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+      updated_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+      CHECK ((character_id IS NULL) <> (campaign_id IS NULL))
+    );
+    CREATE INDEX note_sections_character ON note_sections (character_id);
+    CREATE INDEX note_sections_campaign ON note_sections (campaign_id);
+    CREATE INDEX note_sections_author ON note_sections (author_id);
+    CREATE TABLE section_shares (
+      section_id INTEGER NOT NULL REFERENCES note_sections (id) ON DELETE CASCADE,
+      user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+      PRIMARY KEY (section_id, user_id)
+    );
+    CREATE TABLE note_pages (
+      id         INTEGER PRIMARY KEY,
+      section_id INTEGER NOT NULL REFERENCES note_sections (id) ON DELETE CASCADE,
+      title      TEXT NOT NULL DEFAULT '',
+      content    TEXT NOT NULL CHECK (json_valid(content)),
+      text       TEXT NOT NULL DEFAULT '',
+      images     TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(images)),
+      position   INTEGER NOT NULL DEFAULT 0,
+      indent     INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+    );
+    CREATE INDEX note_pages_section ON note_pages (section_id, position);
+    CREATE TABLE page_reads (
+      page_id INTEGER NOT NULL REFERENCES note_pages (id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+      read_at TEXT NOT NULL,
+      PRIMARY KEY (page_id, user_id)
+    );
+
+    INSERT INTO note_sections (author_id, character_id, campaign_id, name, color, position)
+    SELECT DISTINCT n.author_id, n.character_id, n.campaign_id, 'Notes', 'red', 0 FROM notes n
+    WHERE n.share_all = 0 AND NOT EXISTS (SELECT 1 FROM note_shares x WHERE x.note_id = n.id);
+    -- Shared notes get a section each, marked with position = -note id until the pages are in.
+    INSERT INTO note_sections (author_id, character_id, campaign_id, name, color, position, share_all)
+    SELECT n.author_id, n.character_id, n.campaign_id,
+           CASE WHEN trim(n.title) = '' THEN 'Shared note' ELSE n.title END, 'blue', -n.id, n.share_all
+    FROM notes n
+    WHERE n.share_all = 1 OR EXISTS (SELECT 1 FROM note_shares x WHERE x.note_id = n.id);
+    INSERT INTO section_shares (section_id, user_id)
+    SELECT s.id, x.user_id FROM note_shares x JOIN note_sections s ON s.position = -x.note_id;
+    INSERT INTO note_pages (id, section_id, title, content, text, images, position, created_at, updated_at)
+    SELECT n.id,
+           COALESCE((SELECT s.id FROM note_sections s WHERE s.position = -n.id),
+                    (SELECT s.id FROM note_sections s WHERE s.position = 0 AND s.name = 'Notes' AND s.author_id = n.author_id
+                       AND s.character_id IS n.character_id AND s.campaign_id IS n.campaign_id)),
+           n.title,
+           json_object('type', 'doc', 'content', json((SELECT json_group_array(json(b)) FROM (
+               SELECT json_object('type', 'paragraph', 'content',
+                   json(CASE WHEN n.body = '' THEN '[]' ELSE json_array(json_object('type', 'text', 'text', n.body)) END)) AS b
+               UNION ALL
+               SELECT json_object('type', 'noteImage', 'attrs', json_object('id', j.value)) FROM json_each(n.images) j)))),
+           n.body, n.images, n.id, n.created_at, n.updated_at
+    FROM notes n;
+    INSERT INTO page_reads (page_id, user_id, read_at)
+    SELECT note_id, user_id, strftime('%Y-%m-%d %H:%M:%f', 'now') FROM note_reads;
+    UPDATE note_sections SET position = 0 WHERE position < 0;
+    DROP TABLE note_reads;
+    DROP TABLE note_shares;
+    DROP TABLE notes;
+    ",
 ];
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {
@@ -191,5 +269,46 @@ mod tests {
         assert_eq!(v, MIGRATIONS.len() as i64);
         // Running again must be a no-op.
         migrate(&conn).unwrap();
+    }
+
+    #[test]
+    fn notes_move_into_notebooks() {
+        // A database from before notebooks (v10) with a private and a shared note.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        for sql in &MIGRATIONS[..10] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 10).unwrap();
+        conn.execute_batch(
+            "INSERT INTO users (id, username, password_hash) VALUES (1, 'Ana', ''), (2, 'Bo', '');
+             INSERT INTO campaigns (id, name, invite_code) VALUES (1, 'Table', 'ABCDEFGH');
+             INSERT INTO characters (id, data, owner_id, campaign_id) VALUES (1, '{\"name\":\"Vex\"}', 1, 1);
+             INSERT INTO images (id, data_url, owner_id) VALUES (9, 'data:image/png;base64,AA', 1);
+             INSERT INTO notes (id, author_id, character_id, title, body, images) VALUES (5, 1, 1, 'Diary', 'Line one\nLine two', '[9]');
+             INSERT INTO notes (id, author_id, character_id, title, body) VALUES (6, 1, 1, 'Map', '');
+             INSERT INTO note_shares (note_id, user_id) VALUES (6, 2);
+             INSERT INTO note_reads (note_id, user_id) VALUES (6, 2);",
+        )
+        .unwrap();
+        migrate(&conn).unwrap();
+
+        let sections: Vec<(String, i64, i64)> = conn
+            .prepare("SELECT name, position, (SELECT count(*) FROM section_shares WHERE section_id = s.id) FROM note_sections s ORDER BY id")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(sections, vec![("Notes".to_string(), 0, 0), ("Map".to_string(), 0, 1)]);
+        let content: String = conn.query_row("SELECT content FROM note_pages WHERE id = 5", [], |r| r.get(0)).unwrap();
+        let doc: serde_json::Value = serde_json::from_str(&content).unwrap();
+        assert_eq!(doc["content"][0]["content"][0]["text"], "Line one\nLine two");
+        assert_eq!(doc["content"][1]["type"], "noteImage");
+        assert_eq!(doc["content"][1]["attrs"]["id"], 9);
+        let reads: i64 = conn.query_row("SELECT count(*) FROM page_reads WHERE page_id = 6 AND user_id = 2", [], |r| r.get(0)).unwrap();
+        assert_eq!(reads, 1);
+        let old: i64 = conn.query_row("SELECT count(*) FROM sqlite_master WHERE name = 'notes'", [], |r| r.get(0)).unwrap();
+        assert_eq!(old, 0);
     }
 }

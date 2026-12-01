@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CharacterList } from './CharacterList.tsx';
 import { ClassInfoPage } from './ClassInfoPage.tsx';
 import { CustomClasses, CustomSpells } from './JsonLibraryPage.tsx';
-import { CampaignNotesPage } from './notes/CampaignNotesPage.tsx';
+import { CampaignNotesPage, CharacterNotebookPage } from './notes/CampaignNotesPage.tsx';
 import { NoteToasts } from './notes/NoteToasts.tsx';
 import { RollProvider } from './roll/RollContext.tsx';
 import { SessionGate } from './session.tsx';
@@ -15,7 +15,8 @@ type Route =
   | { page: 'classes' }
   | { page: 'spells' }
   | { page: 'info'; id: number | null }
-  | { page: 'notes'; campaignId: number; noteId: number | null }
+  | { page: 'notes'; campaignId: number; sectionId: number | null }
+  | { page: 'notebook'; characterId: number }
   | { page: 'character'; id: number };
 
 function readRoute(): Route {
@@ -25,7 +26,9 @@ function readRoute(): Route {
   if (hash === '#/classes') return { page: 'classes' };
   if (hash === '#/spells') return { page: 'spells' };
   const notes = /^#\/campaign\/(\d+)\/notes(?:\/(\d+))?$/.exec(hash);
-  if (notes) return { page: 'notes', campaignId: Number(notes[1]), noteId: notes[2] ? Number(notes[2]) : null };
+  if (notes) return { page: 'notes', campaignId: Number(notes[1]), sectionId: notes[2] ? Number(notes[2]) : null };
+  const book = /^#\/character\/(\d+)\/notebook$/.exec(hash);
+  if (book) return { page: 'notebook', characterId: Number(book[1]) };
   const info = /^#\/info(?:\/(\d+))?$/.exec(hash);
   if (info) return { page: 'info', id: info[1] ? Number(info[1]) : null };
   return { page: 'list' };
@@ -56,7 +59,9 @@ export function App() {
             ) : route.page === 'spells' ? (
               <CustomSpells onBack={() => go('')} />
             ) : route.page === 'notes' ? (
-              <CampaignNotesPage key={route.campaignId} campaignId={route.campaignId} noteId={route.noteId} onBack={() => go('')} />
+              <CampaignNotesPage key={route.campaignId} campaignId={route.campaignId} sectionId={route.sectionId} onBack={() => go('')} />
+            ) : route.page === 'notebook' ? (
+              <CharacterNotebookPage key={route.characterId} characterId={route.characterId} onBack={() => go(`/character/${route.characterId}`)} />
             ) : route.page === 'info' ? (
               <ClassInfoPage id={route.id} onBack={() => go('')} onOpen={(id) => go(id === null ? '/info' : `/info/${id}`)} />
             ) : (
