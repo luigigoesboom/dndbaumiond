@@ -82,6 +82,12 @@ Everyone connects to one server, **https://dnd.baumiweb.org**, with either clien
   added later too) and see changes live, with a pop-up and unread counts. Only the author edits. The editor
   is TipTap (`src/notes/`), loaded only when a notebook opens; pictures are only readable by people who can
   see a page, sheet or Class info using them.
+- **Character builder:** "New character" opens a step-by-step builder like D&D Beyond's (`src/builder/`,
+  rules in `shared/builder.ts`): name, picture, rules, level and campaign; class (cards with Hit Die, main
+  abilities, saves, features, skill picks, subclass); background; race / species (and subrace); ability
+  scores by standard array, point buy, 4d6 rolls or by hand, with a suggestion for the class and the 2024
+  background +2/+1; languages, alignment, personality and backstory; then a review with HP, AC, saves and
+  skills. The draft is kept if you leave; "skip the builder" still gives a blank sheet.
 - **A little colour:** classes have colours (portraits and the class name), campaigns get one each.
 - **Character pictures:** click the portrait at the top of a sheet, or drop / paste an image onto it. It
   shows on the sheet and in the character list, and goes along in exports.

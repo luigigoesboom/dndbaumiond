@@ -388,8 +388,11 @@ export function CharacterList({
   onSpells,
   onInfo,
   onNotes,
+  onNew,
 }: {
   onOpen: (id: number) => void;
+  /** Opens the character builder (for a campaign, or none). */
+  onNew: (campaignId: number | null) => void;
   onClasses: () => void;
   onSpells: () => void;
   onInfo: () => void;
@@ -427,15 +430,9 @@ export function CharacterList({
     if (e.type === 'refresh' || e.type === 'character') load();
   });
 
-  async function create(campaignId: number | null = null) {
+  function create(campaignId: number | null = null) {
     setCreating(true);
-    try {
-      const record = await api.create({}, campaignId);
-      onOpen(record.id);
-    } catch (e) {
-      setError(message(e));
-      setCreating(false);
-    }
+    onNew(campaignId);
   }
 
   const importInput = useRef<HTMLInputElement>(null);
