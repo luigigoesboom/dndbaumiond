@@ -122,6 +122,13 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX rolls_campaign ON rolls (campaign_id, id DESC);
     ",
+    // v9: players now have PINs (in users.password_hash). Logins made without one end here, and
+    // anything already in password_hash (from before the name-only logins) is cleared, so everyone
+    // chooses their PIN at their next login.
+    r"
+    DELETE FROM sessions;
+    UPDATE users SET password_hash = '';
+    ",
 ];
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {

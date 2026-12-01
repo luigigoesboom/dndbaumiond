@@ -14,8 +14,10 @@ git push (main) ──► GitHub ──► runner in the LXC (polls GitHub, no o
                                   deploy/dnd-deploy.sh: back up DB → swap binary → restart → health check
 ```
 
-Only pushes that touch the server deploy: `server/`, `src-tauri/src/db.rs`, `seed.rs`,
-`content_build.rs`, `content/`, `deploy/` or the workflow itself. To redeploy by hand, go to
+Pushes that touch the server or the app deploy (`server/`, `src/`, `shared/`, `content/`, `deploy/`
+and the like; the list is at the top of the workflow). The workflow builds the web client first and
+bakes it into the server binary, so the browser version is always the same build as the server. Node
+for that build is downloaded by the workflow itself; the container doesn't need it installed. To redeploy by hand, go to
 **Actions → Deploy server → Run workflow** on GitHub. The deploy script and the systemd service file
 are used straight from the repo, so changes to them also go live with the push.
 
@@ -98,7 +100,9 @@ enables the service, and starts it. Then, from your PC:
 curl.exe http://192.168.1.50:8787/api/health
 ```
 
-should answer `ok`, and the exe's login screen takes `http://192.168.1.50:8787` as the server.
+should answer `ok`, and so should `curl.exe https://dnd.baumiweb.org/api/health` once the Cloudflare
+Tunnel points there. The exe always connects to https://dnd.baumiweb.org, and the same address in a
+browser opens the web version of the app.
 
 ### 6. Bring your existing characters (optional, before anyone logs in)
 
@@ -116,9 +120,14 @@ with `pct push <id> <file> /var/lib/dnd-server/dnd.sqlite` from the Proxmox host
 
 ## Friends outside your home network
 
-Don't forward port 8787 on your router: there are no personal passwords. Install Tailscale in the
-container (unprivileged LXC needs `/dev/net/tun`; see Tailscale's "Proxmox LXC" guide) and have friends
-join your tailnet, then they use the container's Tailscale address as the server.
+Don't forward port 8787 on your router: it's plain HTTP. Either:
+
+- **Cloudflare Tunnel** (what this table uses): `dnd.baumiweb.org` points at `http://<container-ip>:8787`
+  (WebSockets work through it). The exe has that address built in; in a browser, players just open it. Set a long table password
+  (`/etc/dnd-server.env`): player PINs are only 4–8 digits, so the table password is what keeps
+  strangers out.
+- **Tailscale:** install it in the container (unprivileged LXC needs `/dev/net/tun`; see Tailscale's
+  "Proxmox LXC" guide), have friends join your tailnet, and use the container's Tailscale address.
 
 ## When something goes wrong
 

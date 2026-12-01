@@ -1,9 +1,10 @@
 //! DnD Baumiond server: one SQLite database shared by everyone's desktop app.
 //!
-//! API only (the exe is the only client):
+//! Two clients: the desktop exe, and the same app in a browser (web.rs serves it from /).
 //! - POST /api/rpc/{command}  commands, see rpc.rs
 //! - GET  /api/live           WebSocket for live updates, see live.rs
 //! - GET  /api/health         "ok", for checking the server is up
+//! - GET  /                   the web client
 //!
 //! Settings (environment variables):
 //! - DND_DB_PATH  database file (default ./data/dnd.sqlite). A desktop dnd.sqlite can be copied
@@ -12,8 +13,9 @@
 //! - DND_PASSWORD one password the whole table shares (optional). Without it, anyone who
 //!                reaches the server can play.
 //!
-//! There are no personal passwords (anyone who gets in can play as any name), only the optional
-//! shared one, so keep it on your home network or a VPN like Tailscale rather than open to the internet.
+//! Players log in with their name and a short PIN (see auth.rs). On the open internet, serve it over
+//! HTTPS (e.g. a Cloudflare Tunnel) and set a long DND_PASSWORD: the PINs alone are too short to keep
+//! strangers out.
 
 #[allow(dead_code)]
 #[path = "../../src-tauri/src/db.rs"]
@@ -21,11 +23,14 @@ mod db;
 #[allow(dead_code)]
 #[path = "../../src-tauri/src/seed.rs"]
 mod seed;
+#[path = "../../src-tauri/src/srd.rs"]
+mod srd;
 
 mod auth;
 mod error;
 mod live;
 mod rpc;
+mod web;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -44,12 +49,14 @@ pub struct AppState {
     pub live: broadcast::Sender<Arc<live::Event>>,
     /// The shared table password (DND_PASSWORD); None = no password.
     pub password: Option<String>,
+    /// Slows down wrong PINs and table passwords (see auth.rs).
+    pub throttle: auth::Throttle,
 }
 
 impl AppState {
     pub fn new(conn: Connection) -> Self {
         let (live, _) = broadcast::channel(256);
-        Self { db: Mutex::new(conn), live, password: None }
+        Self { db: Mutex::new(conn), live, password: None, throttle: auth::Throttle::default() }
     }
     pub fn conn(&self) -> MutexGuard<'_, Connection> {
         // A panic mid-query can't leave SQLite inconsistent, so a poisoned lock is still usable.
@@ -108,12 +115,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/rpc/{command}", post(rpc::handle))
         .route("/api/live", get(live::handle))
         .route("/api/health", get(|| async { "ok" }))
+        .route("/", get(web::index))
+        .route("/{*path}", get(web::file))
         // Pictures arrive as data: URLs (rpc.rs caps them at 25 MB).
         .layer(DefaultBodyLimit::max(32 * 1024 * 1024))
         .layer(CompressionLayer::new())
         .layer(cors)
         .with_state(state.clone());
 
+    eprintln!("[server] web client {}", if web::available() { "on" } else { "not built in" });
     let addr = std::env::var("DND_ADDR").unwrap_or_else(|_| "0.0.0.0:8787".into());
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     eprintln!("[server] listening on http://{addr}");

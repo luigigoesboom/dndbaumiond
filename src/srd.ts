@@ -4,11 +4,15 @@ import { collectionToSrdSpells } from '../shared/customSpells.ts';
 import type { Ruleset, SrdCatalog, SrdSpell } from '../shared/srd.ts';
 import { buildCatalog, buildSpells, bySpellOrder, catalogFiles, SPELL_FILE, type SrdLoader } from '../shared/srdBuild.ts';
 import { classApi, spellCollectionApi } from './api.ts';
-import { invoke } from './desktop.ts';
+import { invoke, isDesktop } from './desktop.ts';
+import { rpc } from './server.ts';
 
-/** Loads raw SRD files (embedded in the app) and hands them to the shared builders. */
+/** Loads raw SRD files (built into the exe; a browser gets them from the server) for the shared builders. */
 async function loader(ruleset: Ruleset, names: string[]): Promise<SrdLoader> {
-  const files = await invoke<Record<string, string>>('srd_files', { ruleset, names });
+  const args = { ruleset, names };
+  const files = isDesktop
+    ? await invoke<Record<string, string>>('srd_files', args)
+    : await rpc<Record<string, string>>('srd_files', args);
   return (name) => JSON.parse(files[name]);
 }
 

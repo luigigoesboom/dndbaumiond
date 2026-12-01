@@ -3,7 +3,7 @@
 A D&D Beyond–style 5e character sheet for my table: a Windows desktop app (React + Vite UI in a
 [Tauri 2](https://tauri.app) window, the 5e SRD (2014 **and** 2024 rules) compiled in) that talks to a
 small multiplayer server (`server/`: Rust, axum, SQLite) with accounts, campaigns, DM/player roles and
-a shared roll log.
+a shared roll log. The same app also runs in a browser, served by that server.
 
 ## Requirements
 
@@ -32,13 +32,25 @@ just some of them.
 
 ## Multiplayer server
 
-Everyone's exe connects to one server (address on the login screen, remembered per computer).
+Everyone connects to one server, **https://dnd.baumiweb.org**, with either client:
 
-- **Players:** it's for friends, so there are no personal passwords: you click your name (the login screen
-  lists everyone) or type a new one. Optionally the server has **one table password everyone shares**
-  (`DND_PASSWORD`); the app asks for it once per computer. The first player on a new server is admin and
-  owns every character already in the database. Whoever gets in can play as anyone, so still keep the
-  server on your home network or a VPN (e.g. Tailscale) rather than open to the internet.
+- **The exe:** the address is built in (`SERVER` in `src/server.ts`); there's no field to change it. A
+  development build (`npm run dev`) talks to the local server on http://localhost:8787 instead. The
+  exe's CSP (`src-tauri/tauri.conf.json`) only allows those two, so changing the address means
+  changing both and rebuilding.
+- **A browser:** open https://dnd.baumiweb.org. It's the same app, baked
+  into the server binary. Differences: exporting a character is an ordinary browser download, and
+  closing a tab with unsaved edits asks first.
+
+- **Players:** you click your name (the login screen lists everyone) and type your **PIN** (4–8 digits),
+  or type a new name and choose a PIN to join. Players from before PINs existed choose theirs at their next
+  login. Wrong PINs are slowed down, and five in a row lock that name for 15 minutes. **Change PIN** is
+  on the character list; the admin's **Players** list resets a forgotten one. Optionally the server also
+  has **one table password everyone shares** (`DND_PASSWORD`), asked once per computer. The first player
+  on a new server is admin and owns every character already in the database.
+- **Out on the internet:** put it behind HTTPS (e.g. a Cloudflare Tunnel) and set a long table password.
+  The PINs keep people from playing as each other, but they're short, so the table password is what
+  keeps strangers out.
 - **Campaigns:** anyone can start one (and is its DM) or join one with its invite code. DMs see the invite code,
   make a new one, promote/demote DMs, remove members, rename and delete.
 - **Characters:** owners play as many as they like, each in at most one campaign. The owner and the
@@ -52,7 +64,7 @@ Running it on a server (it needs no Node, just the binary):
 
 ```bash
 # on the server, in a checkout of this repo
-cargo build --release --manifest-path server/Cargo.toml
+npm ci && npm run build:server   # builds the web client into dist/, then the server with it baked in
 DND_DB_PATH=/srv/dnd/dnd.sqlite DND_ADDR=0.0.0.0:8787 DND_PASSWORD='pick-one' ./server/target/release/dnd-server
 ```
 
@@ -61,7 +73,7 @@ DND_DB_PATH=/srv/dnd/dnd.sqlite DND_ADDR=0.0.0.0:8787 DND_PASSWORD='pick-one' ./
 - To bring your existing characters along, copy your desktop `%APPDATA%\dev.dndbaumiond.sheet\dnd.sqlite`
   to `DND_DB_PATH` **before** anyone logs in; the first player then owns them.
 - Backup = copy `dnd.sqlite` (the server folds its write-ahead log back in at start and stop).
-- Friends outside your home network: join them into a VPN like Tailscale and use the server's VPN address.
+- Friends outside your home network: a VPN like Tailscale, or HTTPS through a Cloudflare Tunnel (see above).
 - `GET /api/health` answers `ok`.
 - Hosting it on Proxmox with automatic deploy on every push to `main`: see [deploy/README.md](deploy/README.md).
 

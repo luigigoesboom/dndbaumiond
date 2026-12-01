@@ -1,6 +1,7 @@
 //! POST /api/rpc/{command} with the arguments as a JSON object: the same command names and
 //! arguments the desktop app used to send to its local Rust side, plus accounts and campaigns.
 //! Every command except auth_status and auth_login needs `Authorization: Bearer <token>`.
+//! Logging in takes a name and PIN (see auth.rs); the admin can list players and reset a PIN.
 //!
 //! Who may do what:
 //! - Characters: the owner sees and edits them. Everyone in the character's campaign sees it;
@@ -47,7 +48,7 @@ pub async fn handle(
             Err(_) => return ApiError::bad_request("The request isn't valid JSON").into_response(),
         }
     };
-    // SQLite and argon2 block, so the whole command runs off the async workers.
+    // SQLite and the wrong-guess penalty block, so the whole command runs off the async workers.
     let result = tokio::task::spawn_blocking(move || dispatch(&state, &command, token.as_deref(), args)).await;
     match result {
         Ok(Ok(value)) => Json(value).into_response(),
@@ -78,10 +79,13 @@ pub fn dispatch(state: &AppState, command: &str, token: Option<&str>, args: Valu
             };
             // The login screen offers everyone's name to click, once you're past the table password.
             let unlocked = password_ok(state, a.password.as_deref());
-            let players: Vec<String> = if unlocked {
-                let mut stmt = conn.prepare("SELECT username FROM users ORDER BY username COLLATE NOCASE")?;
-                let names = stmt.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
-                names
+            let players: Vec<Value> = if unlocked {
+                query_json(
+                    &conn,
+                    "SELECT json_object('name', username, 'hasPin', json(CASE WHEN password_hash <> '' THEN 'true' ELSE 'false' END))
+                     FROM users ORDER BY username COLLATE NOCASE",
+                    [],
+                )?
             } else {
                 Vec::new()
             };
@@ -102,6 +106,14 @@ pub fn dispatch(state: &AppState, command: &str, token: Option<&str>, args: Valu
                     ok()
                 }
                 "auth_me" => Ok(json!(user)),
+                "auth_set_pin" => {
+                    let a: SetPinArgs = arg(args)?;
+                    let result = auth::change_pin(&state.conn(), user.id, &a.current, &a.pin);
+                    if result.as_ref().is_err_and(|e| e.status == 403) {
+                        state.throttle.penalty();
+                    }
+                    result.and_then(|_| ok())
+                }
                 _ => {
                     let conn = state.conn();
                     signed_in(state, &conn, &user, command, args)
@@ -146,8 +158,27 @@ fn signed_in(state: &AppState, conn: &Connection, user: &User, command: &str, ar
         "campaign_kick" => campaign_kick(state, conn, user, arg(args)?),
         "campaign_set_role" => campaign_set_role(state, conn, user, arg(args)?),
 
+        "srd_files" => srd_files(arg(args)?),
+
         "rolls_recent" => rolls_recent(conn, user, arg(args)?),
         "roll_post" => roll_post(state, conn, user, arg(args)?),
+
+        "users_list" => {
+            require_admin(user)?;
+            Ok(Value::Array(query_json(
+                conn,
+                "SELECT json_object('id', id, 'username', username, 'isAdmin', json(CASE WHEN is_admin THEN 'true' ELSE 'false' END),
+                                    'hasPin', json(CASE WHEN password_hash <> '' THEN 'true' ELSE 'false' END))
+                 FROM users ORDER BY username COLLATE NOCASE",
+                [],
+            )?))
+        }
+        "user_reset_pin" => {
+            require_admin(user)?;
+            let a: UserArg = arg(args)?;
+            auth::reset_pin(conn, a.user_id)?;
+            ok()
+        }
 
         _ => Err(ApiError::not_found(format!("Unknown command {command}"))),
     }
@@ -229,7 +260,30 @@ struct StatusArgs {
 #[derive(Deserialize)]
 struct LoginArgs {
     username: String,
+    #[serde(default)]
+    pin: String,
     password: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct SetPinArgs {
+    #[serde(default)]
+    current: String,
+    pin: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UserArg {
+    user_id: i64,
+}
+
+fn require_admin(user: &User) -> ApiResult<()> {
+    if user.is_admin {
+        Ok(())
+    } else {
+        Err(ApiError::forbidden("Only the admin can do that"))
+    }
 }
 
 /// No server password set, or the right one given. Compares digests, so the time taken
@@ -242,15 +296,46 @@ fn password_ok(state: &AppState, given: Option<&str>) -> bool {
     }
 }
 
-/// A name plus, if the server has one, the table's shared password (see auth.rs).
+/// Name and PIN plus, if the server has one, the table's shared password (see auth.rs).
 fn login(state: &AppState, a: LoginArgs) -> ApiResult<Value> {
     if !password_ok(state, a.password.as_deref()) {
-        // Slows down guessing; it's one password for the whole table.
-        std::thread::sleep(std::time::Duration::from_secs(1));
+        state.throttle.penalty();
         return Err(ApiError::new(401, "Wrong table password"));
     }
-    let (user, token) = auth::login(&mut state.conn(), &a.username)?;
-    Ok(json!({ "token": token, "user": user }))
+    state.throttle.check(&a.username)?;
+    // The database lock is released before any penalty, so a wrong guess doesn't hold up the table.
+    let result = auth::login(&mut state.conn(), &a.username, &a.pin);
+    match result {
+        Ok((user, token)) => {
+            state.throttle.clear(&a.username);
+            Ok(json!({ "token": token, "user": user }))
+        }
+        Err(e) if e.status == 401 => {
+            state.throttle.missed(&a.username);
+            state.throttle.penalty();
+            Err(e)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+// ---------------------------------------------------------------- SRD
+
+#[derive(Deserialize)]
+struct SrdArgs {
+    ruleset: String,
+    names: Vec<String>,
+}
+
+/// The raw SRD files the web client needs (the exe reads its own copy).
+fn srd_files(a: SrdArgs) -> ApiResult<Value> {
+    let mut out = serde_json::Map::new();
+    for name in a.names {
+        let text = crate::srd::srd_text(&a.ruleset, &name)
+            .ok_or_else(|| ApiError::not_found(format!("No SRD file {} {name}", a.ruleset)))?;
+        out.insert(name, Value::String(text.to_string()));
+    }
+    Ok(Value::Object(out))
 }
 
 // ---------------------------------------------------------------- characters
@@ -808,7 +893,9 @@ mod tests {
     use crate::db;
 
     fn state() -> AppState {
-        AppState::new(db::open(std::path::Path::new(":memory:")).unwrap())
+        let mut s = AppState::new(db::open(std::path::Path::new(":memory:")).unwrap());
+        s.throttle.delay = std::time::Duration::ZERO;
+        s
     }
 
     fn call(s: &AppState, token: &str, command: &str, args: Value) -> ApiResult<Value> {
@@ -817,7 +904,7 @@ mod tests {
 
     /// Logs in as a player (creating them); returns their token.
     fn player(s: &AppState, name: &str) -> String {
-        let r = dispatch(s, "auth_login", None, json!({ "username": name })).unwrap();
+        let r = dispatch(s, "auth_login", None, json!({ "username": name, "pin": "1234" })).unwrap();
         r["token"].as_str().unwrap().to_string()
     }
 
@@ -945,10 +1032,10 @@ mod tests {
         assert_eq!(st["unlocked"], false);
         assert_eq!(status(dispatch(&s, "auth_login", None, json!({ "username": "Ana" }))), 401);
         assert_eq!(status(dispatch(&s, "auth_login", None, json!({ "username": "Ana", "password": "nope" }))), 401);
-        let r = dispatch(&s, "auth_login", None, json!({ "username": "Ana", "password": "dragons" })).unwrap();
+        let r = dispatch(&s, "auth_login", None, json!({ "username": "Ana", "pin": "1234", "password": "dragons" })).unwrap();
         assert!(r["token"].is_string());
         let st = dispatch(&s, "auth_status", None, json!({ "password": "dragons" })).unwrap();
-        assert_eq!(st["players"], json!(["Ana"]));
+        assert_eq!(st["players"], json!([{ "name": "Ana", "hasPin": true }]));
         // Names stay hidden without it.
         assert_eq!(dispatch(&s, "auth_status", None, json!({})).unwrap()["players"], json!([]));
     }
@@ -962,9 +1049,50 @@ mod tests {
         assert_eq!(status(dispatch(&s, "auth_login", None, json!({ "username": "x" }))), 422);
         // Same name from another computer: the same player.
         let again = player(&s, "DOMEN");
+        // ...but only with the right PIN.
+        assert_eq!(status(dispatch(&s, "auth_login", None, json!({ "username": "Domen", "pin": "9999" }))), 401);
         assert_eq!(call(&s, &again, "auth_me", json!({})).unwrap()["username"], "Domen");
         call(&s, &token, "auth_logout", json!({})).unwrap();
         assert_eq!(status(call(&s, &token, "auth_me", json!({}))), 401);
         call(&s, &again, "auth_me", json!({})).unwrap();
+    }
+
+    #[test]
+    fn srd_for_the_web_client() {
+        let s = state();
+        let t = player(&s, "Ana");
+        let files = call(&s, &t, "srd_files", json!({ "ruleset": "2014", "names": ["Conditions"] })).unwrap();
+        assert!(files["Conditions"].as_str().unwrap().contains("Blinded"));
+        assert_eq!(status(call(&s, &t, "srd_files", json!({ "ruleset": "2014", "names": ["Nope"] }))), 404);
+        assert_eq!(status(dispatch(&s, "srd_files", None, json!({ "ruleset": "2014", "names": [] }))), 401);
+    }
+
+    #[test]
+    fn pins_lockout_and_admin_reset() {
+        let s = state();
+        let admin = player(&s, "Domen");
+        let ana = player(&s, "Ana");
+        let login = |pin: &str| dispatch(&s, "auth_login", None, json!({ "username": "Ana", "pin": pin }));
+        for _ in 0..5 {
+            assert_eq!(status(login("0000")), 401);
+        }
+        // Locked now, even with the right PIN.
+        assert_eq!(status(login("1234")), 429);
+
+        // Only the admin lists players and resets PINs.
+        assert_eq!(status(call(&s, &ana, "users_list", json!({}))), 403);
+        let users = call(&s, &admin, "users_list", json!({})).unwrap();
+        let ana_id = users.as_array().unwrap().iter().find(|u| u["username"] == "Ana").unwrap()["id"].clone();
+        assert_eq!(status(call(&s, &ana, "user_reset_pin", json!({ "userId": ana_id }))), 403);
+        call(&s, &admin, "user_reset_pin", json!({ "userId": ana_id })).unwrap();
+        assert_eq!(status(call(&s, &ana, "auth_me", json!({}))), 401); // logged out everywhere
+        let st = dispatch(&s, "auth_status", None, json!({})).unwrap();
+        assert_eq!(st["players"][0], json!({ "name": "Ana", "hasPin": false }));
+
+        // Changing your own PIN needs the current one.
+        let t = dispatch(&s, "auth_login", None, json!({ "username": "Domen", "pin": "1234" })).unwrap()["token"].as_str().unwrap().to_string();
+        assert_eq!(status(call(&s, &t, "auth_set_pin", json!({ "current": "1111", "pin": "5555" }))), 403);
+        call(&s, &t, "auth_set_pin", json!({ "current": "1234", "pin": "5555" })).unwrap();
+        assert!(dispatch(&s, "auth_login", None, json!({ "username": "Domen", "pin": "5555" })).is_ok());
     }
 }

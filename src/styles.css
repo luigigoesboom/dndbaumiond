@@ -1150,3 +1150,4 @@ fieldset.lock:disabled input, fieldset.lock:disabled select, fieldset.lock:disab
 
 .roll-entry.remote { grid-template-areas: 'by total' 'label total' 'dice total'; }
 .roll-by { grid-area: by; font-size: 0.75rem; color: var(--blue); }
+.player-picks .outline-button.picked { border-color: var(--gold); color: var(--gold); }
