@@ -1,0 +1,69 @@
+# Every push to main that changes the app builds the Windows exe on GitHub's own Windows machines
+# and publishes it to the "app" release, replacing the previous one. The download link never
+# changes (the web login page links to it):
+#   https://github.com/luigigoesboom/dndbaumiond/releases/download/app/DnD-Baumiond.exe
+name: Build the app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - shared/**
+      - public/**
+      - index.html
+      - package.json
+      - package-lock.json
+      - vite.config.ts
+      - tsconfig.json
+      - src-tauri/**
+      - content/**
+      - srd/raw/**
+      - .github/workflows/release-app.yml
+  workflow_dispatch:
+
+# A newer push makes an older build pointless.
+concurrency:
+  group: release-app
+  cancel-in-progress: true
+
+permissions:
+  contents: write # to publish the release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Rust is already on GitHub's Windows machines; this keeps compiled crates between builds.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Test the app's rules
+        run: |
+          npm ci
+          node --disable-warning=ExperimentalWarning --test "tests/**/*.test.ts"
+
+      - name: Build the exe
+        run: npm run build
+
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp src-tauri/target/release/dndbaumiond.exe DnD-Baumiond.exe
+          notes="Built from ${GITHUB_SHA::7} on $(date -u +%Y-%m-%d). Download DnD-Baumiond.exe below and run it; it connects to https://dnd.baumiweb.org."
+          if ! gh release view app >/dev/null 2>&1; then
+            gh release create app --title "DnD Baumiond for Windows" --notes "$notes" --latest
+          fi
+          gh release upload app DnD-Baumiond.exe --clobber
+          gh release edit app --notes "$notes"

@@ -4,7 +4,7 @@ import { infoForClass } from '../../shared/classInfo.ts';
 import { longRest } from '../../shared/rules.ts';
 import { RULESET_LABEL } from '../../shared/srd.ts';
 import { classInfoApi } from '../api.ts';
-import { initials } from '../format.ts';
+import { EditablePortrait } from '../Portrait.tsx';
 import { BackIcon, CampfireIcon, MoonIcon } from '../icons.tsx';
 import { TextInput } from './fields.tsx';
 import { ManageDrawer } from './ManageDrawer.tsx';
@@ -63,9 +63,7 @@ export function SheetHeader({
         </button>
         {/* View-only sheets: everything but the back button is disabled. */}
         <fieldset className="lock" disabled={locked}>
-          <div className="portrait" aria-hidden="true">
-            {initials(c.name)}
-          </div>
+          <EditablePortrait name={c.name} imageId={c.portraitId} onChange={set('portraitId')} />
           <div className="identity">
             <div className="identity-row">
               <TextInput className="char-name" value={c.name} onChange={set('name')} aria-label="Character name" />

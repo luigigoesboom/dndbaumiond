@@ -8,8 +8,11 @@
 //!   the campaign's DMs edit it too. Only the owner deletes it.
 //! - Libraries (custom classes, spell collections, Class info): everyone reads; the admin and
 //!   anyone who DMs a campaign edits.
-//! - Images: everyone logged in reads (ids come from documents they can see); the uploader,
-//!   curators (for built-in pictures) and the admin delete.
+//! - Images: you can open a picture if you uploaded it, it's built in, or something you can see
+//!   uses it (a character, Class info, a note). Documents may only start using pictures their
+//!   writer uploaded, so nobody can expose someone else's picture by pointing at its id. The
+//!   uploader, curators (for built-in pictures) and the admin delete.
+//! - Notes: see notes.rs.
 
 use std::sync::Arc;
 
@@ -27,6 +30,7 @@ use serde_json::{json, Value};
 use crate::auth::{self, User};
 use crate::error::{ApiError, ApiResult};
 use crate::live::Event;
+use crate::notes;
 use crate::AppState;
 
 pub async fn handle(
@@ -105,7 +109,12 @@ pub fn dispatch(state: &AppState, command: &str, token: Option<&str>, args: Valu
                     auth::end_session(&state.conn(), token.unwrap_or_default())?;
                     ok()
                 }
-                "auth_me" => Ok(json!(user)),
+                "auth_me" => {
+                    // canCurate: may edit the shared libraries (the app hides those buttons otherwise).
+                    let mut me = json!(user);
+                    me["canCurate"] = json!(can_curate(&state.conn(), &user)?);
+                    Ok(me)
+                }
                 "auth_set_pin" => {
                     let a: SetPinArgs = arg(args)?;
                     let result = auth::change_pin(&state.conn(), user.id, &a.current, &a.pin);
@@ -145,7 +154,7 @@ fn signed_in(state: &AppState, conn: &Connection, user: &User, command: &str, ar
         "library_delete" => library_delete(conn, user, arg(args)?),
 
         "image_save" => image_save(conn, user, arg(args)?),
-        "image_get" => image_get(conn, arg::<IdArg>(args)?.id),
+        "image_get" => image_get(conn, user, arg::<IdArg>(args)?.id),
         "image_delete" => image_delete(conn, user, arg::<IdArg>(args)?.id),
 
         "campaigns_list" => campaigns_list(conn, user),
@@ -159,6 +168,14 @@ fn signed_in(state: &AppState, conn: &Connection, user: &User, command: &str, ar
         "campaign_set_role" => campaign_set_role(state, conn, user, arg(args)?),
 
         "srd_files" => srd_files(arg(args)?),
+
+        "notes_list" => notes::list(conn, user, arg(args)?),
+        "notes_unread" => notes::unread(conn, user),
+        "note_create" => notes::create(conn, user, arg(args)?),
+        "note_update" => notes::update(state, conn, user, arg(args)?),
+        "note_delete" => notes::delete(state, conn, user, arg::<IdArg>(args)?.id),
+        "note_share" => notes::share(state, conn, user, arg(args)?),
+        "note_read" => notes::read(conn, user, arg::<IdArg>(args)?.id),
 
         "rolls_recent" => rolls_recent(conn, user, arg(args)?),
         "roll_post" => roll_post(state, conn, user, arg(args)?),
@@ -186,18 +203,18 @@ fn signed_in(state: &AppState, conn: &Connection, user: &User, command: &str, ar
 
 // ---------------------------------------------------------------- helpers
 
-fn query_json(conn: &Connection, sql: &str, p: impl Params) -> ApiResult<Vec<Value>> {
+pub(crate) fn query_json(conn: &Connection, sql: &str, p: impl Params) -> ApiResult<Vec<Value>> {
     let mut stmt = conn.prepare(sql)?;
     let rows = stmt.query_map(p, |r| r.get::<_, String>(0))?;
     rows.map(|s| Ok(serde_json::from_str(&s?)?)).collect()
 }
 
-fn query_one(conn: &Connection, sql: &str, p: impl Params) -> ApiResult<Option<Value>> {
+pub(crate) fn query_one(conn: &Connection, sql: &str, p: impl Params) -> ApiResult<Option<Value>> {
     let s = conn.query_row(sql, p, |r| r.get::<_, String>(0)).optional()?;
     Ok(s.map(|s| serde_json::from_str(&s)).transpose()?)
 }
 
-fn check_id(id: i64) -> ApiResult<()> {
+pub(crate) fn check_id(id: i64) -> ApiResult<()> {
     if id > 0 { Ok(()) } else { Err(ApiError::bad_request("Invalid id")) }
 }
 
@@ -207,7 +224,7 @@ struct IdArg {
 }
 
 /// The user's role in a campaign, if they're in it.
-fn role(conn: &Connection, user_id: i64, campaign_id: i64) -> ApiResult<Option<String>> {
+pub(crate) fn role(conn: &Connection, user_id: i64, campaign_id: i64) -> ApiResult<Option<String>> {
     Ok(conn
         .query_row(
             "SELECT role FROM campaign_members WHERE campaign_id = ?1 AND user_id = ?2",
@@ -225,7 +242,7 @@ fn require_dm(conn: &Connection, user: &User, campaign_id: i64) -> ApiResult<()>
     }
 }
 
-fn members(conn: &Connection, campaign_id: i64) -> ApiResult<Vec<i64>> {
+pub(crate) fn members(conn: &Connection, campaign_id: i64) -> ApiResult<Vec<i64>> {
     let mut stmt = conn.prepare("SELECT user_id FROM campaign_members WHERE campaign_id = ?1")?;
     let ids = stmt.query_map([campaign_id], |r| r.get(0))?.collect::<Result<_, _>>()?;
     Ok(ids)
@@ -356,7 +373,8 @@ const CHARACTER_FROM: &str = "FROM characters c
 fn characters_list(conn: &Connection, user: &User) -> ApiResult<Value> {
     let sql = format!(
         "SELECT json_object('id', c.id, 'name', c.name, 'race', c.race, 'className', c.class_name, \
-           'level', c.level, 'updatedAt', c.updated_at, {CHARACTER_META}) {CHARACTER_FROM}
+           'level', c.level, 'updatedAt', c.updated_at, 'portraitId', json_extract(c.data, '$.portraitId'), \
+           {CHARACTER_META}) {CHARACTER_FROM}
          ORDER BY c.updated_at DESC"
     );
     Ok(Value::Array(query_json(conn, &sql, [user.id])?))
@@ -405,6 +423,7 @@ fn character_create(state: &AppState, conn: &Connection, user: &User, a: CreateA
     if let Some(c) = a.campaign_id {
         role(conn, user.id, c)?.ok_or_else(|| ApiError::not_found("Campaign not found"))?;
     }
+    check_new_images(conn, user, &[], &character_images(&a.data))?;
     let id: i64 = conn.query_row(
         "INSERT INTO characters (data, owner_id, campaign_id) VALUES (?1, ?2, ?3) RETURNING id",
         params![a.data.to_string(), user.id, a.campaign_id],
@@ -434,6 +453,9 @@ fn character_update(state: &AppState, conn: &Connection, user: &User, a: UpdateA
     if !acc.can_edit {
         return Err(ApiError::forbidden("You can look at this character but not change it"));
     }
+    let old: Option<String> = conn.query_row("SELECT data FROM characters WHERE id = ?1", [a.id], |r| r.get(0)).optional()?;
+    let old = old.and_then(|d| serde_json::from_str::<Value>(&d).ok()).unwrap_or(Value::Null);
+    check_new_images(conn, user, &character_images(&old), &character_images(&a.data))?;
     let changed = conn.execute(
         "UPDATE characters SET data = ?1, version = version + 1, updated_at = datetime('now')
          WHERE id = ?2 AND (?3 IS NULL OR version = ?3)",
@@ -462,6 +484,7 @@ fn character_delete(state: &AppState, conn: &Connection, user: &User, id: i64) -
     if acc.owner != Some(user.id) {
         return Err(ApiError::forbidden("Only the character's owner can delete it"));
     }
+    notes::delete_images_of(conn, "character_id", id)?;
     conn.execute("DELETE FROM characters WHERE id = ?1", [id])?;
     refresh(state, conn, acc.campaign, &[])?;
     ok()
@@ -572,9 +595,17 @@ fn object(data: Option<Value>) -> ApiResult<Value> {
     data.filter(Value::is_object).ok_or_else(|| ApiError::new(422, "Expected a JSON object"))
 }
 
+/// Pictures a Class info document shows.
+fn page_ids(data: &Value) -> Vec<i64> {
+    data.get("pages").and_then(Value::as_array).map(|p| p.iter().filter_map(Value::as_i64).collect()).unwrap_or_default()
+}
+
 fn library_create(conn: &Connection, user: &User, a: LibraryWrite) -> ApiResult<Value> {
     require_curator(conn, user)?;
     let data = object(a.data)?;
+    if matches!(a.library, Library::ClassInfo) {
+        check_new_images(conn, user, &[], &page_ids(&data))?;
+    }
     let sql = format!("INSERT INTO {} (data) VALUES (?1) RETURNING {LIBRARY_JSON}", a.library.table());
     query_one(conn, &sql, [data.to_string()])?.ok_or_else(|| ApiError::new(500, "Insert returned nothing"))
 }
@@ -584,6 +615,11 @@ fn library_update(conn: &Connection, user: &User, a: LibraryWrite) -> ApiResult<
     let id = a.id.ok_or_else(|| ApiError::bad_request("Missing id"))?;
     check_id(id)?;
     let data = object(a.data)?;
+    if matches!(a.library, Library::ClassInfo) {
+        let old: Option<String> = conn.query_row("SELECT data FROM class_info WHERE id = ?1", [id], |r| r.get(0)).optional()?;
+        let old = old.and_then(|d| serde_json::from_str::<Value>(&d).ok()).unwrap_or(Value::Null);
+        check_new_images(conn, user, &page_ids(&old), &page_ids(&data))?;
+    }
     let sql = format!(
         "UPDATE {} SET data = ?1, updated_at = datetime('now') WHERE id = ?2 RETURNING {LIBRARY_JSON}",
         a.library.table()
@@ -627,10 +663,46 @@ fn image_save(conn: &Connection, user: &User, a: ImageArgs) -> ApiResult<Value> 
     Ok(json!(id))
 }
 
-fn image_get(conn: &Connection, id: i64) -> ApiResult<Value> {
+/// The pictures a character document shows: its portrait and its companions' pictures.
+fn character_images(data: &Value) -> Vec<i64> {
+    let mut ids: Vec<i64> = data.get("portraitId").and_then(Value::as_i64).into_iter().collect();
+    if let Some(pets) = data.get("companions").and_then(Value::as_array) {
+        ids.extend(pets.iter().filter_map(|p| p.get("imageId").and_then(Value::as_i64)));
+    }
+    ids
+}
+
+/// A document may only start showing pictures its writer uploaded (or built-in ones). Pictures it
+/// already showed are fine (e.g. a DM saving a player's sheet that has the player's portrait).
+fn check_new_images(conn: &Connection, user: &User, before: &[i64], after: &[i64]) -> ApiResult<()> {
+    for &id in after.iter().filter(|id| !before.contains(id)) {
+        let owner: Option<Option<i64>> = conn.query_row("SELECT owner_id FROM images WHERE id = ?1", [id], |r| r.get(0)).optional()?;
+        match owner {
+            Some(o) if o.is_none() || o == Some(user.id) => {}
+            Some(_) => return Err(ApiError::new(422, "That picture isn't yours to use")),
+            None => {} // a missing picture shows nothing
+        }
+    }
+    Ok(())
+}
+
+/// Only if you may see it: yours, built in, or used by a character / Class info / note you can see.
+/// No exception for the admin: private notes stay private from everyone.
+fn image_get(conn: &Connection, user: &User, id: i64) -> ApiResult<Value> {
     check_id(id)?;
+    let sql = format!(
+        "SELECT i.data_url FROM images i WHERE i.id = ?2 AND (
+            i.owner_id IS NULL OR i.owner_id = ?1
+            OR EXISTS (SELECT 1 FROM class_info k, json_each(k.data, '$.pages') p WHERE p.value = i.id)
+            OR EXISTS (SELECT 1 FROM characters c
+                WHERE (c.owner_id = ?1 OR c.campaign_id IN (SELECT campaign_id FROM campaign_members WHERE user_id = ?1))
+                  AND (json_extract(c.data, '$.portraitId') = i.id
+                       OR EXISTS (SELECT 1 FROM json_each(c.data, '$.companions') p WHERE json_extract(p.value, '$.imageId') = i.id)))
+            OR EXISTS (SELECT 1 FROM notes n, json_each(n.images) p WHERE p.value = i.id AND {}))",
+        notes::visible_sql()
+    );
     let url: String = conn
-        .query_row("SELECT data_url FROM images WHERE id = ?1", [id], |r| r.get(0))
+        .query_row(&sql, params![user.id, id], |r| r.get(0))
         .optional()?
         .ok_or_else(|| ApiError::not_found("Image not found"))?;
     Ok(json!(url))
@@ -777,7 +849,9 @@ fn campaign_rename(state: &AppState, conn: &Connection, user: &User, a: NameArgs
 fn campaign_delete(state: &AppState, conn: &Connection, user: &User, id: i64) -> ApiResult<Value> {
     require_dm(conn, user, id)?;
     let everyone = members(conn, id)?;
-    // Characters stay with their owners (campaign_id is set to NULL by the foreign key).
+    // Characters stay with their owners (campaign_id is set to NULL by the foreign key); the
+    // campaign's notes go, with their pictures.
+    notes::delete_images_of(conn, "campaign_id", id)?;
     conn.execute("DELETE FROM campaigns WHERE id = ?1", [id])?;
     refresh(state, conn, None, &everyone)?;
     ok()
@@ -1057,6 +1131,86 @@ mod tests {
         call(&s, &again, "auth_me", json!({})).unwrap();
     }
 
+    const PNG: &str = "data:image/png;base64,AAAA";
+
+    fn picture(s: &AppState, t: &str) -> i64 {
+        call(s, t, "image_save", json!({ "dataUrl": PNG })).unwrap().as_i64().unwrap()
+    }
+
+    #[test]
+    fn notes_are_private_until_shared() {
+        let s = state();
+        let dm = join(&s, "Domen", None);
+        let camp = call(&s, &dm, "campaign_create", json!({ "name": "Table" })).unwrap();
+        let cid = camp["id"].as_i64().unwrap();
+        let code = camp["inviteCode"].as_str().unwrap().to_string();
+        let ana = join(&s, "Ana", Some(&code));
+        let bo = join(&s, "Bo", Some(&code));
+        let id_of = |t: &str| call(&s, t, "auth_me", json!({})).unwrap()["id"].as_i64().unwrap();
+        let (dm_id, bo_id) = (id_of(&dm), id_of(&bo));
+        let vex = call(&s, &ana, "character_create", json!({ "data": { "name": "Vex" }, "campaignId": cid })).unwrap();
+        let vex_id = vex["id"].as_i64().unwrap();
+
+        // Ana's private note with a picture: nobody else can see it or the picture, not even the DM.
+        let pic = picture(&s, &ana);
+        let note = call(&s, &ana, "note_create", json!({ "characterId": vex_id, "title": "Theory", "body": "The butler", "images": [pic] })).unwrap();
+        let nid = note["id"].as_i64().unwrap();
+        assert_eq!(note["mine"], true);
+        let dm_view = call(&s, &dm, "notes_list", json!({ "campaignId": cid })).unwrap();
+        assert_eq!(dm_view["shared"].as_array().unwrap().len(), 0);
+        assert_eq!(status(call(&s, &dm, "image_get", json!({ "id": pic }))), 404);
+        assert_eq!(status(call(&s, &dm, "notes_list", json!({ "characterId": vex_id }))), 404); // not his character
+        assert_eq!(status(call(&s, &bo, "note_update", json!({ "id": nid, "title": "x", "body": "", "images": [] }))), 404);
+
+        // Shared with the DM only: he gets it (unread, with a live "new" event), Bo doesn't.
+        let mut rx = s.live.subscribe();
+        call(&s, &ana, "note_share", json!({ "id": nid, "userIds": [dm_id] })).unwrap();
+        let event = rx.try_recv().unwrap();
+        assert_eq!(event.users, vec![dm_id]);
+        assert!(event.payload.contains("\"shared\":true") && event.payload.contains("Theory"));
+        let seen = call(&s, &dm, "notes_list", json!({ "campaignId": cid })).unwrap();
+        assert_eq!(seen["shared"][0]["title"], "Theory");
+        assert_eq!(seen["shared"][0]["unread"], true);
+        assert_eq!(seen["shared"][0]["sharedWith"], json!([])); // only the author sees who
+        assert_eq!(call(&s, &dm, "notes_unread", json!({})).unwrap(), json!([{ "campaignId": cid, "count": 1 }]));
+        assert!(call(&s, &dm, "image_get", json!({ "id": pic })).is_ok());
+        assert_eq!(status(call(&s, &bo, "image_get", json!({ "id": pic }))), 404);
+        call(&s, &dm, "note_read", json!({ "id": nid })).unwrap();
+        assert_eq!(call(&s, &dm, "notes_unread", json!({})).unwrap(), json!([]));
+
+        // Everyone: Bo too. Then taken back: gone for Bo.
+        call(&s, &ana, "note_share", json!({ "id": nid, "all": true })).unwrap();
+        assert_eq!(call(&s, &bo, "notes_list", json!({ "campaignId": cid })).unwrap()["shared"].as_array().unwrap().len(), 1);
+        call(&s, &ana, "note_share", json!({ "id": nid, "userIds": [dm_id] })).unwrap();
+        assert_eq!(call(&s, &bo, "notes_list", json!({ "campaignId": cid })).unwrap()["shared"].as_array().unwrap().len(), 0);
+        assert_eq!(status(call(&s, &bo, "image_get", json!({ "id": pic }))), 404);
+
+        // Nobody can expose someone else's picture by pointing at it.
+        assert_eq!(status(call(&s, &bo, "note_create", json!({ "campaignId": cid, "images": [pic] }))), 422);
+        assert_eq!(status(call(&s, &bo, "character_create", json!({ "data": { "name": "Thief", "portraitId": pic } }))), 422);
+        // ...but a DM saving Ana's sheet that already shows her picture is fine.
+        let with_pic = call(&s, &ana, "character_update", json!({ "id": vex_id, "data": { "name": "Vex", "portraitId": picture(&s, &ana) } })).unwrap();
+        call(&s, &dm, "character_update", json!({ "id": vex_id, "data": with_pic["data"], "version": with_pic["version"] })).unwrap();
+
+        // A DM handout on the campaign, shared with Bo; strangers can't be picked.
+        let handout = call(&s, &dm, "note_create", json!({ "campaignId": cid, "title": "Map" })).unwrap();
+        let hid = handout["id"].as_i64().unwrap();
+        assert_eq!(status(call(&s, &dm, "note_share", json!({ "id": hid, "userIds": [9999] }))), 422);
+        let shared = call(&s, &dm, "note_share", json!({ "id": hid, "userIds": [bo_id] })).unwrap();
+        assert_eq!(shared["sharedWith"], json!([bo_id]));
+        assert_eq!(call(&s, &bo, "notes_list", json!({ "campaignId": cid })).unwrap()["shared"][0]["title"], "Map");
+
+        // A character outside any campaign keeps notes but can't share them.
+        let solo = call(&s, &ana, "character_create", json!({ "data": { "name": "Solo" } })).unwrap();
+        let solo_note = call(&s, &ana, "note_create", json!({ "characterId": solo["id"], "title": "Diary" })).unwrap();
+        assert_eq!(status(call(&s, &ana, "note_share", json!({ "id": solo_note["id"], "all": true }))), 422);
+
+        // Deleting the note deletes its pictures.
+        call(&s, &ana, "note_delete", json!({ "id": nid })).unwrap();
+        assert_eq!(status(call(&s, &ana, "image_get", json!({ "id": pic }))), 404);
+        assert_eq!(call(&s, &dm, "notes_list", json!({ "campaignId": cid })).unwrap()["shared"].as_array().unwrap().len(), 0);
+    }
+
     #[test]
     fn srd_for_the_web_client() {
         let s = state();
@@ -1078,6 +1232,12 @@ mod tests {
         }
         // Locked now, even with the right PIN.
         assert_eq!(status(login("1234")), 429);
+
+        // Curating the libraries: the admin, or anyone who DMs a campaign.
+        assert_eq!(call(&s, &admin, "auth_me", json!({})).unwrap()["canCurate"], true);
+        assert_eq!(call(&s, &ana, "auth_me", json!({})).unwrap()["canCurate"], false);
+        call(&s, &ana, "campaign_create", json!({ "name": "Table" })).unwrap();
+        assert_eq!(call(&s, &ana, "auth_me", json!({})).unwrap()["canCurate"], true);
 
         // Only the admin lists players and resets PINs.
         assert_eq!(status(call(&s, &ana, "users_list", json!({}))), 403);

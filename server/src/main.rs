@@ -29,6 +29,7 @@ mod srd;
 mod auth;
 mod error;
 mod live;
+mod notes;
 mod rpc;
 mod web;
 

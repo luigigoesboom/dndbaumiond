@@ -35,7 +35,7 @@ export function Notes({ c, update }: Omit<SheetProps, 'catalog'>) {
   const set = fieldSetter(update);
   return (
     <div className="tab-body">
-      <Field label="Notes, backstory, allies, quests">
+      <Field label="On the sheet: backstory, allies, quests (everyone who can see this sheet can read this)">
         <TextArea rows={14} value={c.notes} onChange={set('notes')} />
       </Field>
     </div>

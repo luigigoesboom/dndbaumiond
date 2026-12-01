@@ -27,15 +27,15 @@ const readAsDataUrl = (blob: Blob) =>
   });
 
 /** Screenshots stay untouched unless huge; huge ones are scaled down and saved as WebP. */
-async function toDataUrl(file: Blob): Promise<string> {
+async function toDataUrl(file: Blob, maxSide = MAX_SIDE): Promise<string> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
     return readAsDataUrl(file); // e.g. SVG: keep as-is
   }
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  if (scale === 1 && file.size <= KEEP_AS_IS_BYTES) {
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  if (scale === 1 && file.size <= (maxSide === MAX_SIDE ? KEEP_AS_IS_BYTES : 300 * 1024)) {
     bitmap.close();
     return readAsDataUrl(file);
   }
@@ -48,9 +48,9 @@ async function toDataUrl(file: Blob): Promise<string> {
   return readAsDataUrl(blob ?? file);
 }
 
-/** Saves a picture and returns its image id. */
-export async function savePicture(file: Blob): Promise<number> {
-  const url = await toDataUrl(file);
+/** Saves a picture (scaled down to `maxSide` pixels if bigger) and returns its image id. */
+export async function savePicture(file: Blob, maxSide = MAX_SIDE): Promise<number> {
+  const url = await toDataUrl(file, maxSide);
   const id = await images.save(url);
   loaded.set(id, Promise.resolve(url));
   return id;

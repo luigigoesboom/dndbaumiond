@@ -3,6 +3,7 @@ import type { CustomClassFile } from '../shared/customClass.ts';
 import type { SpellCollectionFile } from '../shared/customSpells.ts';
 import { ApiError, classApi, spellCollectionApi, type LibraryRecord, type libraryApi } from './api.ts';
 import { BackIcon, PlusIcon, TrashIcon } from './icons.tsx';
+import { useCanCurate } from './session.tsx';
 import { invalidateSrd } from './srd.ts';
 
 type Editing = { id: number | null; text: string };
@@ -27,6 +28,7 @@ interface LibraryConfig<T> {
 /** Paste / edit user-entered JSON documents (homebrew, or books you own). */
 function JsonLibraryPage<T>({ config, onBack }: { config: LibraryConfig<T>; onBack: () => void }) {
   const { api, noun } = config;
+  const canEdit = useCanCurate();
   const [items, setItems] = useState<LibraryRecord<T>[] | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -112,7 +114,7 @@ function JsonLibraryPage<T>({ config, onBack }: { config: LibraryConfig<T>; onBa
       </button>
       <header className="roster-head">
         <h1 id="library-title">{config.title}</h1>
-        {!editing && (
+        {!editing && canEdit && (
           <div className="head-actions">
             <button type="button" className="outline-button" onClick={() => fileInput.current?.click()}>
               Import .json
@@ -134,14 +136,17 @@ function JsonLibraryPage<T>({ config, onBack }: { config: LibraryConfig<T>; onBa
         )}
       </header>
 
-      <p className="hint intro">{config.intro}</p>
+      <p className="hint intro">
+        {config.intro}
+        {!canEdit && ' Only the admin and DMs can change these.'}
+      </p>
 
       {loadError && <p className="page-message error">Could not load: {loadError}</p>}
 
       {editing ? (
         <div className="class-editor box">
           <div className="editor-head">
-            <h2>{editing.id === null ? `New ${noun}` : `Edit ${noun}`}</h2>
+            <h2>{editing.id === null ? `New ${noun}` : canEdit ? `Edit ${noun}` : noun[0].toUpperCase() + noun.slice(1)}</h2>
             <button type="button" className="link-button" onClick={downloadCurrent}>
               Download .json
             </button>
@@ -158,6 +163,7 @@ function JsonLibraryPage<T>({ config, onBack }: { config: LibraryConfig<T>; onBa
             className="json-editor"
             spellCheck={false}
             value={editing.text}
+            readOnly={!canEdit}
             onChange={(e) => setEditing({ ...editing, text: e.target.value })}
             rows={26}
           />
@@ -175,17 +181,19 @@ function JsonLibraryPage<T>({ config, onBack }: { config: LibraryConfig<T>; onBa
           )}
           <div className="editor-actions">
             <button type="button" className="outline-button" onClick={() => setEditing(null)}>
-              Cancel
+              {canEdit ? 'Cancel' : 'Close'}
             </button>
-            <button type="button" className="solid-button" onClick={save} disabled={saving}>
-              {saving ? 'Saving…' : `Save ${noun}`}
-            </button>
+            {canEdit && (
+              <button type="button" className="solid-button" onClick={save} disabled={saving}>
+                {saving ? 'Saving…' : `Save ${noun}`}
+              </button>
+            )}
           </div>
         </div>
       ) : items?.length === 0 ? (
         <div className="roster-empty">
           <p>Nothing here yet.</p>
-          <p className="hint">Start with “New {noun}” to get a blank template.</p>
+          <p className="hint">{canEdit ? `Start with “New ${noun}” to get a blank template.` : 'The admin or a DM can add some.'}</p>
         </div>
       ) : (
         <ul className="roster-list">
@@ -204,11 +212,13 @@ function JsonLibraryPage<T>({ config, onBack }: { config: LibraryConfig<T>; onBa
                 </span>
                 <span className="roster-name">{k.name}</span>
                 <span className="roster-line">{config.summary(k.data)}</span>
-                <span className="roster-date">Edit JSON</span>
+                <span className="roster-date">{canEdit ? 'Edit JSON' : 'View JSON'}</span>
               </button>
-              <button type="button" className="icon-button" onClick={() => remove(k)} aria-label={`Delete ${k.name}`}>
-                <TrashIcon />
-              </button>
+              {canEdit && (
+                <button type="button" className="icon-button" onClick={() => remove(k)} aria-label={`Delete ${k.name}`}>
+                  <TrashIcon />
+                </button>
+              )}
             </li>
           ))}
         </ul>

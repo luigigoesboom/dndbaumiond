@@ -4,7 +4,7 @@
 // happens here, so the rules live in one language (shared/*.ts).
 import { normalizeCharacter, type Character, type CharacterRecord, type CharacterSummary } from '../shared/character.ts';
 import { customClassTemplate, parseCustomClass, type CustomClassFile } from '../shared/customClass.ts';
-import { buildExport, exportFileName, parseExport, remapImages } from '../shared/characterExport.ts';
+import { buildExport, characterImageIds, exportFileName, parseExport, remapImages } from '../shared/characterExport.ts';
 import { classInfoTemplate, parseClassInfo, type ClassInfoFile } from '../shared/classInfo.ts';
 import { parseSpellCollection, spellCollectionTemplate, type SpellCollectionFile } from '../shared/customSpells.ts';
 import type { LibraryRecord, Result } from '../shared/validate.ts';
@@ -122,7 +122,7 @@ export const api = {
   async remove(id: number): Promise<void> {
     const { data } = await api.get(id);
     await call<void>('character_delete', { id });
-    await Promise.all(data.companions.flatMap((p) => (p.imageId === null ? [] : [images.remove(p.imageId).catch(() => {})])));
+    await Promise.all(characterImageIds(data).map((id) => images.remove(id).catch(() => {})));
   },
 };
 
@@ -143,12 +143,10 @@ export async function saveToDownloads(name: string, text: string): Promise<strin
 export const showInFolder = (path: string) => local<void>('show_in_folder', { path });
 
 export const characterFiles = {
-  /** The character and its companion pictures as one JSON file in Downloads; returns the path (null in a browser). */
+  /** The character and its pictures as one JSON file in Downloads; returns the path (null in a browser). */
   async export(data: Character): Promise<string | null> {
     const pics: Record<number, string> = {};
-    for (const p of data.companions) {
-      if (p.imageId !== null) pics[p.imageId] = await images.get(p.imageId).catch(() => '');
-    }
+    for (const id of characterImageIds(data)) pics[id] = await images.get(id).catch(() => '');
     for (const k of Object.keys(pics)) if (!pics[Number(k)]) delete pics[Number(k)];
     return saveToDownloads(exportFileName(data), JSON.stringify(buildExport(data, pics), null, 2));
   },
@@ -221,11 +219,52 @@ export const auth = {
     await call<void>('auth_logout').catch(() => {});
     setToken(null);
   },
+  /** You, plus whether you may edit the shared libraries (the admin, or a DM of any campaign). */
+  me: () => call<User & { canCurate: boolean }>('auth_me'),
   setPin: (current: string, pin: string) => call<void>('auth_set_pin', { current, pin }),
   /** Admin only. */
   players: () => call<Player[]>('users_list'),
   /** Admin only: they choose a new PIN at their next login. */
   resetPin: (userId: number) => call<void>('user_reset_pin', { userId }),
+};
+
+// ---------------------------------------------------------------- notes
+
+/** A note: text and pictures, private to its author until shared (server/src/notes.rs). */
+export interface Note {
+  id: number;
+  authorId: number;
+  authorName: string | null;
+  /** Exactly one of these: a character's note, or a campaign note. */
+  characterId: number | null;
+  campaignId: number | null;
+  /** The campaign it can be shared in (the character's current one); null = can't be shared. */
+  sharedIn: number | null;
+  title: string;
+  body: string;
+  images: number[];
+  mine: boolean;
+  shareAll: boolean;
+  /** Who it's shared with (only filled in for the author). */
+  sharedWith: number[];
+  /** Shared with you and not opened yet. */
+  unread: boolean;
+  updatedAt: string;
+}
+
+export type NoteScope = { characterId: number } | { campaignId: number };
+
+export const notes = {
+  /** Your notes in the scope, and what others shared with you in the same campaign. */
+  list: (scope: NoteScope) => call<{ mine: Note[]; shared: Note[] }>('notes_list', scope),
+  /** Unread shared notes per campaign. */
+  unread: () => call<{ campaignId: number; count: number }[]>('notes_unread'),
+  create: (scope: NoteScope, title = '') => call<Note>('note_create', { ...scope, title }),
+  save: (n: Pick<Note, 'id' | 'title' | 'body' | 'images'>) =>
+    call<Note>('note_update', { id: n.id, title: n.title, body: n.body, images: n.images }),
+  remove: (id: number) => call<void>('note_delete', { id }),
+  share: (id: number, all: boolean, userIds: number[]) => call<Note>('note_share', { id, all, userIds }),
+  markRead: (id: number) => call<void>('note_read', { id }),
 };
 
 // ---------------------------------------------------------------- campaigns
