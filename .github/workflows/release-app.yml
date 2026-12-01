@@ -55,6 +55,9 @@ jobs:
 
       - name: Build the exe
         run: npm run build
+        env:
+          # The exe knows which build it is, so its updater can tell when there's a newer one.
+          VITE_BUILD_ID: ${{ github.sha }}
 
       - name: Keep the exe for the next job
         uses: actions/upload-artifact@v4
@@ -93,3 +96,14 @@ jobs:
           install -m 644 exe/dndbaumiond.exe /var/lib/dnd-server/downloads/DnD-Baumiond.exe.new
           mv -f /var/lib/dnd-server/downloads/DnD-Baumiond.exe.new /var/lib/dnd-server/downloads/DnD-Baumiond.exe
           curl -fsSI http://127.0.0.1:8787/download/DnD-Baumiond.exe | head -1
+
+      # What the app's updater checks (src/Updater.tsx). Written after the exe, so it never points
+      # at a build that isn't there yet.
+      - name: Announce the new build
+        run: |
+          sha=$(sha256sum exe/dndbaumiond.exe | cut -d' ' -f1)
+          size=$(stat -c %s exe/dndbaumiond.exe)
+          printf '{"build":"%s","sha256":"%s","size":%s,"date":"%s"}\n' "$GITHUB_SHA" "$sha" "$size" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            > /var/lib/dnd-server/downloads/latest.json.new
+          mv -f /var/lib/dnd-server/downloads/latest.json.new /var/lib/dnd-server/downloads/latest.json
+          curl -fsS http://127.0.0.1:8787/download/latest.json || echo "(the server picks latest.json up once it's on the new version)"

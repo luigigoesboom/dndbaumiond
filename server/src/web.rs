@@ -55,7 +55,8 @@ fn serve(path: &str) -> Response {
 
 /// Files anyone can download, e.g. the Windows app.
 static DOWNLOADS: OnceLock<PathBuf> = OnceLock::new();
-const DOWNLOADABLE: &[&str] = &["DnD-Baumiond.exe"];
+/// latest.json says which build the exe is (the app's updater checks it).
+const DOWNLOADABLE: &[&str] = &["DnD-Baumiond.exe", "latest.json"];
 
 pub fn set_download_dir(dir: PathBuf) {
     let _ = DOWNLOADS.set(dir);
@@ -71,11 +72,18 @@ pub async fn download(Path(name): Path<String>) -> Response {
         Ok(Ok(bytes)) => {
             let mut res = bytes.into_response();
             let h = res.headers_mut();
-            h.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/octet-stream"));
             h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
             h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
-            if let Ok(v) = HeaderValue::from_str(&format!("attachment; filename=\"{name}\"")) {
-                h.insert(header::CONTENT_DISPOSITION, v);
+            if name.ends_with(".json") {
+                h.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+                // The app's updater fetches it from tauri.localhost / the Vite dev server.
+                h.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+            } else {
+                h.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/octet-stream"));
+                h.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+                if let Ok(v) = HeaderValue::from_str(&format!("attachment; filename=\"{name}\"")) {
+                    h.insert(header::CONTENT_DISPOSITION, v);
+                }
             }
             res
         }
@@ -105,6 +113,11 @@ mod tests {
         assert_eq!(ok.status(), 200);
         assert!(ok.headers()["content-disposition"].to_str().unwrap().contains("DnD-Baumiond.exe"));
         assert_eq!(super::download(Path("secret.txt".into())).await.status(), 404);
+        std::fs::write(dir.join("latest.json"), br#"{"build":"abc"}"#).unwrap();
+        let latest = super::download(Path("latest.json".into())).await;
+        assert_eq!(latest.status(), 200);
+        assert_eq!(latest.headers()["content-type"], "application/json");
+        assert_eq!(latest.headers()["access-control-allow-origin"], "*");
         assert_eq!(super::download(Path("../dnd.sqlite".into())).await.status(), 404);
         std::fs::remove_dir_all(&dir).ok();
     }

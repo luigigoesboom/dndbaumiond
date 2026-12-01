@@ -40,7 +40,12 @@ Everyone connects to one server, **https://dnd.baumiweb.org**, with either clien
   that changes the app, and the runner in the server's container copies it to
   `/var/lib/dnd-server/downloads/`, where the server serves it, so the link works with a private repo too.
   To publish it without a code change: **Actions → Build the app → Run workflow**. It isn't code-signed, so Windows SmartScreen asks once ("More info"
-  → "Run anyway"). The address is built in (`SERVER` in `src/server.ts`); there's no field to change it. A
+  → "Run anyway"). After that the exe **updates itself**: it checks `/download/latest.json` (written by
+  the workflow: build id + SHA-256) at start and every 30 minutes, offers "Update now", downloads the new
+  exe, checks its SHA-256, saves pending edits, swaps its own file (the old one becomes `.old` and is
+  tidied up on the next start) and restarts (`src/Updater.tsx`, `commands::install_update`). Files the
+  app downloads itself aren't marked as from the internet, so SmartScreen doesn't ask again. Only
+  builds from the workflow (stamped with `VITE_BUILD_ID`) update; local builds never do. The address is built in (`SERVER` in `src/server.ts`); there's no field to change it. A
   development build (`npm run dev`) talks to the local server on http://localhost:8787 instead. The
   exe's CSP (`src-tauri/tauri.conf.json`) only allows those two, so changing the address means
   changing both and rebuilding.

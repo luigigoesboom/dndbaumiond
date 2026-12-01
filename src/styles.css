@@ -1417,3 +1417,10 @@ h2.pg-title { border: 0; }
 .callout { position: relative; }
 .callout-tone { position: absolute; top: 0.3rem; right: 0.3rem; width: auto; height: 1.6rem; padding: 0 0.3rem; font-size: 0.75rem; opacity: 0; background: var(--panel); }
 .callout:hover .callout-tone, .callout-tone:focus { opacity: 1; }
+
+/* ---------- Updates (src/Updater.tsx) ---------- */
+.update-bar {
+  position: sticky; top: 0; z-index: 70; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem;
+  padding: 0.55rem 1rem; background: color-mix(in srgb, #34b8b0 22%, var(--bar)); border-bottom: 1px solid #34b8b0; font-size: 0.9rem;
+}
+.update-bar progress { width: 12rem; accent-color: #34b8b0; }

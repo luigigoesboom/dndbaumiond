@@ -6,6 +6,7 @@ import { CampaignNotesPage, CharacterNotebookPage } from './notes/CampaignNotesP
 import { NoteToasts } from './notes/NoteToasts.tsx';
 import { RollProvider } from './roll/RollContext.tsx';
 import { SessionGate } from './session.tsx';
+import { Updater } from './Updater.tsx';
 import { RollLog } from './roll/RollLog.tsx';
 import { CharacterSheet } from './sheet/CharacterSheet.tsx';
 
@@ -48,6 +49,8 @@ export function App() {
   }, []);
 
   return (
+    <>
+    <Updater />
     <SessionGate>
       <RollProvider>
         <div className="app">
@@ -79,5 +82,6 @@ export function App() {
         </div>
       </RollProvider>
     </SessionGate>
+    </>
   );
 }

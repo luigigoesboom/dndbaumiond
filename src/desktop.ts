@@ -3,7 +3,7 @@
 // in a browser (served by the multiplayer server); `isDesktop` tells them apart.
 
 interface TauriGlobal {
-  core: { invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> };
+  core: { invoke<T>(command: string, args?: Record<string, unknown> | Uint8Array | ArrayBuffer): Promise<T> };
   event: { listen(event: string, handler: () => void): Promise<() => void> };
 }
 
@@ -25,6 +25,9 @@ function tauri(): TauriGlobal {
 export const invoke = <T>(command: string, args?: Record<string, unknown>): Promise<T> =>
   tauri().core.invoke<T>(command, args);
 
+/** Sends bytes as the command's raw body (e.g. an update for install_update). */
+export const invokeRaw = <T>(command: string, bytes: Uint8Array): Promise<T> => tauri().core.invoke<T>(command, bytes);
+
 // ---------------------------------------------------------------- close handshake
 
 const beforeClose = new Set<() => Promise<void>>();
@@ -36,6 +39,11 @@ export function onAppClose(flush: () => Promise<void>): () => void {
 }
 
 const flushAll = () => Promise.allSettled([...beforeClose].map((flush) => flush()));
+
+/** Saves pending edits now (before an update restarts the app). */
+export const flushPendingSaves = async (): Promise<void> => {
+  await flushAll();
+};
 
 // The shell holds the window open on close and emits this; it closes anyway after a few seconds.
 if (window.__TAURI__) {
