@@ -14,6 +14,6 @@ export default defineConfig({
     watch: { usePolling: true, interval: 250, ignored: ['**/src-tauri/**', '**/server/**'] },
     // The web client calls its own address; in development that's Vite, so pass /api on to the
     // local server (npm run dev:server), WebSocket included.
-    proxy: { '/api': { target: 'http://localhost:8787', ws: true } },
+    proxy: { '/api': { target: 'http://localhost:8787', ws: true }, '/download': 'http://localhost:8787' },
   },
 });

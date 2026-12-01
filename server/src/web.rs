@@ -1,6 +1,11 @@
 //! The web client: the same app as the exe, built by `npm run build:web` into dist/ and baked into
 //! the binary (build.rs), so a deploy ships server and web client together. GET / is the app;
 //! everything else under / is its files. The app routes with #hashes, so there's no fallback page.
+//! GET /download/DnD-Baumiond.exe is the Windows app, which the exe workflow copies into the
+//! downloads folder next to the database (so the link works even with a private repo).
+
+use std::path::PathBuf;
+use std::sync::OnceLock;
 
 use axum::extract::Path;
 use axum::http::{header, HeaderValue, StatusCode};
@@ -48,6 +53,36 @@ fn serve(path: &str) -> Response {
     res
 }
 
+/// Files anyone can download, e.g. the Windows app.
+static DOWNLOADS: OnceLock<PathBuf> = OnceLock::new();
+const DOWNLOADABLE: &[&str] = &["DnD-Baumiond.exe"];
+
+pub fn set_download_dir(dir: PathBuf) {
+    let _ = DOWNLOADS.set(dir);
+}
+
+pub async fn download(Path(name): Path<String>) -> Response {
+    // Only the files on the list: nothing else on the disk can be asked for.
+    let (Some(dir), true) = (DOWNLOADS.get(), DOWNLOADABLE.contains(&name.as_str())) else {
+        return (StatusCode::NOT_FOUND, "Not found").into_response();
+    };
+    let file = dir.join(&name);
+    match tokio::task::spawn_blocking(move || std::fs::read(file)).await {
+        Ok(Ok(bytes)) => {
+            let mut res = bytes.into_response();
+            let h = res.headers_mut();
+            h.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/octet-stream"));
+            h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+            h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+            if let Ok(v) = HeaderValue::from_str(&format!("attachment; filename=\"{name}\"")) {
+                h.insert(header::CONTENT_DISPOSITION, v);
+            }
+            res
+        }
+        _ => (StatusCode::NOT_FOUND, "The Windows app hasn't been published to this server yet").into_response(),
+    }
+}
+
 pub async fn index() -> Response {
     serve("index.html")
 }
@@ -58,6 +93,22 @@ pub async fn file(Path(path): Path<String>) -> Response {
 
 #[cfg(test)]
 mod tests {
+    #[tokio::test]
+    async fn downloads_only_the_listed_files() {
+        use axum::extract::Path;
+        let dir = std::env::temp_dir().join(format!("dnd-downloads-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("DnD-Baumiond.exe"), b"MZ").unwrap();
+        std::fs::write(dir.join("secret.txt"), b"no").unwrap();
+        super::set_download_dir(dir.clone());
+        let ok = super::download(Path("DnD-Baumiond.exe".into())).await;
+        assert_eq!(ok.status(), 200);
+        assert!(ok.headers()["content-disposition"].to_str().unwrap().contains("DnD-Baumiond.exe"));
+        assert_eq!(super::download(Path("secret.txt".into())).await.status(), 404);
+        assert_eq!(super::download(Path("../dnd.sqlite".into())).await.status(), 404);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
     #[test]
     fn types() {
         assert_eq!(super::mime("assets/index-abc.js"), "text/javascript; charset=utf-8");

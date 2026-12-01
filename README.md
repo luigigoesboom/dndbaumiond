@@ -35,9 +35,11 @@ just some of them.
 Everyone connects to one server, **https://dnd.baumiweb.org**, with either client:
 
 - **The exe:** download the latest from
-  https://github.com/luigigoesboom/dndbaumiond/releases/download/app/DnD-Baumiond.exe (the web login page
-  links to it). `.github/workflows/release-app.yml` rebuilds it on GitHub's Windows machines after every
-  push to `main` that changes the app. It isn't code-signed, so Windows SmartScreen asks once ("More info"
+  https://dnd.baumiweb.org/download/DnD-Baumiond.exe (the web login page links to it).
+  `.github/workflows/release-app.yml` rebuilds it on GitHub's Windows machines after every push to `main`
+  that changes the app, and the runner in the server's container copies it to
+  `/var/lib/dnd-server/downloads/`, where the server serves it, so the link works with a private repo too.
+  To publish it without a code change: **Actions → Build the app → Run workflow**. It isn't code-signed, so Windows SmartScreen asks once ("More info"
   → "Run anyway"). The address is built in (`SERVER` in `src/server.ts`); there's no field to change it. A
   development build (`npm run dev`) talks to the local server on http://localhost:8787 instead. The
   exe's CSP (`src-tauri/tauri.conf.json`) only allows those two, so changing the address means
