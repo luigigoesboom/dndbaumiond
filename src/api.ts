@@ -10,6 +10,7 @@ import { parseSpellCollection, spellCollectionTemplate, type SpellCollectionFile
 import type { LibraryRecord, Result } from '../shared/validate.ts';
 import { invoke, isDesktop } from './desktop.ts';
 import type { SharedRoll } from './live.ts';
+import type { Tracker } from '../shared/initiative.ts';
 import { rpc, setTablePassword, setToken, tablePassword, type User } from './server.ts';
 
 /** A failed call, with an HTTP-style status (404, 422…) and validation details when there are any. */
@@ -226,6 +227,29 @@ export const auth = {
   players: () => call<Player[]>('users_list'),
   /** Admin only: they choose a new PIN at their next login. */
   resetPin: (userId: number) => call<void>('user_reset_pin', { userId }),
+};
+
+// ---------------------------------------------------------------- party & initiative
+
+export interface PartyMember {
+  id: number;
+  ownerId: number | null;
+  ownerName: string | null;
+  version: number;
+  updatedAt: string;
+  data: Character;
+}
+
+export const party = {
+  /** Every character in the campaign. */
+  get: async (campaignId: number) =>
+    (await call<PartyMember[]>('party_get', { id: campaignId })).map((m) => ({ ...m, data: normalizeCharacter(m.data) })),
+  /** The campaign's initiative tracker (null when no fight is on). Players get it without hidden entries. */
+  initiative: (campaignId: number) => call<Tracker | null>('initiative_get', { id: campaignId }),
+  /** DM only. null ends the fight. */
+  setInitiative: (campaignId: number, tracker: Tracker | null) => call<Tracker | null>('initiative_set', { id: campaignId, tracker }),
+  /** A player's own initiative roll. */
+  rollInitiative: (campaignId: number, characterId: number, value: number) => call<void>('initiative_roll', { id: campaignId, characterId, value }),
 };
 
 // ---------------------------------------------------------------- notebooks

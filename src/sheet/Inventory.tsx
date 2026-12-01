@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import type { Coin, Item } from '../../shared/character.ts';
 import { newId } from '../../shared/id.ts';
 import { abilityScore } from '../../shared/rules.ts';
 import { CloseIcon, PlusIcon } from '../icons.tsx';
 import { NumberInput, TextInput } from './fields.tsx';
+import { GearPicker } from './GearPicker.tsx';
 import { type SheetProps, patchById, removeById } from './types.ts';
 
 const COINS: { coin: Coin; name: string }[] = [
@@ -21,6 +23,7 @@ export function Inventory({ c, update }: Omit<SheetProps, 'catalog'>) {
   const remove = (id: string) => update((prev) => ({ ...prev, inventory: removeById(prev.inventory, id) }));
   const add = () => update((prev) => ({ ...prev, inventory: [...prev.inventory, newItem()] }));
 
+  const [picking, setPicking] = useState(false);
   const carried = c.inventory.reduce((sum, i) => sum + i.quantity * i.weight, 0);
   const capacity = abilityScore(c, 'str') * 15;
 
@@ -28,10 +31,16 @@ export function Inventory({ c, update }: Omit<SheetProps, 'catalog'>) {
     <div className="tab-body">
       <div className="tab-subhead">
         <h3>Inventory</h3>
-        <button type="button" className="link-button" onClick={add}>
-          <PlusIcon /> Add item
-        </button>
+        <span className="tab-subhead-actions">
+          <button type="button" className="link-button" onClick={() => setPicking(true)}>
+            <PlusIcon /> From the gear list
+          </button>
+          <button type="button" className="link-button" onClick={add}>
+            <PlusIcon /> Add item
+          </button>
+        </span>
       </div>
+      {picking && <GearPicker c={c} update={update} onClose={() => setPicking(false)} />}
       <div className="purse">
         {COINS.map(({ coin, name }) => (
           <label key={coin} className="coin">

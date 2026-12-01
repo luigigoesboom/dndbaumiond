@@ -600,7 +600,7 @@ function NewPageButton({ onPick, big = false }: { onPick: (t: Template) => void;
       <button type="button" className="solid-button small" onClick={() => onPick(TEMPLATES[0])}>
         <PlusIcon /> New page
       </button>
-      <Menu label="New page from a template" icon="▾" className="nb-template-menu">
+      <Menu label="New page from a template" icon="▾" className="nb-template-menu" align="left">
         {(close) =>
           TEMPLATES.slice(1).map((t) => (
             <button

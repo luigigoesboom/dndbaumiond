@@ -30,6 +30,7 @@ mod auth;
 mod error;
 mod live;
 mod notes;
+mod party;
 mod rpc;
 mod web;
 

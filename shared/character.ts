@@ -123,6 +123,8 @@ export interface Character {
   skills: Partial<Record<SkillKey, Proficiency>>;
 
   armorClass: number;
+  /** Work AC out from the equipped armour and shield (shared/equipment.ts) instead of `armorClass`. */
+  acAuto: boolean;
   speed: number;
   hp: HitPoints;
   hitDice: { die: number; spent: number };
@@ -203,6 +205,7 @@ export function defaultCharacter(): Character {
     savingThrows: [],
     skills: {},
     armorClass: 10,
+    acAuto: false,
     speed: 30,
     hp: { max: 10, current: 10, temp: 0 },
     hitDice: { die: 8, spent: 0 },
@@ -391,6 +394,7 @@ export function normalizeCharacter(raw: unknown): Character {
       SKILL_KEYS.filter((k) => PROFICIENCIES.includes(skills[k] as Proficiency) && skills[k] !== 'none').map((k) => [k, skills[k]]),
     ) as Partial<Record<SkillKey, Proficiency>>,
     armorClass: num(r.armorClass, d.armorClass, 0, 99),
+    acAuto: r.acAuto === true,
     speed: num(r.speed, d.speed, 0, 999),
     hp: normalizeHp(r.hp, d.hp),
     hitDice: { die: num(hitDice.die, d.hitDice.die, 2, 20), spent: num(hitDice.spent, 0, 0, level) },

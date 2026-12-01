@@ -3,6 +3,7 @@
 import { defaultCharacter, zeroAbilities, type Character } from './character.ts';
 import { ABILITIES, abilityMod, type Ability, type SkillKey } from './rules.ts';
 import type { Ruleset, SrdBackground, SrdCatalog, SrdClass, SrdLineage } from './srd.ts';
+import { applyKit, armorClassFromGear, type Kit } from './equipment.ts';
 import { applyBackground, applyClass, applyLineage, applySubclass, swapListItems } from './srdApply.ts';
 
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8] as const;
@@ -103,6 +104,8 @@ export interface BuilderChoices {
   boost: BackgroundBoost;
   /** Languages picked on top of the race's (2024: Common plus two of your choice). */
   languages: string[];
+  /** Starting gear; null = none (buy it later). */
+  kit: Kit | null;
   alignment: string;
   personality: Character['personality'];
   backstory: string;
@@ -123,6 +126,7 @@ export function emptyChoices(ruleset: Ruleset = '2024'): BuilderChoices {
     scores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     boost: { mode: 'two', plus2: null, plus1: null },
     languages: ruleset === '2024' ? ['Common'] : [],
+    kit: null,
     alignment: '',
     personality: { traits: '', ideals: '', bonds: '', flaws: '' },
     backstory: '',
@@ -177,13 +181,15 @@ export function buildCharacter(choices: BuilderChoices, catalog: SrdCatalog | nu
     c = { ...c, proficiencies: { ...c.proficiencies, languages: swapListItems(c.proficiencies.languages, [], choices.languages) } };
   }
 
+  if (choices.kit) c = applyKit(c, choices.kit);
   const score = (a: Ability) => c.abilities[a] + c.raceBonuses[a] + c.abilityBonuses[a];
   const hp = startingHp(c.hitDice.die, c.level, score('con'));
   return {
     ...c,
     hp: { max: hp, current: hp, temp: 0 },
     hitDice: { ...c.hitDice, spent: 0 },
-    // Unarmoured until armour goes into the inventory.
-    armorClass: 10 + abilityMod(score('dex')),
+    // AC follows the equipped armour from now on (and is stored too, for anything reading the number).
+    acAuto: true,
+    armorClass: armorClassFromGear(c).ac,
   };
 }

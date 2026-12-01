@@ -8,6 +8,7 @@ import { classColor } from '../colors.ts';
 import { EditablePortrait } from '../Portrait.tsx';
 import { BackIcon, CampfireIcon, MoonIcon } from '../icons.tsx';
 import { TextInput } from './fields.tsx';
+import { LevelUpDialog } from './LevelUp.tsx';
 import { ManageDrawer } from './ManageDrawer.tsx';
 import { ShortRestDrawer } from './ShortRestDrawer.tsx';
 import { fieldSetter, type SheetProps } from './types.ts';
@@ -32,6 +33,7 @@ export function SheetHeader({
 }: SheetProps & { status: SaveStatus; onBack: () => void; locked: boolean; access: CharacterAccess & { id: number } }) {
   const set = fieldSetter(update);
   const [panel, setPanel] = useState<'none' | 'manage' | 'short-rest'>('none');
+  const [levelling, setLevelling] = useState(false);
   const manageId = useId();
   const restId = useId();
 
@@ -95,6 +97,11 @@ export function SheetHeader({
             </p>
           </div>
           <div className="bar-actions">
+            {c.level < 20 && (
+              <button type="button" className="bar-button level-up-button" onClick={() => setLevelling(true)}>
+                ⬆ Level up
+              </button>
+            )}
             <button
               type="button"
               className="bar-button"
@@ -113,6 +120,7 @@ export function SheetHeader({
 
       <ShortRestDrawer c={c} update={update} id={restId} hidden={panel !== 'short-rest'} onDone={() => setPanel('none')} />
       <ManageDrawer c={c} update={update} catalog={catalog} id={manageId} hidden={panel !== 'manage'} access={access} />
+      {levelling && <LevelUpDialog c={c} catalog={catalog} update={update} onClose={() => setLevelling(false)} />}
     </header>
   );
 }

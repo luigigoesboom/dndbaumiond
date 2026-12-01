@@ -5,6 +5,7 @@ import { ClassInfoPage } from './ClassInfoPage.tsx';
 import { CustomClasses, CustomSpells } from './JsonLibraryPage.tsx';
 import { CampaignNotesPage, CharacterNotebookPage } from './notes/CampaignNotesPage.tsx';
 import { NoteToasts } from './notes/NoteToasts.tsx';
+import { PartyScreen } from './party/PartyScreen.tsx';
 import { RollProvider } from './roll/RollContext.tsx';
 import { SessionGate } from './session.tsx';
 import { Updater } from './Updater.tsx';
@@ -20,6 +21,7 @@ type Route =
   | { page: 'notes'; campaignId: number; sectionId: number | null }
   | { page: 'notebook'; characterId: number }
   | { page: 'new'; campaignId: number | null }
+  | { page: 'party'; campaignId: number }
   | { page: 'character'; id: number };
 
 function readRoute(): Route {
@@ -30,6 +32,8 @@ function readRoute(): Route {
   if (hash === '#/spells') return { page: 'spells' };
   const notes = /^#\/campaign\/(\d+)\/notes(?:\/(\d+))?$/.exec(hash);
   if (notes) return { page: 'notes', campaignId: Number(notes[1]), sectionId: notes[2] ? Number(notes[2]) : null };
+  const partyRoute = /^#\/campaign\/(\d+)\/party$/.exec(hash);
+  if (partyRoute) return { page: 'party', campaignId: Number(partyRoute[1]) };
   const fresh = /^#\/new(?:\/campaign\/(\d+))?$/.exec(hash);
   if (fresh) return { page: 'new', campaignId: fresh[1] ? Number(fresh[1]) : null };
   const book = /^#\/character\/(\d+)\/notebook$/.exec(hash);
@@ -67,6 +71,8 @@ export function App() {
               <CustomSpells onBack={() => go('')} />
             ) : route.page === 'notes' ? (
               <CampaignNotesPage key={route.campaignId} campaignId={route.campaignId} sectionId={route.sectionId} onBack={() => go('')} />
+            ) : route.page === 'party' ? (
+              <PartyScreen key={route.campaignId} campaignId={route.campaignId} onBack={() => go('')} onOpen={(id) => go(`/character/${id}`)} />
             ) : route.page === 'new' ? (
               <CharacterBuilder campaignId={route.campaignId} onCreated={(id) => go(`/character/${id}`)} onCancel={() => go('')} />
             ) : route.page === 'notebook' ? (
@@ -80,6 +86,7 @@ export function App() {
                 onSpells={() => go('/spells')}
                 onInfo={() => go('/info')}
                 onNotes={(campaignId) => go(`/campaign/${campaignId}/notes`)}
+                onParty={(campaignId) => go(`/campaign/${campaignId}/party`)}
                 onNew={(campaignId) => go(campaignId === null ? '/new' : `/new/campaign/${campaignId}`)}
               />
             )}

@@ -1,5 +1,7 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Notebook } from '../notes/NotesPanel.tsx';
+import { InitiativeBanner } from '../party/InitiativeTracker.tsx';
+import { initiative } from '../../shared/rules.ts';
 import { useShareRolls } from '../roll/RollContext.tsx';
 import { useCatalog } from '../srd.ts';
 import { AbilityScores } from './AbilityScores.tsx';
@@ -121,6 +123,9 @@ export function CharacterSheet({ id, onBack }: { id: number; onBack: () => void 
             Keep mine
           </button>
         </div>
+      )}
+      {access.campaignId !== null && (
+        <InitiativeBanner campaignId={access.campaignId} characterId={id} bonus={initiative(character)} name={character.name} />
       )}
       <div className="sheet-body">
         {/* Separate locks, so a view-only sheet can still switch tabs. */}

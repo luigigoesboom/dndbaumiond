@@ -19,6 +19,8 @@ export type LiveEvent =
   | { type: 'refresh' }
   | { type: 'character'; id: number; version: number; by: number }
   | { type: 'roll'; roll: SharedRoll }
+  /** The campaign's initiative tracker changed. */
+  | { type: 'initiative'; campaignId: number }
   /**
    * A notebook section shared with you changed (pageId: which page, if one). `shared: true` = the
    * section was just shared with you, with what to show in the pop-up.

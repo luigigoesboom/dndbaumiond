@@ -31,6 +31,7 @@ use crate::auth::{self, User};
 use crate::error::{ApiError, ApiResult};
 use crate::live::Event;
 use crate::notes;
+use crate::party;
 use crate::AppState;
 
 pub async fn handle(
@@ -169,6 +170,17 @@ fn signed_in(state: &AppState, conn: &Connection, user: &User, command: &str, ar
 
         "srd_files" => srd_files(arg(args)?),
 
+        "party_get" => party::party(conn, user, arg::<IdArg>(args)?.id),
+        "initiative_get" => party::initiative_get(conn, user, arg::<IdArg>(args)?.id),
+        "initiative_roll" => {
+            let a: InitiativeRoll = arg(args)?;
+            party::initiative_roll(state, conn, user, a.id, a.character_id, a.value)
+        }
+        "initiative_set" => {
+            let a: InitiativeArgs = arg(args)?;
+            party::initiative_set(state, conn, user, a.id, a.tracker)
+        }
+
         "notebook_get" => notes::get(conn, user, arg(args)?),
         "notebook_unread" => notes::unread(conn, user),
         "notebook_search" => notes::search(conn, user, arg(args)?),
@@ -287,6 +299,21 @@ struct LoginArgs {
     #[serde(default)]
     pin: String,
     password: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct InitiativeRoll {
+    id: i64,
+    character_id: i64,
+    value: i64,
+}
+
+#[derive(Deserialize)]
+struct InitiativeArgs {
+    id: i64,
+    #[serde(default)]
+    tracker: Value,
 }
 
 #[derive(Deserialize)]
@@ -1240,6 +1267,44 @@ mod tests {
         assert_eq!(status(call(&s, &ana, "image_get", json!({ "id": pic }))), 404);
         call(&s, &ana, "character_delete", json!({ "id": vex_id })).unwrap();
         assert_eq!(call(&s, &dm, "notebook_get", json!({ "campaignId": cid })).unwrap()["shared"], json!([]));
+    }
+
+    #[test]
+    fn party_and_initiative() {
+        let s = state();
+        let dm = join(&s, "Domen", None);
+        let camp = call(&s, &dm, "campaign_create", json!({ "name": "Table" })).unwrap();
+        let cid = camp["id"].as_i64().unwrap();
+        let ana = join(&s, "Ana", camp["inviteCode"].as_str());
+        let outsider = player(&s, "Eve");
+        call(&s, &ana, "character_create", json!({ "data": { "name": "Vex" }, "campaignId": cid })).unwrap();
+        let party = call(&s, &dm, "party_get", json!({ "id": cid })).unwrap();
+        assert_eq!(party[0]["data"]["name"], "Vex");
+        assert_eq!(party[0]["ownerName"], "Ana");
+        assert_eq!(status(call(&s, &outsider, "party_get", json!({ "id": cid }))), 404);
+
+        assert!(call(&s, &ana, "initiative_get", json!({ "id": cid })).unwrap().is_null());
+        let tracker = json!({ "round": 1, "turnId": "g", "entries": [
+            { "id": "v", "name": "Vex", "init": 17 }, { "id": "g", "name": "Goblin", "init": 12, "hidden": true },
+        ]});
+        assert_eq!(status(call(&s, &ana, "initiative_set", json!({ "id": cid, "tracker": tracker }))), 403);
+        let mut rx = s.live.subscribe();
+        call(&s, &dm, "initiative_set", json!({ "id": cid, "tracker": tracker })).unwrap();
+        assert!(rx.try_recv().unwrap().payload.contains("initiative"));
+        assert_eq!(call(&s, &dm, "initiative_get", json!({ "id": cid })).unwrap()["entries"].as_array().unwrap().len(), 2);
+        let seen = call(&s, &ana, "initiative_get", json!({ "id": cid })).unwrap();
+        assert_eq!(seen["entries"].as_array().unwrap().len(), 1);
+        assert_eq!(seen["turnId"], "hidden");
+        // A player rolls for their own character, once.
+        let vex_id = party[0]["id"].clone();
+        let t2 = json!({ "round": 1, "turnId": null, "entries": [{ "id": "v", "name": "Vex", "init": null, "characterId": vex_id }] });
+        call(&s, &dm, "initiative_set", json!({ "id": cid, "tracker": t2 })).unwrap();
+        assert_eq!(status(call(&s, &dm, "initiative_roll", json!({ "id": cid, "characterId": vex_id, "value": 14 }))), 403);
+        call(&s, &ana, "initiative_roll", json!({ "id": cid, "characterId": vex_id, "value": 14 })).unwrap();
+        assert_eq!(call(&s, &dm, "initiative_get", json!({ "id": cid })).unwrap()["entries"][0]["init"], 14);
+        assert_eq!(status(call(&s, &ana, "initiative_roll", json!({ "id": cid, "characterId": vex_id, "value": 20 }))), 422);
+        call(&s, &dm, "initiative_set", json!({ "id": cid, "tracker": null })).unwrap();
+        assert!(call(&s, &ana, "initiative_get", json!({ "id": cid })).unwrap().is_null());
     }
 
     #[test]
