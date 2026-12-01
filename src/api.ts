@@ -1,5 +1,6 @@
-// Data access for the desktop app: calls the Rust commands in src-tauri/src/commands.rs.
-// Rust only stores documents; normalizing characters and validating custom content
+// Data access: characters, libraries, pictures, campaigns and rolls live on the multiplayer
+// server (server/src/rpc.rs); exports to Downloads and the SRD files use the local desktop side.
+// Servers only store documents; normalizing characters and validating custom content
 // happens here, so the rules live in one language (shared/*.ts).
 import { normalizeCharacter, type Character, type CharacterRecord, type CharacterSummary } from '../shared/character.ts';
 import { customClassTemplate, parseCustomClass, type CustomClassFile } from '../shared/customClass.ts';
@@ -8,6 +9,8 @@ import { classInfoTemplate, parseClassInfo, type ClassInfoFile } from '../shared
 import { parseSpellCollection, spellCollectionTemplate, type SpellCollectionFile } from '../shared/customSpells.ts';
 import type { LibraryRecord, Result } from '../shared/validate.ts';
 import { invoke } from './desktop.ts';
+import type { SharedRoll } from './live.ts';
+import { rpc, setTablePassword, setToken, tablePassword, type User } from './server.ts';
 
 /** A failed call, with an HTTP-style status (404, 422…) and validation details when there are any. */
 export class ApiError extends Error {
@@ -31,7 +34,22 @@ interface CommandError {
 const isCommandError = (e: unknown): e is CommandError =>
   typeof e === 'object' && e !== null && typeof (e as CommandError).status === 'number';
 
+const toApiError = (e: unknown, command: string): ApiError =>
+  isCommandError(e)
+    ? new ApiError(e.error, e.status, e.details ?? [], e)
+    : new ApiError(e instanceof Error ? e.message : `${command} failed`, 500);
+
+/** A command on the multiplayer server. */
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await rpc<T>(command, args);
+  } catch (e) {
+    throw toApiError(e, command);
+  }
+}
+
+/** A command on this computer's desktop side (src-tauri/src/commands.rs). */
+async function local<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   try {
     return await invoke<T>(command, args);
   } catch (e) {
@@ -89,23 +107,30 @@ const normalized = (record: CharacterRecord): CharacterRecord => ({ ...record, d
 export const api = {
   list: () => call<CharacterSummary[]>('characters_list'),
   get: async (id: number) => normalized(await call<CharacterRecord>('character_get', { id })),
-  create: async (data: Partial<Character> = {}) =>
-    normalized(await call<CharacterRecord>('character_create', { data: normalizeCharacter(data) })),
-  save: async (id: number, data: Character) =>
-    normalized(await call<CharacterRecord>('character_update', { id, data: normalizeCharacter(data) })),
+  create: async (data: Partial<Character> = {}, campaignId: number | null = null) =>
+    normalized(await call<CharacterRecord>('character_create', { data: normalizeCharacter(data), campaignId })),
+  /**
+   * Saves over `version`; if someone else saved since, rejects with a 409 ApiError whose
+   * body.current is their record. Leave `version` out to overwrite on purpose.
+   */
+  save: async (id: number, data: Character, version?: number) =>
+    normalized(await call<CharacterRecord>('character_update', { id, data: normalizeCharacter(data), version })),
+  /** Moves a character into one of your campaigns, or (null) out of its campaign. */
+  setCampaign: (id: number, campaignId: number | null) =>
+    call<CharacterRecord | null>('character_set_campaign', { id, campaignId }),
   /** Deletes the character and the pictures attached to its companions. */
   async remove(id: number): Promise<void> {
     const { data } = await api.get(id);
     await call<void>('character_delete', { id });
-    await Promise.all(data.companions.flatMap((p) => (p.imageId === null ? [] : [images.remove(p.imageId)])));
+    await Promise.all(data.companions.flatMap((p) => (p.imageId === null ? [] : [images.remove(p.imageId).catch(() => {})])));
   },
 };
 
 // ---------------------------------------------------------------- export / import
 
 /** Saves text as a .json file in Downloads; returns the full path. */
-export const saveToDownloads = (name: string, text: string) => call<string>('save_to_downloads', { name, text });
-export const showInFolder = (path: string) => call<void>('show_in_folder', { path });
+export const saveToDownloads = (name: string, text: string) => local<string>('save_to_downloads', { name, text });
+export const showInFolder = (path: string) => local<void>('show_in_folder', { path });
 
 export const characterFiles = {
   /** The character and its companion pictures as one JSON file in Downloads; returns the path. */
@@ -141,4 +166,79 @@ export const images = {
   save: (dataUrl: string) => call<number>('image_save', { dataUrl }),
   get: (id: number) => call<string>('image_get', { id }),
   remove: (id: number) => call<void>('image_delete', { id }),
+};
+
+// ---------------------------------------------------------------- accounts
+
+export type { User };
+
+export interface AuthStatus {
+  /** The server has a shared table password. */
+  passwordRequired: boolean;
+  /** No password, or the right one was given: `players` is filled in. */
+  unlocked: boolean;
+  /** No players yet: the first one becomes admin. */
+  needsSetup: boolean;
+  /** Everyone's name, for the login screen. */
+  players: string[];
+  user: User | null;
+}
+
+/**
+ * No personal passwords: logging in is picking a name (a new name creates that player), plus the
+ * table's shared password if the server has one.
+ */
+export const auth = {
+  /** `server` checks an address before switching to it. */
+  status: async (server?: string, password: string = tablePassword()) => {
+    try {
+      return await rpc<AuthStatus>('auth_status', { password }, server);
+    } catch (e) {
+      throw toApiError(e, 'auth_status');
+    }
+  },
+  async login(username: string, password: string = tablePassword()): Promise<User> {
+    const r = await call<{ token: string; user: User }>('auth_login', { username, password });
+    setToken(r.token);
+    setTablePassword(password);
+    return r.user;
+  },
+  async logout(): Promise<void> {
+    await call<void>('auth_logout').catch(() => {});
+    setToken(null);
+  },
+};
+
+// ---------------------------------------------------------------- campaigns
+
+export type Role = 'dm' | 'player';
+
+export interface Campaign {
+  id: number;
+  name: string;
+  role: Role;
+  /** Only DMs see it. */
+  inviteCode: string | null;
+  members: { userId: number; username: string; role: Role }[];
+}
+
+export const campaigns = {
+  list: () => call<Campaign[]>('campaigns_list'),
+  create: (name: string) => call<Campaign>('campaign_create', { name }),
+  join: (code: string) => call<Campaign>('campaign_join', { code }),
+  leave: (id: number) => call<void>('campaign_leave', { id }),
+  rename: (id: number, name: string) => call<Campaign>('campaign_rename', { id, name }),
+  remove: (id: number) => call<void>('campaign_delete', { id }),
+  newCode: (id: number) => call<Campaign>('campaign_new_code', { id }),
+  kick: (id: number, userId: number) => call<Campaign>('campaign_kick', { id, userId }),
+  setRole: (id: number, userId: number, role: Role) => call<Campaign>('campaign_set_role', { id, userId, role }),
+};
+
+// ---------------------------------------------------------------- shared rolls
+
+export const rolls = {
+  /** The campaign's latest rolls, newest first. */
+  recent: (campaignId: number) => call<SharedRoll[]>('rolls_recent', { campaignId }),
+  /** Shares a roll with the character's campaign (does nothing outside a campaign). */
+  post: (characterId: number, entry: unknown) => call<SharedRoll | null>('roll_post', { characterId, entry }),
 };

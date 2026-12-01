@@ -1,4 +1,5 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useShareRolls } from '../roll/RollContext.tsx';
 import { useCatalog } from '../srd.ts';
 import { AbilityScores } from './AbilityScores.tsx';
 import { Actions } from './Actions.tsx';
@@ -13,6 +14,15 @@ import { LimitedUse } from './LimitedUse.tsx';
 import { Spells } from './Spells.tsx';
 import type { SheetProps } from './types.ts';
 import { useCharacterDoc } from './useCharacterDoc.ts';
+
+/** Disables every control inside on a view-only sheet (a fieldset that doesn't affect layout). */
+function Lock({ locked, children }: { locked: boolean; children: ReactNode }) {
+  return (
+    <fieldset className="lock" disabled={locked}>
+      {children}
+    </fieldset>
+  );
+}
 
 const TABS = [
   {
@@ -34,7 +44,7 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
-function SheetTabs(props: SheetProps) {
+function SheetTabs({ locked, ...props }: SheetProps & { locked: boolean }) {
   const [tab, setTab] = useState<TabId>('actions');
   const base = useId();
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
@@ -69,48 +79,81 @@ function SheetTabs(props: SheetProps) {
         ))}
       </div>
       <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${tab}`} className="tab-panel">
-        {current.render(props)}
+        <Lock locked={locked}>{current.render(props)}</Lock>
       </div>
     </section>
   );
 }
 
 export function CharacterSheet({ id, onBack }: { id: number; onBack: () => void }) {
-  const { character, loadError, status, update } = useCharacterDoc(id);
+  const { character, access, loadError, status, update, theirs, resolve } = useCharacterDoc(id);
   const catalog = useCatalog(character?.ruleset ?? '2014');
+  const locked = !access?.canEdit;
+  useShareRolls(id, access?.campaignId ?? null, !!access?.canEdit);
 
   if (loadError) return <p className="page-message error">Could not load this character: {loadError}</p>;
-  if (!character) return <p className="page-message">Loading character…</p>;
+  if (!character || !access) return <p className="page-message">Loading character…</p>;
 
   const props: SheetProps = { c: character, update, catalog };
   return (
     <article className="sheet">
-      <SheetHeader {...props} status={status} onBack={onBack} />
-      <div className="sheet-body">
-        <div className="top-row">
-          <AbilityScores {...props} />
-          <div className="stat-boxes">
-            <StatBoxes {...props} />
-          </div>
-          <HitPointsBox {...props} />
+      <SheetHeader {...props} status={status} onBack={onBack} locked={locked} access={{ ...access, id }} />
+      {locked && (
+        <p className="sheet-banner" role="status">
+          You’re looking at {access.ownerName ?? 'someone'}’s character{access.campaignName ? ` in ${access.campaignName}` : ''}. Only they and
+          the DM can change it.
+        </p>
+      )}
+      {!access.isOwner && !locked && (
+        <p className="sheet-banner dm" role="status">
+          DM edit: this is {access.ownerName ?? 'a player'}’s character. Your changes save to their sheet.
+        </p>
+      )}
+      {theirs && (
+        <div className="sheet-banner conflict" role="alert">
+          <span>Someone else saved this character while you were editing, so your latest changes aren’t saved.</span>
+          <button type="button" className="outline-button small" onClick={() => resolve('theirs')}>
+            Load theirs
+          </button>
+          <button type="button" className="solid-button small" onClick={() => resolve('mine')}>
+            Keep mine
+          </button>
         </div>
+      )}
+      <div className="sheet-body">
+        {/* Separate locks, so a view-only sheet can still switch tabs. */}
+        <Lock locked={locked}>
+          <div className="top-row">
+            <AbilityScores {...props} />
+            <div className="stat-boxes">
+              <StatBoxes {...props} />
+            </div>
+            <HitPointsBox {...props} />
+          </div>
+        </Lock>
 
         <div className="columns">
           <div className="col col-left">
-            <SavingThrows {...props} />
-            <Senses {...props} />
-            <Training {...props} />
+            <Lock locked={locked}>
+              <SavingThrows {...props} />
+              <Senses {...props} />
+              <Training {...props} />
+            </Lock>
           </div>
           <div className="col col-skills">
-            <Skills {...props} />
+            <Lock locked={locked}>
+              <Skills {...props} />
+            </Lock>
           </div>
           <div className="col col-main">
-            <div className="combat-row">
-              <InitiativeBox {...props} />
-              <ArmorClassShield {...props} />
-              <DefensesConditions {...props} />
-            </div>
-            <SheetTabs {...props} />
+            <Lock locked={locked}>
+              <div className="combat-row">
+                <InitiativeBox {...props} />
+                <ArmorClassShield {...props} />
+                <DefensesConditions {...props} />
+              </div>
+            </Lock>
+            <SheetTabs {...props} locked={locked} />
           </div>
         </div>
       </div>

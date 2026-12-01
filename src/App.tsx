@@ -3,6 +3,7 @@ import { CharacterList } from './CharacterList.tsx';
 import { ClassInfoPage } from './ClassInfoPage.tsx';
 import { CustomClasses, CustomSpells } from './JsonLibraryPage.tsx';
 import { RollProvider } from './roll/RollContext.tsx';
+import { SessionGate } from './session.tsx';
 import { RollLog } from './roll/RollLog.tsx';
 import { CharacterSheet } from './sheet/CharacterSheet.tsx';
 
@@ -39,23 +40,25 @@ export function App() {
   }, []);
 
   return (
-    <RollProvider>
-      <div className="app">
-        <main className="main">
-          {route.page === 'character' ? (
-            <CharacterSheet key={route.id} id={route.id} onBack={() => go('')} />
-          ) : route.page === 'classes' ? (
-            <CustomClasses onBack={() => go('')} />
-          ) : route.page === 'spells' ? (
-            <CustomSpells onBack={() => go('')} />
-          ) : route.page === 'info' ? (
-            <ClassInfoPage id={route.id} onBack={() => go('')} onOpen={(id) => go(id === null ? '/info' : `/info/${id}`)} />
-          ) : (
-            <CharacterList onOpen={(id) => go(`/character/${id}`)} onClasses={() => go('/classes')} onSpells={() => go('/spells')} onInfo={() => go('/info')} />
-          )}
-        </main>
-        {route.page === 'character' && <RollLog />}
-      </div>
-    </RollProvider>
+    <SessionGate>
+      <RollProvider>
+        <div className="app">
+          <main className="main">
+            {route.page === 'character' ? (
+              <CharacterSheet key={route.id} id={route.id} onBack={() => go('')} />
+            ) : route.page === 'classes' ? (
+              <CustomClasses onBack={() => go('')} />
+            ) : route.page === 'spells' ? (
+              <CustomSpells onBack={() => go('')} />
+            ) : route.page === 'info' ? (
+              <ClassInfoPage id={route.id} onBack={() => go('')} onOpen={(id) => go(id === null ? '/info' : `/info/${id}`)} />
+            ) : (
+              <CharacterList onOpen={(id) => go(`/character/${id}`)} onClasses={() => go('/classes')} onSpells={() => go('/spells')} onInfo={() => go('/info')} />
+            )}
+          </main>
+          {route.page === 'character' && <RollLog />}
+        </div>
+      </RollProvider>
+    </SessionGate>
   );
 }

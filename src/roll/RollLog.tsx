@@ -50,7 +50,13 @@ function Entry({ entry }: { entry: LogEntry }) {
   }
   const r = entry.result!;
   return (
-    <div className={`roll-entry ${entry.kind}${r.crit ? ` crit-${r.crit}` : ''}`}>
+    <div className={`roll-entry ${entry.kind}${r.crit ? ` crit-${r.crit}` : ''}${entry.remote ? ' remote' : ''}`}>
+      {entry.remote && (
+        <span className="roll-by">
+          {entry.remote.username}
+          {entry.remote.character && ` · ${entry.remote.character}`}
+        </span>
+      )}
       <span className="roll-label">
         {entry.label}
         {entry.mode !== 'normal' && <span className="roll-tag">{entry.mode === 'advantage' ? 'ADV' : 'DIS'}</span>}
@@ -79,7 +85,8 @@ export function RollLog() {
   useEffect(() => {
     if (!latest || latest.id === lastToasted.current) return;
     lastToasted.current = latest.id;
-    if (slots && latest.result) {
+    // The slot machine is for your own rolls; the table's just toast.
+    if (slots && latest.result && !latest.remote) {
       setMachine(latest);
       return;
     }

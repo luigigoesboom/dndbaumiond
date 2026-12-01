@@ -1,11 +1,18 @@
-// Runs Vite and the desktop app (cargo run) side by side with prefixed output; closing the
-// app window stops Vite too. Replaces `concurrently` and the Tauri CLI with zero dependencies.
+// Runs Vite, the desktop app (cargo run) and a local multiplayer server side by side with
+// prefixed output; closing the app window stops the rest too. Replaces `concurrently` and the
+// Tauri CLI with zero dependencies. Pick tasks by name: `node scripts/dev.ts web server`.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 
-const tasks = [
+const ALL = [
   { name: 'web', color: 35, script: 'dev:web' },
   { name: 'app', color: 34, script: 'dev:app' },
+  { name: 'server', color: 33, script: 'dev:server' },
 ];
+const picked = process.argv.slice(2);
+const tasks = picked.length ? ALL.filter((t) => picked.includes(t.name)) : ALL;
+
+// The local dev server keeps its own database, apart from any real one.
+process.env.DND_DB_PATH ??= 'data/server-dev.sqlite';
 
 let stopping = false;
 const children: ChildProcess[] = [];

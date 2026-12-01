@@ -1075,3 +1075,78 @@ code { padding: 0 0.25rem; background: var(--panel-2); border-radius: 3px; font-
   .slot-overlay, .slot-headline > span, .slot-headline { animation: none !important; }
   .slot-reel.blur .slot-strip { filter: none; }
 }
+
+/* ---------------------------------------------------------------- multiplayer */
+
+input[type='password'] {
+  width: 100%; min-height: 34px; padding: 0.25rem 0.5rem;
+  background: var(--field); border: 1px solid var(--line); border-radius: 4px; color: var(--text);
+}
+
+/* A disabled fieldset that doesn't change layout (view-only sheets). */
+fieldset.lock { display: contents; border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset.lock:disabled button, fieldset.lock:disabled input, fieldset.lock:disabled select, fieldset.lock:disabled textarea { cursor: default; }
+fieldset.lock:disabled input, fieldset.lock:disabled select, fieldset.lock:disabled textarea { opacity: 1; color: var(--text); }
+
+.login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login-card {
+  width: min(100%, 400px); display: grid; gap: 0.9rem; padding: 2rem 1.75rem;
+  background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--red); border-radius: var(--radius);
+}
+.login-card h1 { font-family: var(--font-label); font-weight: 700; font-size: 2.2rem; line-height: 1; text-transform: uppercase; }
+.login-card .solid-button { margin-top: 0.4rem; }
+.login-card .link-button { justify-self: center; }
+.error.small { margin-top: -0.5rem; font-size: 0.85rem; }
+.player-picks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.player-picks .outline-button { text-transform: none; letter-spacing: 0.02em; }
+
+.account-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; margin-bottom: 1.25rem; font-size: 0.9rem; color: var(--muted); }
+.account-bar strong { color: var(--text); font-weight: 600; }
+.account-bar > span:first-child { margin-right: auto; }
+.account-bar .inline-form { flex-basis: 100%; }
+
+.inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.inline-form input { width: auto; flex: 1 1 12rem; }
+
+.campaign { margin-bottom: 2rem; }
+.campaign-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
+.campaign-head h2 { font-family: var(--font-label); font-weight: 700; font-size: 1.6rem; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.02em; }
+.campaign-head .hint { margin-top: 0.15rem; }
+.campaign-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.75rem; }
+.campaign-foot select { width: auto; }
+.campaign-forms { display: grid; gap: 0.6rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+
+.role-tag {
+  display: inline-block; margin: 0 0.35rem 0 0.4rem; padding: 0 0.4rem; border-radius: 3px;
+  font-family: var(--font-label); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+  border: 1px solid var(--line); color: var(--muted);
+}
+.role-tag:first-child { margin-left: 0; }
+.role-tag.dm { border-color: var(--gold); color: var(--gold); }
+.access-tag {
+  margin-left: 0.5rem; padding: 0 0.35rem; border: 1px solid var(--line); border-radius: 3px; vertical-align: middle;
+  font-family: var(--font-label); font-weight: 700; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+
+.campaign-manage { display: grid; gap: 0.75rem; margin-bottom: 1rem; padding: 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.campaign-manage > .link-button { justify-self: start; }
+.campaign-code { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; }
+.campaign-code code { font-size: 1.25rem; letter-spacing: 0.12em; color: var(--gold); }
+.member-list { display: grid; gap: 0.35rem; list-style: none; }
+.member-list li { display: flex; align-items: center; gap: 0.75rem; }
+.member-list .member-name { flex: 1; min-width: 0; }
+.member-list select { width: auto; }
+
+.sheet-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem;
+  margin: 0 clamp(16px, 3vw, 32px) 0.75rem; padding: 0.55rem 0.8rem;
+  background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: var(--radius);
+  font-size: 0.92rem;
+}
+.sheet-banner.dm { border-left-color: var(--gold); }
+.sheet-banner.conflict { border-left-color: var(--red-bright); }
+.sheet-banner.conflict > span { flex: 1 1 18rem; }
+.save-status.conflict { color: var(--red-bright); }
+
+.roll-entry.remote { grid-template-areas: 'by total' 'label total' 'dice total'; }
+.roll-by { grid-area: by; font-size: 0.75rem; color: var(--blue); }

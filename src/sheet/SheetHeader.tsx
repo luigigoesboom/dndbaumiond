@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import type { CharacterAccess } from '../../shared/character.ts';
 import { infoForClass } from '../../shared/classInfo.ts';
 import { longRest } from '../../shared/rules.ts';
 import { RULESET_LABEL } from '../../shared/srd.ts';
@@ -16,6 +17,7 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
   saving: 'Saving…',
   saved: 'Saved',
   error: 'Not saved yet, retrying…',
+  conflict: 'Not saved: changed by someone else',
 };
 
 export function SheetHeader({
@@ -24,7 +26,9 @@ export function SheetHeader({
   catalog,
   status,
   onBack,
-}: SheetProps & { status: SaveStatus; onBack: () => void }) {
+  locked,
+  access,
+}: SheetProps & { status: SaveStatus; onBack: () => void; locked: boolean; access: CharacterAccess & { id: number } }) {
   const set = fieldSetter(update);
   const [panel, setPanel] = useState<'none' | 'manage' | 'short-rest'>('none');
   const manageId = useId();
@@ -57,56 +61,59 @@ export function SheetHeader({
         <button type="button" className="icon-button back" onClick={onBack} aria-label="All characters" title="All characters">
           <BackIcon />
         </button>
-        <div className="portrait" aria-hidden="true">
-          {initials(c.name)}
-        </div>
-        <div className="identity">
-          <div className="identity-row">
-            <TextInput className="char-name" value={c.name} onChange={set('name')} aria-label="Character name" />
+        {/* View-only sheets: everything but the back button is disabled. */}
+        <fieldset className="lock" disabled={locked}>
+          <div className="portrait" aria-hidden="true">
+            {initials(c.name)}
+          </div>
+          <div className="identity">
+            <div className="identity-row">
+              <TextInput className="char-name" value={c.name} onChange={set('name')} aria-label="Character name" />
+              <button
+                type="button"
+                className="chip-button"
+                aria-expanded={panel === 'manage'}
+                aria-controls={manageId}
+                onClick={() => toggle('manage')}
+              >
+                Manage
+              </button>
+              {infoId !== null && (
+                <button type="button" className="chip-button" onClick={() => (window.location.hash = `/info/${infoId}`)}>
+                  Class info
+                </button>
+              )}
+            </div>
+            <p className="char-line">
+              {[c.subrace || c.race, c.className, c.subclass && !c.className.includes(`(${c.subclass})`) && `(${c.subclass})`].filter(Boolean).join(' ') || 'No class yet'}
+              <span className="ruleset-tag">{RULESET_LABEL[c.ruleset]}</span>
+            </p>
+            <p className="char-level">
+              Level {c.level}
+              <span className={`save-status ${status}`} role="status">
+                {STATUS_TEXT[status]}
+              </span>
+            </p>
+          </div>
+          <div className="bar-actions">
             <button
               type="button"
-              className="chip-button"
-              aria-expanded={panel === 'manage'}
-              aria-controls={manageId}
-              onClick={() => toggle('manage')}
+              className="bar-button"
+              aria-expanded={panel === 'short-rest'}
+              aria-controls={restId}
+              onClick={() => toggle('short-rest')}
             >
-              Manage
+              <CampfireIcon /> Short rest
             </button>
-            {infoId !== null && (
-              <button type="button" className="chip-button" onClick={() => (window.location.hash = `/info/${infoId}`)}>
-                Class info
-              </button>
-            )}
+            <button type="button" className="bar-button" onClick={takeLongRest}>
+              <MoonIcon /> Long rest
+            </button>
           </div>
-          <p className="char-line">
-            {[c.subrace || c.race, c.className, c.subclass && !c.className.includes(`(${c.subclass})`) && `(${c.subclass})`].filter(Boolean).join(' ') || 'No class yet'}
-            <span className="ruleset-tag">{RULESET_LABEL[c.ruleset]}</span>
-          </p>
-          <p className="char-level">
-            Level {c.level}
-            <span className={`save-status ${status}`} role="status">
-              {STATUS_TEXT[status]}
-            </span>
-          </p>
-        </div>
-        <div className="bar-actions">
-          <button
-            type="button"
-            className="bar-button"
-            aria-expanded={panel === 'short-rest'}
-            aria-controls={restId}
-            onClick={() => toggle('short-rest')}
-          >
-            <CampfireIcon /> Short rest
-          </button>
-          <button type="button" className="bar-button" onClick={takeLongRest}>
-            <MoonIcon /> Long rest
-          </button>
-        </div>
+        </fieldset>
       </div>
 
       <ShortRestDrawer c={c} update={update} id={restId} hidden={panel !== 'short-rest'} onDone={() => setPanel('none')} />
-      <ManageDrawer c={c} update={update} catalog={catalog} id={manageId} hidden={panel !== 'manage'} />
+      <ManageDrawer c={c} update={update} catalog={catalog} id={manageId} hidden={panel !== 'manage'} access={access} />
     </header>
   );
 }

@@ -1,0 +1,23 @@
+[package]
+name = "dnd-server"
+version = "0.1.0"
+edition = "2021"
+description = "DnD Baumiond multiplayer server (API only; the desktop exe is the only client): accounts, campaigns, shared sheets and rolls"
+build = "build.rs"
+
+[dependencies]
+axum = { version = "0.8", features = ["ws"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "signal", "time"] }
+tower-http = { version = "0.6", features = ["cors", "compression-gzip"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Same SQLite build as the desktop app, so a desktop dnd.sqlite opens unchanged.
+rusqlite = { version = "0.41", features = ["bundled"] }
+rand = "0.8"
+sha2 = "0.10"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+strip = true

@@ -75,6 +75,53 @@ const MIGRATIONS: &[&str] = &[
       PRIMARY KEY (kind, name)
     );
     ",
+    r"
+    -- v8: multiplayer (the server, server/). Unused by the offline desktop app, so a desktop
+    -- dnd.sqlite can be copied to the server as-is; the first account then owns everything in it.
+    CREATE TABLE users (
+      id            INTEGER PRIMARY KEY,
+      username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      password_hash TEXT NOT NULL,
+      is_admin      INTEGER NOT NULL DEFAULT 0,
+      created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    -- Only a SHA-256 of each login token is stored.
+    CREATE TABLE sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_seen  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE campaigns (
+      id          INTEGER PRIMARY KEY,
+      name        TEXT NOT NULL,
+      invite_code TEXT NOT NULL UNIQUE,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE campaign_members (
+      campaign_id INTEGER NOT NULL REFERENCES campaigns (id) ON DELETE CASCADE,
+      user_id     INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+      role        TEXT NOT NULL CHECK (role IN ('dm', 'player')),
+      joined_at   TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (campaign_id, user_id)
+    );
+    CREATE INDEX campaign_members_user ON campaign_members (user_id);
+    ALTER TABLE characters ADD COLUMN owner_id INTEGER REFERENCES users (id) ON DELETE SET NULL;
+    ALTER TABLE characters ADD COLUMN campaign_id INTEGER REFERENCES campaigns (id) ON DELETE SET NULL;
+    CREATE INDEX characters_owner ON characters (owner_id);
+    CREATE INDEX characters_campaign ON characters (campaign_id);
+    ALTER TABLE images ADD COLUMN owner_id INTEGER REFERENCES users (id) ON DELETE SET NULL;
+    -- The shared roll log of a campaign. entry = the client's LogEntry JSON (src/roll/RollContext.tsx).
+    CREATE TABLE rolls (
+      id           INTEGER PRIMARY KEY,
+      campaign_id  INTEGER NOT NULL REFERENCES campaigns (id) ON DELETE CASCADE,
+      user_id      INTEGER REFERENCES users (id) ON DELETE SET NULL,
+      character_id INTEGER REFERENCES characters (id) ON DELETE SET NULL,
+      entry        TEXT NOT NULL CHECK (json_valid(entry)),
+      created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX rolls_campaign ON rolls (campaign_id, id DESC);
+    ",
 ];
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {
