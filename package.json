@@ -10,9 +10,11 @@
     "dev": "node scripts/dev.ts",
     "dev:web": "vite",
     "dev:app": "cargo run --manifest-path src-tauri/Cargo.toml",
+    "dev:server": "cargo run --manifest-path server/Cargo.toml",
     "build": "tsc && vite build && cargo build --release --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol",
+    "build:server": "cargo build --release --manifest-path server/Cargo.toml",
     "typecheck": "tsc",
-    "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\" && cargo test --manifest-path src-tauri/Cargo.toml",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\" && cargo test --manifest-path src-tauri/Cargo.toml && cargo test --manifest-path server/Cargo.toml",
     "export-content": "node scripts/export-content.ts --skip \"My spells\""
   },
   "dependencies": {

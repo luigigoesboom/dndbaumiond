@@ -77,7 +77,14 @@ export function roll(expression: string): RollResult | null {
       total += t.sign * value;
     }
   }
-  return { expression, dice, modifier: parsed.modifier, total, crit: null };
+  // Damage and healing never go below 0 (e.g. an unarmed strike with STR 7: 1 − 2).
+  return { expression, dice, modifier: parsed.modifier, total: Math.max(0, total), crit: null };
+}
+
+/** What to show for a damage expression: a flat one ("1-2") as its result ("0"), dice as written. */
+export function damageLabel(expression: string): string {
+  const parsed = parseDice(expression);
+  return parsed && parsed.terms.length === 0 ? String(Math.max(0, parsed.modifier)) : expression;
 }
 
 /** A d20 check/save/attack with advantage or disadvantage. */

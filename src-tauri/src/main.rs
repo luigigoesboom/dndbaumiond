@@ -4,6 +4,7 @@
 mod commands;
 mod db;
 mod seed;
+mod srd;
 
 use std::{path::PathBuf, sync::Mutex, thread, time::Duration};
 

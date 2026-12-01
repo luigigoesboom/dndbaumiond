@@ -1,8 +1,9 @@
 # DnD Baumiond
 
-My personal D&D Beyond–style 5e character sheet: a single-user Windows desktop app. React + Vite UI in a
-[Tauri 2](https://tauri.app) window, a small Rust backend with SQLite storage, and the 5e SRD
-(2014 **and** 2024 rules) compiled in.
+A D&D Beyond–style 5e character sheet for my table: a Windows desktop app (React + Vite UI in a
+[Tauri 2](https://tauri.app) window, the 5e SRD (2014 **and** 2024 rules) compiled in) that talks to a
+small multiplayer server (`server/`: Rust, axum, SQLite) with accounts, campaigns, DM/player roles and
+a shared roll log.
 
 ## Requirements
 
@@ -16,15 +17,53 @@ My personal D&D Beyond–style 5e character sheet: a single-user Windows desktop
 ```bash
 npm install
 cargo fetch --manifest-path src-tauri/Cargo.toml
+cargo fetch --manifest-path server/Cargo.toml
 npm run dev
 ```
 
-`npm run dev` starts Vite on http://localhost:5173 and `cargo run`s the desktop window, which loads
-it with hot reload. Rust changes need a restart. Closing the window stops both.
+`npm run dev` starts Vite on http://localhost:5173, a local server on http://localhost:8787 (its own
+`data/server-dev.sqlite`) and `cargo run`s the desktop window, which loads Vite with hot reload. Rust
+changes need a restart. Closing the window stops everything. `node scripts/dev.ts web server` runs
+just some of them.
 
-- Database: `%APPDATA%\dev.dndbaumiond.sheet\dnd.sqlite` (created on first run; override with `DND_DB_PATH`).
-- Release build: `npm run build` → `src-tauri/target/release/dndbaumiond.exe` (one standalone file).
-- Tests: `npm test` (Node's test runner, then `cargo test`) and `npm run typecheck`.
+- Release builds: `npm run build` → `src-tauri/target/release/dndbaumiond.exe` (the app, one file);
+  `npm run build:server` → `server/target/release/dnd-server(.exe)`.
+- Tests: `npm test` (Node's test runner, then both crates' `cargo test`) and `npm run typecheck`.
+
+## Multiplayer server
+
+Everyone's exe connects to one server (address on the login screen, remembered per computer).
+
+- **Players:** it's for friends, so there are no personal passwords: you click your name (the login screen
+  lists everyone) or type a new one. Optionally the server has **one table password everyone shares**
+  (`DND_PASSWORD`); the app asks for it once per computer. The first player on a new server is admin and
+  owns every character already in the database. Whoever gets in can play as anyone, so still keep the
+  server on your home network or a VPN (e.g. Tailscale) rather than open to the internet.
+- **Campaigns:** anyone can start one (and is its DM) or join one with its invite code. DMs see the invite code,
+  make a new one, promote/demote DMs, remove members, rename and delete.
+- **Characters:** owners play as many as they like, each in at most one campaign. The owner and the
+  campaign's DMs edit; the rest of the party sees the sheet read-only; nobody else sees it. Only the owner
+  deletes. Saves carry a version, so a DM and a player editing at once get a "Load theirs / Keep mine"
+  choice instead of silently losing an edit; other people's saves show up live.
+- **Rolls** on a campaign character's sheet go to the whole table's roll log, live.
+- **Libraries** (custom classes, spells, Class info) are shared: everyone reads, the admin and DMs edit.
+
+Running it on a server (it needs no Node, just the binary):
+
+```bash
+# on the server, in a checkout of this repo
+cargo build --release --manifest-path server/Cargo.toml
+DND_DB_PATH=/srv/dnd/dnd.sqlite DND_ADDR=0.0.0.0:8787 DND_PASSWORD='pick-one' ./server/target/release/dnd-server
+```
+
+- `DND_DB_PATH` (default `data/dnd.sqlite`), `DND_ADDR` (default `0.0.0.0:8787`), `DND_PASSWORD`
+  (optional shared table password; leave it out for no password).
+- To bring your existing characters along, copy your desktop `%APPDATA%\dev.dndbaumiond.sheet\dnd.sqlite`
+  to `DND_DB_PATH` **before** anyone logs in; the first player then owns them.
+- Backup = copy `dnd.sqlite` (the server folds its write-ahead log back in at start and stop).
+- Friends outside your home network: join them into a VPN like Tailscale and use the server's VPN address.
+- `GET /api/health` answers `ok`.
+- Hosting it on Proxmox with automatic deploy on every push to `main`: see [deploy/README.md](deploy/README.md).
 
 ## What the sheet does
 
@@ -115,7 +154,7 @@ collection. Then check `git diff`, run `npm test` (it validates every file), and
 
 ## Data model
 
-One row per character; the whole sheet is a JSON document in `characters.data`.
+One row per character (with `owner_id` and `campaign_id` on the server); the whole sheet is a JSON document in `characters.data`.
 `name`, `race`, `class_name`, `level` are SQLite **generated columns** extracted from the JSON.
 Pictures live in their own `images` table (as `data:` URLs); a companion stores only `imageId`, so the
 character document stays small. Big pictures are scaled down to 2400 px before saving.
@@ -124,9 +163,23 @@ SRD reference data is not stored in SQLite: it is read-only, compiled into the e
 To add a field: extend `Character` + `defaultCharacter()` in `shared/character.ts`.
 `normalizeCharacter()` fills it in for old rows, so most changes need no migration.
 
+## Server commands
+
+`POST /api/rpc/{command}` with the arguments as JSON and `Authorization: Bearer <token>` (see
+`server/src/rpc.rs` for who may do what). Besides the commands below: `auth_status` (also lists every
+player's name once the table `password` is right), `auth_login` (`username`, plus `password` if set), `auth_logout`, `auth_me`; `campaigns_list`, `campaign_create`,
+`campaign_join`, `campaign_leave`, `campaign_rename`, `campaign_delete`, `campaign_new_code`,
+`campaign_kick`, `campaign_set_role`; `character_set_campaign`; `rolls_recent`, `roll_post`.
+Live events (`refresh`, `character`, `roll`) come over the WebSocket at `/api/live`.
+
 ## Rust commands
 
-Rust only stores documents and serves the raw SRD files. Normalizing characters, validating custom
+The desktop side keeps the SRD files, exports to Downloads and the close handshake; the character and
+library commands below now run on the server (same names and arguments; `character_update` also takes
+the `version` the edit was based on and answers 409 when it's stale). The offline commands are still in
+`src-tauri/` but the app doesn't call them any more.
+
+Servers only store documents. Normalizing characters, validating custom
 content and reshaping the SRD stay in TypeScript (`src/api.ts`, `src/srd.ts`, `shared/`), so the rules
 live in one language. Errors come back as `{ status, error }` with HTTP-style codes.
 

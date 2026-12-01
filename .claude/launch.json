@@ -4,7 +4,29 @@
     {
       "name": "dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "web+server",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/dev.ts",
+        "web",
+        "server"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "web+server (table password)",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set DND_PASSWORD=testpass&& set DND_DB_PATH=data/server-pw-test.sqlite&& node scripts/dev.ts web server"
+      ],
       "port": 5173
     }
   ]

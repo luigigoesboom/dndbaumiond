@@ -1,13 +1,266 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterSummary } from '../shared/character.ts';
-import { api, characterFiles } from './api.ts';
+import { api, campaigns as campaignApi, characterFiles, type Campaign, type Role } from './api.ts';
 import { initials } from './format.ts';
 import { PlusIcon, TrashIcon } from './icons.tsx';
+import { useLive } from './live.ts';
+import { useSession } from './session.tsx';
 
 function formatDate(sqlDate: string): string {
   // SQLite datetime('now') is UTC without a zone marker.
   const d = new Date(`${sqlDate.replace(' ', 'T')}Z`);
   return Number.isNaN(d.getTime()) ? sqlDate : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+function CharacterRow({ c, onOpen, onRemove }: { c: CharacterSummary; onOpen: (id: number) => void; onRemove: (c: CharacterSummary) => void }) {
+  return (
+    <li>
+      <button type="button" className="roster-row" onClick={() => onOpen(c.id)}>
+        <span className="portrait small" aria-hidden="true">
+          {initials(c.name)}
+        </span>
+        <span className="roster-name">
+          {c.name || 'Unnamed'}
+          {!c.canEdit && <span className="access-tag">View only</span>}
+        </span>
+        <span className="roster-line">
+          Level {c.level} {[c.race, c.className].filter(Boolean).join(' ')}
+        </span>
+        <span className="roster-date">
+          {c.isOwner ? formatDate(c.updatedAt) : `Played by ${c.ownerName ?? 'nobody'}`}
+        </span>
+      </button>
+      {c.isOwner && (
+        <button type="button" className="icon-button danger-hover" onClick={() => onRemove(c)} aria-label={`Delete ${c.name}`} title={`Delete ${c.name || 'this character'}`}>
+          <TrashIcon />
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** DM tools: invite code, members and their roles, rename, delete. */
+function ManageCampaign({ campaign, onError, onChanged }: { campaign: Campaign; onError: (msg: string) => void; onChanged: () => void }) {
+  const { user } = useSession();
+  const [name, setName] = useState(campaign.name);
+  const run = (p: Promise<unknown>) => void p.then(onChanged, (e) => onError(message(e)));
+
+  return (
+    <div className="campaign-manage">
+      <div className="campaign-code">
+        <span className="field-label">Invite code</span>
+        <code>{campaign.inviteCode}</code>
+        <button type="button" className="link-button" onClick={() => void navigator.clipboard.writeText(campaign.inviteCode ?? '')}>
+          Copy
+        </button>
+        <button
+          type="button"
+          className="link-button"
+          title="The old code stops working"
+          onClick={() => window.confirm('Make a new invite code? The old one stops working.') && run(campaignApi.newCode(campaign.id))}
+        >
+          New code
+        </button>
+      </div>
+      <p className="hint">Players paste this under Join a campaign to get in.</p>
+
+      <ul className="member-list">
+        {campaign.members.map((m) => (
+          <li key={m.userId}>
+            <span className="member-name">
+              {m.username}
+              {m.userId === user.id && <span className="muted"> (you)</span>}
+            </span>
+            <select
+              value={m.role}
+              aria-label={`${m.username}'s role`}
+              onChange={(e) => run(campaignApi.setRole(campaign.id, m.userId, e.target.value as Role))}
+            >
+              <option value="player">Player</option>
+              <option value="dm">DM</option>
+            </select>
+            {m.userId !== user.id && (
+              <button
+                type="button"
+                className="link-button"
+                onClick={() =>
+                  window.confirm(`Remove ${m.username} from ${campaign.name}? Their characters leave the campaign with them.`) &&
+                  run(campaignApi.kick(campaign.id, m.userId))
+                }
+              >
+                Remove
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      <form
+        className="inline-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(campaignApi.rename(campaign.id, name));
+        }}
+      >
+        <input type="text" value={name} onChange={(e) => setName(e.target.value)} aria-label="Campaign name" maxLength={80} />
+        <button type="submit" className="outline-button small" disabled={name.trim() === campaign.name}>
+          Rename
+        </button>
+      </form>
+      <button
+        type="button"
+        className="link-button danger"
+        onClick={() =>
+          window.confirm(`Delete ${campaign.name}? Everyone's characters stay with them, just outside the campaign.`) &&
+          run(campaignApi.remove(campaign.id))
+        }
+      >
+        Delete campaign
+      </button>
+    </div>
+  );
+}
+
+function CampaignSection({
+  campaign,
+  characters,
+  spare,
+  onOpen,
+  onRemove,
+  onCreate,
+  onError,
+  onChanged,
+}: {
+  campaign: Campaign;
+  characters: CharacterSummary[];
+  /** Your characters that aren't in any campaign, to bring one in. */
+  spare: CharacterSummary[];
+  onOpen: (id: number) => void;
+  onRemove: (c: CharacterSummary) => void;
+  onCreate: (campaignId: number) => void;
+  onError: (msg: string) => void;
+  onChanged: () => void;
+}) {
+  const [managing, setManaging] = useState(false);
+  const isDm = campaign.role === 'dm';
+  const dms = campaign.members.filter((m) => m.role === 'dm').map((m) => m.username);
+
+  return (
+    <section className="campaign" aria-label={campaign.name}>
+      <header className="campaign-head">
+        <div>
+          <h2>{campaign.name}</h2>
+          <p className="hint">
+            <span className={`role-tag ${campaign.role}`}>{isDm ? 'DM' : 'Player'}</span> DM: {dms.join(', ')} ·{' '}
+            {campaign.members.length} {campaign.members.length === 1 ? 'member' : 'members'}
+          </p>
+        </div>
+        <div className="head-actions">
+          {isDm ? (
+            <button type="button" className="link-button" aria-expanded={managing} onClick={() => setManaging((m) => !m)}>
+              {managing ? 'Done' : 'Manage'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="link-button"
+              onClick={() =>
+                window.confirm(`Leave ${campaign.name}? Your characters leave with you.`) &&
+                void campaignApi.leave(campaign.id).catch((e) => onError(message(e)))
+              }
+            >
+              Leave
+            </button>
+          )}
+        </div>
+      </header>
+
+      {managing && <ManageCampaign campaign={campaign} onError={onError} onChanged={onChanged} />}
+
+      {characters.length === 0 ? (
+        <p className="hint">No characters in this campaign yet.</p>
+      ) : (
+        <ol className="roster-list">
+          {characters.map((c) => (
+            <CharacterRow key={c.id} c={c} onOpen={onOpen} onRemove={onRemove} />
+          ))}
+        </ol>
+      )}
+
+      <div className="campaign-foot">
+        <button type="button" className="link-button" onClick={() => onCreate(campaign.id)}>
+          <PlusIcon /> New character here
+        </button>
+        {spare.length > 0 && (
+          <select
+            value=""
+            aria-label={`Bring one of your characters into ${campaign.name}`}
+            onChange={(e) => {
+              const id = Number(e.target.value);
+              if (id) void api.setCampaign(id, campaign.id).catch((err) => onError(message(err)));
+            }}
+          >
+            <option value="">Bring in a character…</option>
+            {spare.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name || 'Unnamed'}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function AccountBar() {
+  const { user, server, logout } = useSession();
+  return (
+    <div className="account-bar">
+      <span>
+        Playing as <strong>{user.username}</strong>
+        {user.isAdmin && <span className="role-tag dm">Admin</span>} <span className="muted">on {server}</span>
+      </span>
+      <button type="button" className="link-button" onClick={() => void logout()}>
+        Switch player
+      </button>
+    </div>
+  );
+}
+
+function CampaignForms({ onError }: { onError: (msg: string) => void }) {
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  return (
+    <div className="campaign-forms">
+      <form
+        className="inline-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void campaignApi.join(code).then(() => setCode(''), (err) => onError(message(err)));
+        }}
+      >
+        <input type="text" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Invite code" aria-label="Invite code" spellCheck={false} required />
+        <button type="submit" className="outline-button small">
+          Join a campaign
+        </button>
+      </form>
+      <form
+        className="inline-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void campaignApi.create(name).then(() => setName(''), (err) => onError(message(err)));
+        }}
+      >
+        <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Campaign name" aria-label="New campaign name" maxLength={80} required />
+        <button type="submit" className="outline-button small">
+          Start a campaign (as DM)
+        </button>
+      </form>
+    </div>
+  );
 }
 
 export function CharacterList({
@@ -22,20 +275,33 @@ export function CharacterList({
   onInfo: () => void;
 }) {
   const [characters, setCharacters] = useState<CharacterSummary[] | null>(null);
+  const [campaignList, setCampaignList] = useState<Campaign[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
-  useEffect(() => {
-    api.list().then(setCharacters, (e: Error) => setError(e.message));
+  const load = useCallback(() => {
+    Promise.all([api.list(), campaignApi.list()]).then(
+      ([chars, camps]) => {
+        setCharacters(chars);
+        setCampaignList(camps);
+      },
+      (e: Error) => setError(e.message),
+    );
   }, []);
 
-  async function create() {
+  useEffect(load, [load]);
+  // Someone joined, left, saved, or moved a character: just reload, it's small.
+  useLive((e) => {
+    if (e.type === 'refresh' || e.type === 'character') load();
+  });
+
+  async function create(campaignId: number | null = null) {
     setCreating(true);
     try {
-      const record = await api.create();
+      const record = await api.create({}, campaignId);
       onOpen(record.id);
     } catch (e) {
-      setError((e as Error).message);
+      setError(message(e));
       setCreating(false);
     }
   }
@@ -46,7 +312,7 @@ export function CharacterList({
     try {
       onOpen(await characterFiles.import(await file.text()));
     } catch (e) {
-      setError((e as Error).message);
+      setError(message(e));
     }
   }
 
@@ -56,12 +322,19 @@ export function CharacterList({
       await api.remove(c.id);
       setCharacters((list) => list?.filter((x) => x.id !== c.id) ?? null);
     } catch (e) {
-      setError((e as Error).message);
+      setError(message(e));
     }
   }
 
+  const onError = (msg: string) => {
+    setError(msg);
+    load();
+  };
+  const solo = characters?.filter((c) => c.isOwner && c.campaignId === null) ?? [];
+
   return (
     <section className="roster" aria-labelledby="roster-title">
+      <AccountBar />
       <header className="roster-head">
         <h1 id="roster-title">My Characters</h1>
         <div className="head-actions">
@@ -79,7 +352,7 @@ export function CharacterList({
               e.target.value = '';
             }}
           />
-          <button type="button" className="solid-button" onClick={create} disabled={creating}>
+          <button type="button" className="solid-button" onClick={() => void create()} disabled={creating}>
             <PlusIcon /> New character
           </button>
         </div>
@@ -98,36 +371,52 @@ export function CharacterList({
         </button>
       </nav>
 
-      {error && <p className="page-message error" role="alert">Something went wrong: {error}</p>}
+      {error && (
+        <p className="page-message error" role="alert">
+          {error}{' '}
+          <button type="button" className="link-button" onClick={() => setError(null)}>
+            Dismiss
+          </button>
+        </p>
+      )}
       {!characters && !error && <p className="page-message">Loading…</p>}
 
-      {characters?.length === 0 && (
-        <div className="roster-empty">
-          <p>No adventurers on file yet.</p>
-          <p className="hint">Create one, pick a class and a race or species from the SRD, and the sheet fills itself in.</p>
-        </div>
-      )}
-
-      {characters && characters.length > 0 && (
-        <ol className="roster-list">
-          {characters.map((c) => (
-            <li key={c.id}>
-              <button type="button" className="roster-row" onClick={() => onOpen(c.id)}>
-                <span className="portrait small" aria-hidden="true">
-                  {initials(c.name)}
-                </span>
-                <span className="roster-name">{c.name || 'Unnamed'}</span>
-                <span className="roster-line">
-                  Level {c.level} {[c.race, c.className].filter(Boolean).join(' ')}
-                </span>
-                <span className="roster-date">{formatDate(c.updatedAt)}</span>
-              </button>
-              <button type="button" className="icon-button danger-hover" onClick={() => remove(c)} aria-label={`Delete ${c.name}`} title={`Delete ${c.name || 'this character'}`}>
-                <TrashIcon />
-              </button>
-            </li>
+      {characters && (
+        <>
+          {campaignList.map((k) => (
+            <CampaignSection
+              key={k.id}
+              campaign={k}
+              characters={characters.filter((c) => c.campaignId === k.id)}
+              spare={solo}
+              onOpen={onOpen}
+              onRemove={(c) => void remove(c)}
+              onCreate={(id) => void create(id)}
+              onError={onError}
+              onChanged={load}
+            />
           ))}
-        </ol>
+
+          <section className="campaign" aria-labelledby="solo-title">
+            <header className="campaign-head">
+              <h2 id="solo-title">{campaignList.length > 0 ? 'Not in a campaign' : 'Your characters'}</h2>
+            </header>
+            {solo.length === 0 ? (
+              <div className="roster-empty">
+                <p>{characters.some((c) => c.isOwner) ? 'Every character of yours is in a campaign.' : 'No adventurers of yours yet.'}</p>
+                <p className="hint">Create one, pick a class and a race or species from the SRD, and the sheet fills itself in.</p>
+              </div>
+            ) : (
+              <ol className="roster-list">
+                {solo.map((c) => (
+                  <CharacterRow key={c.id} c={c} onOpen={onOpen} onRemove={(x) => void remove(x)} />
+                ))}
+              </ol>
+            )}
+          </section>
+
+          <CampaignForms onError={onError} />
+        </>
       )}
     </section>
   );

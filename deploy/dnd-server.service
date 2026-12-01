@@ -1,0 +1,21 @@
+# systemd unit for the DnD Baumiond server. dnd-deploy.sh installs it as
+# /etc/systemd/system/dnd-server.service on every deploy, so edits here go live with the next push.
+# The table password goes in /etc/dnd-server.env (DND_PASSWORD=...), not here, so it stays out of git.
+[Unit]
+Description=DnD Baumiond server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/var/lib/dnd-server
+Environment=DND_DB_PATH=/var/lib/dnd-server/dnd.sqlite
+Environment=DND_ADDR=0.0.0.0:8787
+EnvironmentFile=-/etc/dnd-server.env
+ExecStart=/opt/dnd-server/dnd-server
+Restart=on-failure
+RestartSec=3
+# Long enough for the shutdown checkpoint.
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tauri::State;
 
+use crate::srd::srd_text;
+
 pub struct Db(pub Mutex<Connection>);
 
 impl Db {
@@ -308,23 +310,6 @@ pub fn show_in_folder(path: String) -> ApiResult<()> {
 }
 
 // ---------------------------------------------------------------- SRD data
-
-/// The raw 5e-bits SRD JSON, compiled into the executable.
-macro_rules! srd_files {
-    ($($ruleset:literal: [$($name:literal),*]),*) => {
-        fn srd_text(ruleset: &str, name: &str) -> Option<&'static str> {
-            match (ruleset, name) {
-                $($(($ruleset, $name) => Some(include_str!(concat!("../../srd/raw/", $ruleset, "/5e-SRD-", $name, ".json"))),)*)*
-                _ => None,
-            }
-        }
-    };
-}
-
-srd_files! {
-    "2014": ["Backgrounds", "Classes", "Conditions", "Languages", "Levels", "Races", "Spells", "Subraces"],
-    "2024": ["Backgrounds", "Classes", "Conditions", "Languages", "Levels", "Species", "Spells", "Subspecies"]
-}
 
 /// Raw SRD files by name, as JSON text (the frontend parses and reshapes them).
 #[tauri::command]

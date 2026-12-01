@@ -147,7 +147,18 @@ export interface Character {
 }
 
 /** Row shape for the character list (served from generated columns). */
-export interface CharacterSummary {
+/** Who a character belongs to and what the signed-in user may do with it (from the server). */
+export interface CharacterAccess {
+  ownerId: number | null;
+  ownerName: string | null;
+  campaignId: number | null;
+  campaignName: string | null;
+  /** The owner, or a DM of the character's campaign. */
+  canEdit: boolean;
+  isOwner: boolean;
+}
+
+export interface CharacterSummary extends CharacterAccess {
   id: number;
   name: string;
   race: string;
@@ -156,10 +167,10 @@ export interface CharacterSummary {
   updatedAt: string;
 }
 
-export interface CharacterRecord {
+export interface CharacterRecord extends CharacterAccess {
   id: number;
   data: Character;
-  /** Bumped on every save; used to detect edits from another tab or player. */
+  /** Bumped on every save; used to detect edits from another player or the DM. */
   version: number;
   createdAt: string;
   updatedAt: string;

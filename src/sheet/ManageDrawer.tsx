@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { CharacterAccess } from '../../shared/character.ts';
 import { zeroAbilities } from '../../shared/character.ts';
 import { ABILITIES, type Ability } from '../../shared/rules.ts';
 import { LINEAGE_TERM, RULESETS, RULESET_LABEL, type Ruleset } from '../../shared/srd.ts';
 import { applyBackground, applyClass, applyLineage, applySubclass, classOf, clearLineage, syncSlots } from '../../shared/srdApply.ts';
 import { applyTraining } from '../../shared/companionTraining.ts';
-import { characterFiles, showInFolder } from '../api.ts';
+import { api, campaigns, characterFiles, showInFolder, type Campaign } from '../api.ts';
 import { Field, NumberInput, TextInput } from './fields.tsx';
 import { fieldSetter, type SheetProps } from './types.ts';
 
@@ -17,7 +18,42 @@ const ALIGNMENTS = [
 ];
 
 /** The "Manage" drawer: ruleset, SRD / custom pickers, level, alignment, XP and ability bonuses. */
-export function ManageDrawer({ c, update, catalog, id, hidden }: SheetProps & { id: string; hidden: boolean }) {
+/** The owner puts the character into one of their campaigns, or takes it out. */
+function CampaignPicker({ access }: { access: CharacterAccess & { id: number } }) {
+  const [list, setList] = useState<Campaign[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    campaigns.list().then(setList, (e: Error) => setError(e.message));
+  }, []);
+  function move(value: string) {
+    setError(null);
+    const campaignId = value ? Number(value) : null;
+    if (campaignId === null && !window.confirm('Take this character out of its campaign? The party won’t see it any more.')) return;
+    api.setCampaign(access.id, campaignId).catch((e: Error) => setError(e.message));
+  }
+  return (
+    <Field label="Campaign">
+      <select value={access.campaignId ?? ''} onChange={(e) => move(e.target.value)} disabled={!list}>
+        <option value="">Not in a campaign</option>
+        {list?.map((k) => (
+          <option key={k.id} value={k.id}>
+            {k.name}
+          </option>
+        ))}
+      </select>
+      {error && <span className="error small">{error}</span>}
+    </Field>
+  );
+}
+
+export function ManageDrawer({
+  c,
+  update,
+  catalog,
+  id,
+  hidden,
+  access,
+}: SheetProps & { id: string; hidden: boolean; access: CharacterAccess & { id: number } }) {
   const set = fieldSetter(update);
   const term = LINEAGE_TERM[c.ruleset];
 
@@ -76,6 +112,7 @@ export function ManageDrawer({ c, update, catalog, id, hidden }: SheetProps & { 
     <div id={id} className="drawer" hidden={hidden}>
       <h2 className="drawer-title">Manage character</h2>
       <div className="details-grid">
+        {access.isOwner && <CampaignPicker access={access} />}
         <Field label="Rules">
           <select value={c.ruleset} onChange={(e) => setRuleset(e.target.value as Ruleset)}>
             {RULESETS.map((r) => (
