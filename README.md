@@ -56,7 +56,7 @@ Everyone connects to one server, **https://dnd.baumiweb.org**, with either clien
 - **Players:** you click your name (the login screen lists everyone) and type your **PIN** (4–8 digits),
   or type a new name and choose a PIN to join. Players from before PINs existed choose theirs at their next
   login. Wrong PINs are slowed down, and five in a row lock that name for 15 minutes. **Change PIN** is
-  on the character list; the admin's **Players** list resets a forgotten one. Optionally the server also
+  on the character list; the admin's **Players** list resets a forgotten one, and can **remove** a player (their characters go to another player, or are deleted with them; campaigns they ran alone get a new DM). Optionally the server also
   has **one table password everyone shares** (`DND_PASSWORD`), asked once per computer. The first player
   on a new server is admin and owns every character already in the database.
 - **Out on the internet:** put it behind HTTPS (e.g. a Cloudflare Tunnel) and set a long table password.

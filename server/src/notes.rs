@@ -221,7 +221,7 @@ fn clean_color(color: &str) -> String {
 }
 
 /// Deletes pictures nothing uses any more (after pages or sections went away).
-fn delete_unused_images(conn: &Connection, ids: &[i64], owner: i64) -> ApiResult<()> {
+pub(crate) fn delete_unused_images(conn: &Connection, ids: &[i64], owner: i64) -> ApiResult<()> {
     for id in ids {
         conn.execute(
             "DELETE FROM images WHERE id = ?1 AND owner_id = ?2

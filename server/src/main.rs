@@ -26,6 +26,7 @@ mod seed;
 #[path = "../../src-tauri/src/srd.rs"]
 mod srd;
 
+mod admin;
 mod auth;
 mod error;
 mod live;

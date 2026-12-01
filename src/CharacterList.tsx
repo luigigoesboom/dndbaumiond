@@ -312,6 +312,8 @@ function PlayerAdmin() {
   const { user } = useSession();
   const [players, setPlayers] = useState<Player[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<Player | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const load = useCallback(() => {
     auth.players().then(setPlayers, (e) => setError(message(e)));
   }, []);
@@ -320,6 +322,11 @@ function PlayerAdmin() {
   return (
     <div className="campaign-manage">
       <p className="hint">A reset logs that player out everywhere; they choose a new PIN at their next login.</p>
+      {done && (
+        <p className="hint" role="status">
+          {done}
+        </p>
+      )}
       {error && (
         <p className="error small" role="alert">
           {error}
@@ -346,10 +353,100 @@ function PlayerAdmin() {
                   Reset PIN
                 </button>
               )}
+              {p.id !== user.id && (
+                <button type="button" className="link-button danger" onClick={() => setRemoving(removing?.id === p.id ? null : p)} aria-expanded={removing?.id === p.id}>
+                  Remove
+                </button>
+              )}
+              {removing?.id === p.id && (
+                <RemovePlayer
+                  p={p}
+                  others={players.filter((x) => x.id !== p.id)}
+                  onCancel={() => setRemoving(null)}
+                  onDone={(text) => {
+                    setRemoving(null);
+                    setDone(text);
+                    load();
+                  }}
+                />
+              )}
             </li>
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** Removing a player: what happens to their characters, then a final confirmation. */
+function RemovePlayer({ p, others, onCancel, onDone }: { p: Player; others: Player[]; onCancel: () => void; onDone: (text: string) => void }) {
+  const [mode, setMode] = useState<'give' | 'delete'>(p.characters > 0 ? 'give' : 'delete');
+  const [to, setTo] = useState<number>(others.find((o) => o.isAdmin)?.id ?? others[0]?.id ?? 0);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const target = others.find((o) => o.id === to);
+
+  async function go() {
+    const what =
+      p.characters === 0
+        ? `Remove ${p.username}?`
+        : mode === 'give'
+          ? `Remove ${p.username} and give their ${p.characters} character${p.characters === 1 ? '' : 's'} to ${target?.username}?`
+          : `Remove ${p.username} and DELETE their ${p.characters} character${p.characters === 1 ? '' : 's'} for good?`;
+    if (!window.confirm(`${what} They're logged out now and their campaign notebooks are deleted. This can't be undone.`)) return;
+    setBusy(true);
+    try {
+      const r = await auth.removePlayer(p.id, p.characters > 0 && mode === 'give' ? to : null);
+      onDone(
+        `${r.removed} was removed.` +
+          (r.characters ? (r.transferred ? ` ${r.characters} character(s) went to ${target?.username}.` : ` ${r.characters} character(s) deleted.`) : '') +
+          (r.campaignsDeleted ? ` ${r.campaignsDeleted} campaign(s) with nobody left in them were deleted.` : ''),
+      );
+    } catch (e) {
+      setError(message(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="remove-player">
+      <strong>Remove {p.username}</strong>
+      {p.characters > 0 ? (
+        <div className="remove-options">
+          <label>
+            <input type="radio" checked={mode === 'give'} onChange={() => setMode('give')} /> Give their {p.characters} character
+            {p.characters === 1 ? '' : 's'} (with notebooks and pictures) to{' '}
+            <select value={to} onChange={(e) => setTo(Number(e.target.value))} disabled={mode !== 'give'} aria-label="Who gets the characters">
+              {others.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.username}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <input type="radio" checked={mode === 'delete'} onChange={() => setMode('delete')} /> Delete their characters too
+          </label>
+        </div>
+      ) : (
+        <span className="hint">They have no characters.</span>
+      )}
+      <span className="hint">
+        Campaigns where they were the only DM get a new DM (or are deleted if nobody else is in them).
+      </span>
+      {error && (
+        <span className="error small" role="alert">
+          {error}
+        </span>
+      )}
+      <span className="remove-actions">
+        <button type="button" className="outline-button small" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="button" className="solid-button small danger" onClick={() => void go()} disabled={busy || (mode === 'give' && p.characters > 0 && !target)}>
+          {busy ? 'Removing…' : 'Remove player'}
+        </button>
+      </span>
     </div>
   );
 }
