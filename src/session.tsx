@@ -18,6 +18,26 @@ export function useSession(): Session {
   return s;
 }
 
+/**
+ * Whether you may edit the shared libraries (custom classes, spells, Class info): the admin and DMs.
+ * Asked fresh each time a library page opens, since starting a campaign makes you a DM. False until
+ * the answer arrives, so edit buttons never flash up for players.
+ */
+export function useCanCurate(): boolean {
+  const [can, setCan] = useState(false);
+  useEffect(() => {
+    let live = true;
+    auth.me().then(
+      (me) => live && setCan(me.canCurate),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  return can;
+}
+
 /** Shows the login screen until there's a signed-in user, then the app. */
 export function SessionGate({ children }: { children: ReactNode }) {
   // undefined = still checking a saved login

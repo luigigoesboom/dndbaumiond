@@ -4,6 +4,9 @@
 /** The table's server, built into the app. Players can't change it. */
 export const SERVER = 'https://dnd.baumiweb.org';
 const DEV_SERVER = 'http://localhost:8787'; // what `npm run dev` starts
+
+/** The latest Windows exe, published by .github/workflows/release-app.yml on every push to main. */
+export const APP_DOWNLOAD = 'https://github.com/luigigoesboom/dndbaumiond/releases/download/app/DnD-Baumiond.exe';
 const TOKEN_KEY = 'dnd.token';
 
 export interface User {

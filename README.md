@@ -34,7 +34,11 @@ just some of them.
 
 Everyone connects to one server, **https://dnd.baumiweb.org**, with either client:
 
-- **The exe:** the address is built in (`SERVER` in `src/server.ts`); there's no field to change it. A
+- **The exe:** download the latest from
+  https://github.com/luigigoesboom/dndbaumiond/releases/download/app/DnD-Baumiond.exe (the web login page
+  links to it). `.github/workflows/release-app.yml` rebuilds it on GitHub's Windows machines after every
+  push to `main` that changes the app. It isn't code-signed, so Windows SmartScreen asks once ("More info"
+  → "Run anyway"). The address is built in (`SERVER` in `src/server.ts`); there's no field to change it. A
   development build (`npm run dev`) talks to the local server on http://localhost:8787 instead. The
   exe's CSP (`src-tauri/tauri.conf.json`) only allows those two, so changing the address means
   changing both and rebuilding.
@@ -58,7 +62,10 @@ Everyone connects to one server, **https://dnd.baumiweb.org**, with either clien
   deletes. Saves carry a version, so a DM and a player editing at once get a "Load theirs / Keep mine"
   choice instead of silently losing an edit; other people's saves show up live.
 - **Rolls** on a campaign character's sheet go to the whole table's roll log, live.
-- **Libraries** (custom classes, spells, Class info) are shared: everyone reads, the admin and DMs edit.
+- **Libraries** (custom classes, spells, Class info) are shared: everyone reads, the admin and DMs edit
+  (players don't see the edit buttons).
+- **Character pictures:** click the portrait at the top of a sheet, or drop / paste an image onto it. It
+  shows on the sheet and in the character list, and goes along in exports.
 
 Running it on a server (it needs no Node, just the binary):
 

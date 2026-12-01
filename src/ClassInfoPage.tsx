@@ -3,6 +3,7 @@ import type { ClassInfoFile } from '../shared/classInfo.ts';
 import { classInfoApi, images, type LibraryRecord } from './api.ts';
 import { BackIcon, PlusIcon, TrashIcon } from './icons.tsx';
 import { imagesFrom, loadImage, savePicture } from './pictures.ts';
+import { useCanCurate } from './session.tsx';
 
 type Doc = LibraryRecord<ClassInfoFile>;
 
@@ -10,6 +11,7 @@ type Doc = LibraryRecord<ClassInfoFile>;
 export function ClassInfoPage({ id, onBack, onOpen }: { id: number | null; onBack: () => void; onOpen: (id: number | null) => void }) {
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const canEdit = useCanCurate();
 
   useEffect(() => {
     classInfoApi.list().then(setDocs, (e: Error) => setError(e.message));
@@ -54,6 +56,7 @@ export function ClassInfoPage({ id, onBack, onOpen }: { id: number | null; onBac
           <InfoDocument
             key={doc.id}
             doc={doc}
+            canEdit={canEdit}
             onSaved={(saved) => setDocs((list) => list?.map((x) => (x.id === saved.id ? saved : x)) ?? null)}
             onDelete={() => remove(doc)}
           />
@@ -69,11 +72,13 @@ export function ClassInfoPage({ id, onBack, onOpen }: { id: number | null; onBac
       </button>
       <header className="roster-head">
         <h1 id="info-title">Class info</h1>
-        <div className="head-actions">
-          <button type="button" className="solid-button" onClick={create}>
-            <PlusIcon /> New class info
-          </button>
-        </div>
+        {canEdit && (
+          <div className="head-actions">
+            <button type="button" className="solid-button" onClick={create}>
+              <PlusIcon /> New class info
+            </button>
+          </div>
+        )}
       </header>
       <p className="hint intro">
         Keep a class’s pages from your book here, as pictures. Name it after the class (“Tamer” also matches “Tamer (Splicer)”)
@@ -84,7 +89,7 @@ export function ClassInfoPage({ id, onBack, onOpen }: { id: number | null; onBac
       {docs?.length === 0 ? (
         <div className="roster-empty">
           <p>Nothing here yet.</p>
-          <p className="hint">Start with “New class info”, then paste the pages in.</p>
+          <p className="hint">{canEdit ? 'Start with “New class info”, then paste the pages in.' : 'The admin or a DM can add some.'}</p>
         </div>
       ) : (
         <ul className="roster-list">
@@ -100,9 +105,11 @@ export function ClassInfoPage({ id, onBack, onOpen }: { id: number | null; onBac
                 </span>
                 <span className="roster-date">Read</span>
               </button>
-              <button type="button" className="icon-button" onClick={() => remove(d)} aria-label={`Delete ${d.name}`}>
-                <TrashIcon />
-              </button>
+              {canEdit && (
+                <button type="button" className="icon-button" onClick={() => remove(d)} aria-label={`Delete ${d.name}`}>
+                  <TrashIcon />
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -111,7 +118,7 @@ export function ClassInfoPage({ id, onBack, onOpen }: { id: number | null; onBac
   );
 }
 
-function InfoDocument({ doc, onSaved, onDelete }: { doc: Doc; onSaved: (d: Doc) => void; onDelete: () => void }) {
+function InfoDocument({ doc, canEdit, onSaved, onDelete }: { doc: Doc; canEdit: boolean; onSaved: (d: Doc) => void; onDelete: () => void }) {
   const [data, setData] = useState(doc.data);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -153,6 +160,7 @@ function InfoDocument({ doc, onSaved, onDelete }: { doc: Doc; onSaved: (d: Doc) 
 
   // Ctrl+V anywhere on the page adds the pasted picture(s) as new pages.
   useEffect(() => {
+    if (!canEdit) return;
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest('input, textarea')) return;
@@ -196,14 +204,16 @@ function InfoDocument({ doc, onSaved, onDelete }: { doc: Doc; onSaved: (d: Doc) 
   };
 
   return (
-    <div {...dragProps}>
+    <div {...(canEdit ? dragProps : {})}>
       <header className="roster-head">
         <h1 id="info-title">{data.name}</h1>
-        <div className="head-actions">
-          <button type="button" className={editing ? 'solid-button' : 'outline-button'} onClick={() => setEditing((v) => !v)} aria-pressed={editing}>
-            {editing ? 'Done' : 'Edit pages'}
-          </button>
-        </div>
+        {canEdit && (
+          <div className="head-actions">
+            <button type="button" className={editing ? 'solid-button' : 'outline-button'} onClick={() => setEditing((v) => !v)} aria-pressed={editing}>
+              {editing ? 'Done' : 'Edit pages'}
+            </button>
+          </div>
+        )}
       </header>
       {editing && (
         <div className="info-tools">
@@ -243,7 +253,8 @@ function InfoDocument({ doc, onSaved, onDelete }: { doc: Doc; onSaved: (d: Doc) 
         ))}
       </ol>
 
-      {(editing || data.pages.length === 0) && (
+      {!canEdit && data.pages.length === 0 && <p className="hint">No pages yet.</p>}
+      {canEdit && (editing || data.pages.length === 0) && (
         <div className={`picture-drop info-drop${dragging ? ' dragging' : ''}`} role="group" aria-label="Add pages">
           {busy ?? (
             <>

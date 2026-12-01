@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterSummary } from '../shared/character.ts';
 import { api, auth, campaigns as campaignApi, characterFiles, type Campaign, type Player, type Role } from './api.ts';
-import { initials } from './format.ts';
+import { isDesktop } from './desktop.ts';
+import { Portrait } from './Portrait.tsx';
+import { APP_DOWNLOAD } from './server.ts';
 import { PlusIcon, TrashIcon } from './icons.tsx';
 import { useLive } from './live.ts';
 import { useSession } from './session.tsx';
@@ -18,9 +20,7 @@ function CharacterRow({ c, onOpen, onRemove }: { c: CharacterSummary; onOpen: (i
   return (
     <li>
       <button type="button" className="roster-row" onClick={() => onOpen(c.id)}>
-        <span className="portrait small" aria-hidden="true">
-          {initials(c.name)}
-        </span>
+        <Portrait name={c.name} imageId={c.portraitId} small />
         <span className="roster-name">
           {c.name || 'Unnamed'}
           {!c.canEdit && <span className="access-tag">View only</span>}
@@ -233,6 +233,11 @@ function AccountBar() {
           <button type="button" className="link-button" aria-expanded={panel === 'players'} onClick={() => toggle('players')}>
             Players
           </button>
+        )}
+        {!isDesktop && (
+          <a className="link-button" href={APP_DOWNLOAD}>
+            Windows app
+          </a>
         )}
         <button type="button" className="link-button" onClick={() => void logout()}>
           Switch player

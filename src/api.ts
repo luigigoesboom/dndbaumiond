@@ -4,7 +4,7 @@
 // happens here, so the rules live in one language (shared/*.ts).
 import { normalizeCharacter, type Character, type CharacterRecord, type CharacterSummary } from '../shared/character.ts';
 import { customClassTemplate, parseCustomClass, type CustomClassFile } from '../shared/customClass.ts';
-import { buildExport, exportFileName, parseExport, remapImages } from '../shared/characterExport.ts';
+import { buildExport, characterImageIds, exportFileName, parseExport, remapImages } from '../shared/characterExport.ts';
 import { classInfoTemplate, parseClassInfo, type ClassInfoFile } from '../shared/classInfo.ts';
 import { parseSpellCollection, spellCollectionTemplate, type SpellCollectionFile } from '../shared/customSpells.ts';
 import type { LibraryRecord, Result } from '../shared/validate.ts';
@@ -122,7 +122,7 @@ export const api = {
   async remove(id: number): Promise<void> {
     const { data } = await api.get(id);
     await call<void>('character_delete', { id });
-    await Promise.all(data.companions.flatMap((p) => (p.imageId === null ? [] : [images.remove(p.imageId).catch(() => {})])));
+    await Promise.all(characterImageIds(data).map((id) => images.remove(id).catch(() => {})));
   },
 };
 
@@ -143,12 +143,10 @@ export async function saveToDownloads(name: string, text: string): Promise<strin
 export const showInFolder = (path: string) => local<void>('show_in_folder', { path });
 
 export const characterFiles = {
-  /** The character and its companion pictures as one JSON file in Downloads; returns the path (null in a browser). */
+  /** The character and its pictures as one JSON file in Downloads; returns the path (null in a browser). */
   async export(data: Character): Promise<string | null> {
     const pics: Record<number, string> = {};
-    for (const p of data.companions) {
-      if (p.imageId !== null) pics[p.imageId] = await images.get(p.imageId).catch(() => '');
-    }
+    for (const id of characterImageIds(data)) pics[id] = await images.get(id).catch(() => '');
     for (const k of Object.keys(pics)) if (!pics[Number(k)]) delete pics[Number(k)];
     return saveToDownloads(exportFileName(data), JSON.stringify(buildExport(data, pics), null, 2));
   },
@@ -221,6 +219,8 @@ export const auth = {
     await call<void>('auth_logout').catch(() => {});
     setToken(null);
   },
+  /** You, plus whether you may edit the shared libraries (the admin, or a DM of any campaign). */
+  me: () => call<User & { canCurate: boolean }>('auth_me'),
   setPin: (current: string, pin: string) => call<void>('auth_set_pin', { current, pin }),
   /** Admin only. */
   players: () => call<Player[]>('users_list'),

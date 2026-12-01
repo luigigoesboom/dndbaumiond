@@ -78,14 +78,17 @@ test('character export: round trip with pictures, bare characters, and wrong fil
   const { buildExport, parseExport, remapImages, exportFileName } = await import('../shared/characterExport.ts');
   const { normalizeCharacter } = await import('../shared/character.ts');
   const base = normalizeCharacter({ name: 'Euric', level: 6 });
-  const withPets = normalizeCharacter({ ...base, companions: [{ name: 'Pip', imageId: 12 }, { name: 'Bo', imageId: 40 }] });
-  const file = JSON.parse(JSON.stringify(buildExport(withPets, { 12: 'data:image/png;base64,AAA' })));
+  const withPets = normalizeCharacter({ ...base, portraitId: 7, companions: [{ name: 'Pip', imageId: 12 }, { name: 'Bo', imageId: 40 }] });
+  const file = JSON.parse(JSON.stringify(buildExport(withPets, { 7: 'data:image/png;base64,PPP', 12: 'data:image/png;base64,AAA' })));
   const parsed = parseExport(file);
   assert.ok(parsed.ok);
   assert.equal(parsed.value.character.name, 'Euric');
-  assert.deepEqual(Object.keys(parsed.value.images), ['12']);
-  const remapped = remapImages(parsed.value.character, new Map([['12', 99]]));
+  assert.deepEqual(Object.keys(parsed.value.images), ['7', '12']);
+  const remapped = remapImages(parsed.value.character, new Map([['7', 98], ['12', 99]]));
+  assert.equal(remapped.portraitId, 98);
   assert.deepEqual(remapped.companions.map((p) => p.imageId), [99, null]); // picture 40 wasn't in the file
+  assert.equal(normalizeCharacter({ portraitId: 'x' }).portraitId, null);
+  assert.equal(normalizeCharacter({}).portraitId, null);
   assert.equal(exportFileName(withPets), 'Euric (level 6)');
   assert.ok(parseExport({ name: 'Bare', level: 3 }).ok);
   assert.equal(parseExport({ format: 'something-else' }).ok, false);

@@ -1,4 +1,4 @@
-// A character as one self-contained JSON file: the character plus its companion pictures,
+// A character as one self-contained JSON file: the character plus its pictures (portrait, companions),
 // so it can be backed up, moved to another computer, or imported again.
 import { normalizeCharacter, type Character } from './character.ts';
 import { isObj, type Result } from './validate.ts';
@@ -10,7 +10,7 @@ export interface CharacterExport {
   version: 1;
   exportedAt: string;
   character: Character;
-  /** Companion pictures by the image id the character refers to, as data: URLs. */
+  /** The portrait and companion pictures by the image id the character refers to, as data: URLs. */
   images: Record<string, string>;
 }
 
@@ -43,10 +43,17 @@ export function parseExport(raw: unknown): Result<{ character: Character; images
   return { ok: true, value: { character: normalizeCharacter(raw), images: {} } };
 }
 
-/** Points the character's companions at newly saved pictures; pictures missing from the file are dropped. */
+/** The image ids a character refers to: its portrait and its companions' pictures. */
+export const characterImageIds = (c: Character): number[] => [
+  ...(c.portraitId === null ? [] : [c.portraitId]),
+  ...c.companions.flatMap((p) => (p.imageId === null ? [] : [p.imageId])),
+];
+
+/** Points the character at newly saved pictures; pictures missing from the file are dropped. */
 export function remapImages(character: Character, newIds: Map<string, number>): Character {
   return {
     ...character,
+    portraitId: character.portraitId === null ? null : (newIds.get(String(character.portraitId)) ?? null),
     companions: character.companions.map((p) => ({
       ...p,
       imageId: p.imageId === null ? null : (newIds.get(String(p.imageId)) ?? null),

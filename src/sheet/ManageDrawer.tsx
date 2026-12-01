@@ -5,7 +5,7 @@ import { ABILITIES, type Ability } from '../../shared/rules.ts';
 import { LINEAGE_TERM, RULESETS, RULESET_LABEL, type Ruleset } from '../../shared/srd.ts';
 import { applyBackground, applyClass, applyLineage, applySubclass, classOf, clearLineage, syncSlots } from '../../shared/srdApply.ts';
 import { applyTraining } from '../../shared/companionTraining.ts';
-import { api, campaigns, characterFiles, showInFolder, type Campaign } from '../api.ts';
+import { api, campaigns, characterFiles, images, showInFolder, type Campaign } from '../api.ts';
 import { Field, NumberInput, TextInput } from './fields.tsx';
 import { fieldSetter, type SheetProps } from './types.ts';
 
@@ -247,6 +247,23 @@ export function ManageDrawer({
       <p className="hint">
         Picking a class fills in saves, hit die, spell slots, resources, speed and skills. Everything stays editable.
         Homebrew or book classes: add them under <a href="#/classes">Custom classes</a>.
+      </p>
+      <p className="hint">
+        {c.portraitId === null ? 'Add a picture: click the portrait at the top, or drop / paste one onto it.' : 'Change the picture by clicking the portrait at the top. '}
+        {c.portraitId !== null && (
+          <button
+            type="button"
+            className="link-button danger"
+            onClick={() => {
+              const old = c.portraitId;
+              if (old === null || !window.confirm(`Remove ${c.name}'s picture?`)) return;
+              set('portraitId')(null);
+              void images.remove(old).catch(() => {});
+            }}
+          >
+            Remove picture
+          </button>
+        )}
       </p>
       <div className="export-row">
         <button type="button" className="outline-button" onClick={exportJson} disabled={exported?.busy}>

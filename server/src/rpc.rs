@@ -105,7 +105,12 @@ pub fn dispatch(state: &AppState, command: &str, token: Option<&str>, args: Valu
                     auth::end_session(&state.conn(), token.unwrap_or_default())?;
                     ok()
                 }
-                "auth_me" => Ok(json!(user)),
+                "auth_me" => {
+                    // canCurate: may edit the shared libraries (the app hides those buttons otherwise).
+                    let mut me = json!(user);
+                    me["canCurate"] = json!(can_curate(&state.conn(), &user)?);
+                    Ok(me)
+                }
                 "auth_set_pin" => {
                     let a: SetPinArgs = arg(args)?;
                     let result = auth::change_pin(&state.conn(), user.id, &a.current, &a.pin);
@@ -356,7 +361,8 @@ const CHARACTER_FROM: &str = "FROM characters c
 fn characters_list(conn: &Connection, user: &User) -> ApiResult<Value> {
     let sql = format!(
         "SELECT json_object('id', c.id, 'name', c.name, 'race', c.race, 'className', c.class_name, \
-           'level', c.level, 'updatedAt', c.updated_at, {CHARACTER_META}) {CHARACTER_FROM}
+           'level', c.level, 'updatedAt', c.updated_at, 'portraitId', json_extract(c.data, '$.portraitId'), \
+           {CHARACTER_META}) {CHARACTER_FROM}
          ORDER BY c.updated_at DESC"
     );
     Ok(Value::Array(query_json(conn, &sql, [user.id])?))
@@ -1078,6 +1084,12 @@ mod tests {
         }
         // Locked now, even with the right PIN.
         assert_eq!(status(login("1234")), 429);
+
+        // Curating the libraries: the admin, or anyone who DMs a campaign.
+        assert_eq!(call(&s, &admin, "auth_me", json!({})).unwrap()["canCurate"], true);
+        assert_eq!(call(&s, &ana, "auth_me", json!({})).unwrap()["canCurate"], false);
+        call(&s, &ana, "campaign_create", json!({ "name": "Table" })).unwrap();
+        assert_eq!(call(&s, &ana, "auth_me", json!({})).unwrap()["canCurate"], true);
 
         // Only the admin lists players and resets PINs.
         assert_eq!(status(call(&s, &ana, "users_list", json!({}))), 403);

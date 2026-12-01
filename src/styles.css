@@ -243,6 +243,12 @@ button.prof-dot:hover { border-color: var(--text); }
   font-family: var(--font-label); font-weight: 700; font-size: 1.9rem; letter-spacing: 0.04em; color: #fff;
 }
 .portrait.small { width: 52px; height: 52px; font-size: 1.3rem; }
+.portrait { overflow: hidden; padding: 0; }
+.portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.portrait.has-picture { background: var(--panel); }
+button.portrait.editable { cursor: pointer; }
+button.portrait.editable:not(:disabled):hover, button.portrait.editable.dragging { border-color: var(--gold); }
+button.portrait.editable:disabled { cursor: default; opacity: 1; }
 
 /* ---------- Roster ---------- */
 

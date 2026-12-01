@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { auth, type User } from './api.ts';
-import { tablePassword } from './server.ts';
+import { isDesktop } from './desktop.ts';
+import { APP_DOWNLOAD, tablePassword } from './server.ts';
 
 /**
  * The table's shared password (if the server has one), then who you are: click
@@ -125,6 +126,12 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (user: User) => void }
         {error && (
           <p className="error" role="alert">
             {error}
+          </p>
+        )}
+
+        {!isDesktop && (
+          <p className="hint">
+            Prefer an app? <a href={APP_DOWNLOAD}>Download for Windows</a>. It’s the same thing, in its own window.
           </p>
         )}
 

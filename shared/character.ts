@@ -101,6 +101,8 @@ export interface Character {
   srd: { class: string | null; lineage: string | null; subLineage: string | null; background: string | null };
 
   name: string;
+  /** The character's picture (an image id), shown in the sheet header and the character list. */
+  portraitId: number | null;
   race: string;
   subrace: string;
   className: string;
@@ -161,6 +163,7 @@ export interface CharacterAccess {
 export interface CharacterSummary extends CharacterAccess {
   id: number;
   name: string;
+  portraitId: number | null;
   race: string;
   className: string;
   level: number;
@@ -184,6 +187,7 @@ export function defaultCharacter(): Character {
     ruleset: '2014',
     srd: { class: null, lineage: null, subLineage: null, background: null },
     name: 'New Character',
+    portraitId: null,
     race: '',
     subrace: '',
     className: '',
@@ -369,6 +373,7 @@ export function normalizeCharacter(raw: unknown): Character {
       background: nullableTxt(srd.background),
     },
     name: txt(r.name, d.name),
+    portraitId: Number.isInteger(r.portraitId) && (r.portraitId as number) > 0 ? (r.portraitId as number) : null,
     race: txt(r.race),
     subrace: txt(r.subrace),
     className: txt(r.className),
