@@ -19,6 +19,15 @@
     "export-content": "node scripts/export-content.ts --skip \"My spells\""
   },
   "dependencies": {
+    "@tiptap/extension-highlight": "^3.35.1",
+    "@tiptap/extension-list": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
+    "@tiptap/extension-text-align": "^3.35.1",
+    "@tiptap/extension-text-style": "^3.35.1",
+    "@tiptap/extensions": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
     "express": "^5.1.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

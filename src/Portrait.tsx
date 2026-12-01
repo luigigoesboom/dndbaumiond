@@ -7,10 +7,10 @@ import { imagesFrom, loadImage, savePicture } from './pictures.ts';
 const PORTRAIT_SIDE = 512;
 
 /** The character's picture, or their initials when there's none. */
-export function Portrait({ name, imageId, small = false }: { name: string; imageId: number | null; small?: boolean }) {
+export function Portrait({ name, imageId, small = false, color }: { name: string; imageId: number | null; small?: boolean; color?: string }) {
   const src = useImage(imageId);
   return (
-    <span className={`portrait${small ? ' small' : ''}${src ? ' has-picture' : ''}`} aria-hidden="true">
+    <span className={`portrait${small ? ' small' : ''}${src ? ' has-picture' : ''}`} data-color={color} aria-hidden="true">
       {src ? <img src={src} alt="" /> : initials(name)}
     </span>
   );
@@ -20,7 +20,17 @@ export function Portrait({ name, imageId, small = false }: { name: string; image
  * The sheet header's portrait: click to choose a picture, or drop / paste one onto it. Inside a
  * disabled fieldset (view-only sheets) it's just the picture.
  */
-export function EditablePortrait({ name, imageId, onChange }: { name: string; imageId: number | null; onChange: (id: number | null) => void }) {
+export function EditablePortrait({
+  name,
+  imageId,
+  color,
+  onChange,
+}: {
+  name: string;
+  imageId: number | null;
+  color?: string;
+  onChange: (id: number | null) => void;
+}) {
   const src = useImage(imageId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +73,7 @@ export function EditablePortrait({ name, imageId, onChange }: { name: string; im
       <button
         type="button"
         className={`portrait editable${src ? ' has-picture' : ''}${dragging ? ' dragging' : ''}`}
+        data-color={color}
         onClick={() => fileInput.current?.click()}
         onPaste={onPaste}
         onDragOver={(e) => {

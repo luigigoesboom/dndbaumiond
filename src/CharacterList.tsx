@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterSummary } from '../shared/character.ts';
-import { api, auth, campaigns as campaignApi, characterFiles, notes as notesApi, type Campaign, type Player, type Role } from './api.ts';
+import { api, auth, campaigns as campaignApi, characterFiles, notebook, type Campaign, type Player, type Role } from './api.ts';
 import { isDesktop } from './desktop.ts';
+import { campaignColor, classColor } from './colors.ts';
 import { Portrait } from './Portrait.tsx';
 import { APP_DOWNLOAD } from './server.ts';
 import { PlusIcon, TrashIcon } from './icons.tsx';
@@ -20,13 +21,16 @@ function CharacterRow({ c, onOpen, onRemove }: { c: CharacterSummary; onOpen: (i
   return (
     <li>
       <button type="button" className="roster-row" onClick={() => onOpen(c.id)}>
-        <Portrait name={c.name} imageId={c.portraitId} small />
+        <Portrait name={c.name} imageId={c.portraitId} small color={classColor(c.className)} />
         <span className="roster-name">
           {c.name || 'Unnamed'}
           {!c.canEdit && <span className="access-tag">View only</span>}
         </span>
         <span className="roster-line">
-          Level {c.level} {[c.race, c.className].filter(Boolean).join(' ')}
+          Level {c.level} {c.race}{' '}
+          <span className="class-line" data-color={classColor(c.className)}>
+            {c.className}
+          </span>
         </span>
         <span className="roster-date">
           {c.isOwner ? formatDate(c.updatedAt) : `Played by ${c.ownerName ?? 'nobody'}`}
@@ -153,7 +157,7 @@ function CampaignSection({
   const dms = campaign.members.filter((m) => m.role === 'dm').map((m) => m.username);
 
   return (
-    <section className="campaign" aria-label={campaign.name}>
+    <section className="campaign" data-color={campaignColor(campaign.id)} aria-label={campaign.name}>
       <header className="campaign-head">
         <div>
           <h2>{campaign.name}</h2>
@@ -393,14 +397,14 @@ export function CharacterList({
 }) {
   const [unread, setUnread] = useState<Map<number, number>>(new Map());
   const loadUnread = useCallback(() => {
-    notesApi.unread().then(
+    notebook.unread().then(
       (rows) => setUnread(new Map(rows.map((r) => [r.campaignId, r.count]))),
       () => {},
     );
   }, []);
   useEffect(loadUnread, [loadUnread]);
   useLive((e) => {
-    if (e.type === 'note' || e.type === 'refresh') loadUnread();
+    if (e.type === 'notebook' || e.type === 'refresh') loadUnread();
   });
   const [characters, setCharacters] = useState<CharacterSummary[] | null>(null);
   const [campaignList, setCampaignList] = useState<Campaign[]>([]);

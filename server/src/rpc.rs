@@ -9,10 +9,10 @@
 //! - Libraries (custom classes, spell collections, Class info): everyone reads; the admin and
 //!   anyone who DMs a campaign edits.
 //! - Images: you can open a picture if you uploaded it, it's built in, or something you can see
-//!   uses it (a character, Class info, a note). Documents may only start using pictures their
+//!   uses it (a character, Class info, a notebook page). Documents may only start using pictures their
 //!   writer uploaded, so nobody can expose someone else's picture by pointing at its id. The
 //!   uploader, curators (for built-in pictures) and the admin delete.
-//! - Notes: see notes.rs.
+//! - Notebooks (sections and pages): see notes.rs.
 
 use std::sync::Arc;
 
@@ -169,13 +169,20 @@ fn signed_in(state: &AppState, conn: &Connection, user: &User, command: &str, ar
 
         "srd_files" => srd_files(arg(args)?),
 
-        "notes_list" => notes::list(conn, user, arg(args)?),
-        "notes_unread" => notes::unread(conn, user),
-        "note_create" => notes::create(conn, user, arg(args)?),
-        "note_update" => notes::update(state, conn, user, arg(args)?),
-        "note_delete" => notes::delete(state, conn, user, arg::<IdArg>(args)?.id),
-        "note_share" => notes::share(state, conn, user, arg(args)?),
-        "note_read" => notes::read(conn, user, arg::<IdArg>(args)?.id),
+        "notebook_get" => notes::get(conn, user, arg(args)?),
+        "notebook_unread" => notes::unread(conn, user),
+        "notebook_search" => notes::search(conn, user, arg(args)?),
+        "section_create" => notes::section_create(conn, user, arg(args)?),
+        "section_update" => notes::section_update(state, conn, user, arg(args)?),
+        "section_delete" => notes::section_delete(state, conn, user, arg::<IdArg>(args)?.id),
+        "sections_reorder" => notes::sections_reorder(conn, user, arg(args)?),
+        "section_share" => notes::section_share(state, conn, user, arg(args)?),
+        "page_get" => notes::page_get(conn, user, arg::<IdArg>(args)?.id),
+        "page_create" => notes::page_create(state, conn, user, arg(args)?),
+        "page_update" => notes::page_update(state, conn, user, arg(args)?),
+        "page_delete" => notes::page_delete(state, conn, user, arg::<IdArg>(args)?.id),
+        "pages_reorder" => notes::pages_reorder(state, conn, user, arg(args)?),
+        "page_read" => notes::page_read(conn, user, arg::<IdArg>(args)?.id),
 
         "rolls_recent" => rolls_recent(conn, user, arg(args)?),
         "roll_post" => roll_post(state, conn, user, arg(args)?),
@@ -698,8 +705,9 @@ fn image_get(conn: &Connection, user: &User, id: i64) -> ApiResult<Value> {
                 WHERE (c.owner_id = ?1 OR c.campaign_id IN (SELECT campaign_id FROM campaign_members WHERE user_id = ?1))
                   AND (json_extract(c.data, '$.portraitId') = i.id
                        OR EXISTS (SELECT 1 FROM json_each(c.data, '$.companions') p WHERE json_extract(p.value, '$.imageId') = i.id)))
-            OR EXISTS (SELECT 1 FROM notes n, json_each(n.images) p WHERE p.value = i.id AND {}))",
-        notes::visible_sql()
+            OR EXISTS (SELECT 1 FROM note_pages pg JOIN note_sections s ON s.id = pg.section_id, json_each(pg.images) p
+                       WHERE p.value = i.id AND {}))",
+        notes::section_visible_sql()
     );
     let url: String = conn
         .query_row(&sql, params![user.id, id], |r| r.get(0))
@@ -1137,8 +1145,14 @@ mod tests {
         call(s, t, "image_save", json!({ "dataUrl": PNG })).unwrap().as_i64().unwrap()
     }
 
+    fn doc_with(text: &str, images: &[i64]) -> Value {
+        let mut content = vec![json!({ "type": "paragraph", "content": [{ "type": "text", "text": text }] })];
+        content.extend(images.iter().map(|id| json!({ "type": "noteImage", "attrs": { "id": id } })));
+        json!({ "type": "doc", "content": content })
+    }
+
     #[test]
-    fn notes_are_private_until_shared() {
+    fn notebooks_are_private_until_a_section_is_shared() {
         let s = state();
         let dm = join(&s, "Domen", None);
         let camp = call(&s, &dm, "campaign_create", json!({ "name": "Table" })).unwrap();
@@ -1147,68 +1161,85 @@ mod tests {
         let ana = join(&s, "Ana", Some(&code));
         let bo = join(&s, "Bo", Some(&code));
         let id_of = |t: &str| call(&s, t, "auth_me", json!({})).unwrap()["id"].as_i64().unwrap();
-        let (dm_id, bo_id) = (id_of(&dm), id_of(&bo));
+        let dm_id = id_of(&dm);
         let vex = call(&s, &ana, "character_create", json!({ "data": { "name": "Vex" }, "campaignId": cid })).unwrap();
         let vex_id = vex["id"].as_i64().unwrap();
+        let scope = json!({ "characterId": vex_id });
 
-        // Ana's private note with a picture: nobody else can see it or the picture, not even the DM.
+        // Ana's "Maps" section with a page holding a picture: nobody else sees any of it.
+        let maps = call(&s, &ana, "section_create", json!({ "characterId": vex_id, "name": "Maps", "color": "teal" })).unwrap();
+        let sid = maps["id"].as_i64().unwrap();
+        assert_eq!(maps["color"], "teal");
         let pic = picture(&s, &ana);
-        let note = call(&s, &ana, "note_create", json!({ "characterId": vex_id, "title": "Theory", "body": "The butler", "images": [pic] })).unwrap();
-        let nid = note["id"].as_i64().unwrap();
-        assert_eq!(note["mine"], true);
-        let dm_view = call(&s, &dm, "notes_list", json!({ "campaignId": cid })).unwrap();
-        assert_eq!(dm_view["shared"].as_array().unwrap().len(), 0);
+        let page = call(&s, &ana, "page_create", json!({ "sectionId": sid, "title": "Crypt", "content": doc_with("Under the altar", &[pic]) })).unwrap();
+        let pid = page["id"].as_i64().unwrap();
+        assert_eq!(call(&s, &ana, "notebook_get", scope.clone()).unwrap()["sections"][0]["pages"][0]["pictures"], 1);
+        assert_eq!(call(&s, &dm, "notebook_get", json!({ "campaignId": cid })).unwrap()["shared"], json!([]));
+        assert_eq!(status(call(&s, &dm, "page_get", json!({ "id": pid }))), 404);
         assert_eq!(status(call(&s, &dm, "image_get", json!({ "id": pic }))), 404);
-        assert_eq!(status(call(&s, &dm, "notes_list", json!({ "characterId": vex_id }))), 404); // not his character
-        assert_eq!(status(call(&s, &bo, "note_update", json!({ "id": nid, "title": "x", "body": "", "images": [] }))), 404);
+        assert_eq!(status(call(&s, &dm, "notebook_get", scope.clone())), 404); // not his character
+        assert_eq!(status(call(&s, &bo, "page_update", json!({ "id": pid, "title": "x", "content": doc_with("x", &[]) }))), 404);
 
-        // Shared with the DM only: he gets it (unread, with a live "new" event), Bo doesn't.
+        // Shared with the DM: he gets a live "new" event, sees the section and its page (unread).
         let mut rx = s.live.subscribe();
-        call(&s, &ana, "note_share", json!({ "id": nid, "userIds": [dm_id] })).unwrap();
+        call(&s, &ana, "section_share", json!({ "id": sid, "userIds": [dm_id] })).unwrap();
         let event = rx.try_recv().unwrap();
         assert_eq!(event.users, vec![dm_id]);
-        assert!(event.payload.contains("\"shared\":true") && event.payload.contains("Theory"));
-        let seen = call(&s, &dm, "notes_list", json!({ "campaignId": cid })).unwrap();
-        assert_eq!(seen["shared"][0]["title"], "Theory");
-        assert_eq!(seen["shared"][0]["unread"], true);
-        assert_eq!(seen["shared"][0]["sharedWith"], json!([])); // only the author sees who
-        assert_eq!(call(&s, &dm, "notes_unread", json!({})).unwrap(), json!([{ "campaignId": cid, "count": 1 }]));
+        assert!(event.payload.contains("\"shared\":true") && event.payload.contains("Maps"));
+        let dm_view = call(&s, &dm, "notebook_get", json!({ "campaignId": cid })).unwrap();
+        assert_eq!(dm_view["shared"][0]["name"], "Maps");
+        assert_eq!(dm_view["shared"][0]["authorName"], "Ana");
+        assert_eq!(dm_view["shared"][0]["sharedWith"], json!([])); // only the author sees who
+        assert_eq!(dm_view["shared"][0]["pages"][0]["unread"], true);
+        assert_eq!(call(&s, &dm, "notebook_unread", json!({})).unwrap(), json!([{ "campaignId": cid, "count": 1 }]));
+        assert_eq!(call(&s, &dm, "page_get", json!({ "id": pid })).unwrap()["content"]["content"][0]["content"][0]["text"], "Under the altar");
         assert!(call(&s, &dm, "image_get", json!({ "id": pic })).is_ok());
         assert_eq!(status(call(&s, &bo, "image_get", json!({ "id": pic }))), 404);
-        call(&s, &dm, "note_read", json!({ "id": nid })).unwrap();
-        assert_eq!(call(&s, &dm, "notes_unread", json!({})).unwrap(), json!([]));
+        call(&s, &dm, "page_read", json!({ "id": pid })).unwrap();
+        assert_eq!(call(&s, &dm, "notebook_unread", json!({})).unwrap(), json!([]));
+        // A new page in the shared section is shared too, and unread.
+        call(&s, &ana, "page_create", json!({ "sectionId": sid, "title": "Tower" })).unwrap();
+        assert_eq!(call(&s, &dm, "notebook_unread", json!({})).unwrap()[0]["count"], 1);
+        // The DM can read but not write.
+        assert_eq!(status(call(&s, &dm, "page_update", json!({ "id": pid, "title": "x", "content": doc_with("x", &[]) }))), 404);
 
-        // Everyone: Bo too. Then taken back: gone for Bo.
-        call(&s, &ana, "note_share", json!({ "id": nid, "all": true })).unwrap();
-        assert_eq!(call(&s, &bo, "notes_list", json!({ "campaignId": cid })).unwrap()["shared"].as_array().unwrap().len(), 1);
-        call(&s, &ana, "note_share", json!({ "id": nid, "userIds": [dm_id] })).unwrap();
-        assert_eq!(call(&s, &bo, "notes_list", json!({ "campaignId": cid })).unwrap()["shared"].as_array().unwrap().len(), 0);
+        // Everyone, then taken back from Bo.
+        call(&s, &ana, "section_share", json!({ "id": sid, "all": true })).unwrap();
+        assert_eq!(call(&s, &bo, "notebook_get", json!({ "campaignId": cid })).unwrap()["shared"].as_array().unwrap().len(), 1);
+        call(&s, &ana, "section_share", json!({ "id": sid, "userIds": [dm_id] })).unwrap();
+        assert_eq!(call(&s, &bo, "notebook_get", json!({ "campaignId": cid })).unwrap()["shared"], json!([]));
         assert_eq!(status(call(&s, &bo, "image_get", json!({ "id": pic }))), 404);
 
-        // Nobody can expose someone else's picture by pointing at it.
-        assert_eq!(status(call(&s, &bo, "note_create", json!({ "campaignId": cid, "images": [pic] }))), 422);
-        assert_eq!(status(call(&s, &bo, "character_create", json!({ "data": { "name": "Thief", "portraitId": pic } }))), 422);
-        // ...but a DM saving Ana's sheet that already shows her picture is fine.
-        let with_pic = call(&s, &ana, "character_update", json!({ "id": vex_id, "data": { "name": "Vex", "portraitId": picture(&s, &ana) } })).unwrap();
-        call(&s, &dm, "character_update", json!({ "id": vex_id, "data": with_pic["data"], "version": with_pic["version"] })).unwrap();
+        // Search finds titles and text, yours and shared with you.
+        let found = call(&s, &dm, "notebook_search", json!({ "campaignId": cid, "q": "altar" })).unwrap();
+        assert_eq!(found[0]["title"], "Crypt");
+        assert!(found[0]["snippet"].as_str().unwrap().contains("altar"));
+        assert_eq!(call(&s, &bo, "notebook_search", json!({ "campaignId": cid, "q": "altar" })).unwrap(), json!([]));
 
-        // A DM handout on the campaign, shared with Bo; strangers can't be picked.
-        let handout = call(&s, &dm, "note_create", json!({ "campaignId": cid, "title": "Map" })).unwrap();
-        let hid = handout["id"].as_i64().unwrap();
-        assert_eq!(status(call(&s, &dm, "note_share", json!({ "id": hid, "userIds": [9999] }))), 422);
-        let shared = call(&s, &dm, "note_share", json!({ "id": hid, "userIds": [bo_id] })).unwrap();
-        assert_eq!(shared["sharedWith"], json!([bo_id]));
-        assert_eq!(call(&s, &bo, "notes_list", json!({ "campaignId": cid })).unwrap()["shared"][0]["title"], "Map");
+        // Nobody can expose someone else's picture by putting it in their page.
+        let bo_sec = call(&s, &bo, "section_create", json!({ "campaignId": cid, "name": "Mine" })).unwrap();
+        assert_eq!(status(call(&s, &bo, "page_create", json!({ "sectionId": bo_sec["id"], "content": doc_with("", &[pic]) }))), 422);
 
-        // A character outside any campaign keeps notes but can't share them.
+        // Pages move between sections and indent; sections reorder.
+        let lore = call(&s, &ana, "section_create", json!({ "characterId": vex_id, "name": "Lore", "color": "nope" })).unwrap();
+        assert_eq!(lore["color"], "red");
+        call(&s, &ana, "pages_reorder", json!({ "sectionId": lore["id"], "pages": [{ "id": pid, "indent": 1 }] })).unwrap();
+        call(&s, &ana, "sections_reorder", json!({ "ids": [lore["id"], sid] })).unwrap();
+        let mine = call(&s, &ana, "notebook_get", scope.clone()).unwrap();
+        assert_eq!(mine["sections"][0]["name"], "Lore");
+        assert_eq!(mine["sections"][0]["pages"][0]["indent"], 1);
+
+        // A character outside any campaign keeps a notebook but can't share it.
         let solo = call(&s, &ana, "character_create", json!({ "data": { "name": "Solo" } })).unwrap();
-        let solo_note = call(&s, &ana, "note_create", json!({ "characterId": solo["id"], "title": "Diary" })).unwrap();
-        assert_eq!(status(call(&s, &ana, "note_share", json!({ "id": solo_note["id"], "all": true }))), 422);
+        let diary = call(&s, &ana, "section_create", json!({ "characterId": solo["id"], "name": "Diary" })).unwrap();
+        assert_eq!(status(call(&s, &ana, "section_share", json!({ "id": diary["id"], "all": true }))), 422);
+        assert_eq!(status(call(&s, &ana, "section_share", json!({ "id": sid, "userIds": [9999] }))), 422);
 
-        // Deleting the note deletes its pictures.
-        call(&s, &ana, "note_delete", json!({ "id": nid })).unwrap();
+        // Deleting the page deletes its picture; deleting the character deletes its notebook.
+        call(&s, &ana, "page_delete", json!({ "id": pid })).unwrap();
         assert_eq!(status(call(&s, &ana, "image_get", json!({ "id": pic }))), 404);
-        assert_eq!(call(&s, &dm, "notes_list", json!({ "campaignId": cid })).unwrap()["shared"].as_array().unwrap().len(), 0);
+        call(&s, &ana, "character_delete", json!({ "id": vex_id })).unwrap();
+        assert_eq!(call(&s, &dm, "notebook_get", json!({ "campaignId": cid })).unwrap()["shared"], json!([]));
     }
 
     #[test]

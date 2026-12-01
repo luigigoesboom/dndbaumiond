@@ -228,43 +228,101 @@ export const auth = {
   resetPin: (userId: number) => call<void>('user_reset_pin', { userId }),
 };
 
-// ---------------------------------------------------------------- notes
+// ---------------------------------------------------------------- notebooks
 
-/** A note: text and pictures, private to its author until shared (server/src/notes.rs). */
-export interface Note {
+/** Section tab colours (the server keeps to this list). */
+export const SECTION_COLORS = ['red', 'orange', 'gold', 'green', 'teal', 'blue', 'purple', 'pink', 'slate'] as const;
+export type SectionColor = (typeof SECTION_COLORS)[number];
+
+export interface PageSummary {
+  id: number;
+  sectionId: number;
+  title: string;
+  /** 0 = top level, 1–2 = subpage. */
+  indent: number;
+  position: number;
+  updatedAt: string;
+  snippet: string;
+  pictures: number;
+  /** Shared with you and changed since you last opened it. */
+  unread: boolean;
+}
+
+/** A notebook section (a coloured tab). Private to its author until shared; shared as a whole. */
+export interface Section {
   id: number;
   authorId: number;
   authorName: string | null;
-  /** Exactly one of these: a character's note, or a campaign note. */
   characterId: number | null;
   campaignId: number | null;
-  /** The campaign it can be shared in (the character's current one); null = can't be shared. */
+  /** The campaign it can be shared in (a character's current one); null = can't be shared. */
   sharedIn: number | null;
-  title: string;
-  body: string;
-  images: number[];
+  name: string;
+  color: SectionColor;
+  icon: string;
+  position: number;
   mine: boolean;
   shareAll: boolean;
   /** Who it's shared with (only filled in for the author). */
   sharedWith: number[];
-  /** Shared with you and not opened yet. */
-  unread: boolean;
+  pages: PageSummary[];
+}
+
+/** A page's content: TipTap / ProseMirror JSON. */
+export interface PageDoc {
+  type: 'doc';
+  content?: unknown[];
+}
+
+export interface Page {
+  id: number;
+  sectionId: number;
+  title: string;
+  content: PageDoc;
+  indent: number;
+  createdAt: string;
   updatedAt: string;
+  authorName: string | null;
+  mine: boolean;
 }
 
 export type NoteScope = { characterId: number } | { campaignId: number };
 
-export const notes = {
-  /** Your notes in the scope, and what others shared with you in the same campaign. */
-  list: (scope: NoteScope) => call<{ mine: Note[]; shared: Note[] }>('notes_list', scope),
-  /** Unread shared notes per campaign. */
-  unread: () => call<{ campaignId: number; count: number }[]>('notes_unread'),
-  create: (scope: NoteScope, title = '') => call<Note>('note_create', { ...scope, title }),
-  save: (n: Pick<Note, 'id' | 'title' | 'body' | 'images'>) =>
-    call<Note>('note_update', { id: n.id, title: n.title, body: n.body, images: n.images }),
-  remove: (id: number) => call<void>('note_delete', { id }),
-  share: (id: number, all: boolean, userIds: number[]) => call<Note>('note_share', { id, all, userIds }),
-  markRead: (id: number) => call<void>('note_read', { id }),
+export interface Notebook {
+  campaignId: number | null;
+  sections: Section[];
+  shared: Section[];
+}
+
+export interface SearchHit {
+  pageId: number;
+  sectionId: number;
+  sectionName: string;
+  color: SectionColor;
+  title: string;
+  snippet: string;
+}
+
+export const notebook = {
+  /** Your sections in the scope, and the sections others shared with you in the same campaign. */
+  get: (scope: NoteScope) => call<Notebook>('notebook_get', scope),
+  /** Unread shared pages per campaign. */
+  unread: () => call<{ campaignId: number; count: number }[]>('notebook_unread'),
+  search: (scope: NoteScope, q: string) => call<SearchHit[]>('notebook_search', { ...scope, q }),
+
+  createSection: (scope: NoteScope, name: string, color: SectionColor, icon = '') => call<Section>('section_create', { ...scope, name, color, icon }),
+  updateSection: (s: Pick<Section, 'id' | 'name' | 'color' | 'icon'>) => call<Section>('section_update', { id: s.id, name: s.name, color: s.color, icon: s.icon }),
+  removeSection: (id: number) => call<void>('section_delete', { id }),
+  reorderSections: (ids: number[]) => call<void>('sections_reorder', { ids }),
+  share: (id: number, all: boolean, userIds: number[]) => call<Section>('section_share', { id, all, userIds }),
+
+  page: (id: number) => call<Page>('page_get', { id }),
+  createPage: (sectionId: number, title = '', content?: PageDoc, afterId?: number) => call<Page>('page_create', { sectionId, title, content, afterId }),
+  savePage: (id: number, title: string, content: PageDoc) => call<PageSummary>('page_update', { id, title, content }),
+  removePage: (id: number) => call<void>('page_delete', { id }),
+  /** Puts these pages into the section in this order and at these indents. */
+  placePages: (sectionId: number, pages: { id: number; indent: number }[]) => call<void>('pages_reorder', { sectionId, pages }),
+  markRead: (id: number) => call<void>('page_read', { id }),
 };
 
 // ---------------------------------------------------------------- campaigns

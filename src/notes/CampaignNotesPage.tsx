@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api.ts';
 import { BackIcon } from '../icons.tsx';
-import { NotesPanel, useCampaign } from './NotesPanel.tsx';
+import { Notebook, useCampaign } from './NotesPanel.tsx';
 
-/** A campaign's notes: the DM's handouts and session notes, anyone's campaign notes, and what's shared with you. */
-export function CampaignNotesPage({ campaignId, noteId, onBack }: { campaignId: number; noteId: number | null; onBack: () => void }) {
+/** Your notebook in a campaign (the DM's handouts live here), plus sections shared with you there. */
+export function CampaignNotesPage({ campaignId, sectionId, onBack }: { campaignId: number; sectionId: number | null; onBack: () => void }) {
   const campaign = useCampaign(campaignId);
   return (
     <section className="roster notes-page" aria-labelledby="notes-title">
@@ -10,14 +12,36 @@ export function CampaignNotesPage({ campaignId, noteId, onBack }: { campaignId: 
         <BackIcon /> My characters
       </button>
       <header className="roster-head">
-        <h1 id="notes-title">{campaign ? `${campaign.name}: notes` : 'Campaign notes'}</h1>
+        <h1 id="notes-title">{campaign ? `${campaign.name}: notebook` : 'Campaign notebook'}</h1>
       </header>
       <p className="hint intro">
         {campaign?.role === 'dm'
-          ? 'Prepare handouts, maps and secrets here, then share each one with the right players when the moment comes.'
-          : 'Notes for the whole campaign. Your character’s own notes are on its sheet, under Notes.'}
+          ? 'Prepare handouts, maps and secrets here, then share a section with the right players when the moment comes.'
+          : 'Your notes for the whole campaign, and everything shared with you in it. Your character’s own notebook is on its sheet, under Notes.'}
       </p>
-      <NotesPanel key={`${campaignId}-${noteId}`} scope={{ campaignId }} sharedIn={campaignId} openId={noteId} />
+      <Notebook key={`${campaignId}-${sectionId}`} scope={{ campaignId }} initialSection={sectionId} dm={campaign?.role === 'dm'} />
+    </section>
+  );
+}
+
+/** A character's notebook on its own page, full width. */
+export function CharacterNotebookPage({ characterId, onBack }: { characterId: number; onBack: () => void }) {
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    api.get(characterId).then(
+      (r) => setName(r.data.name),
+      () => {},
+    );
+  }, [characterId]);
+  return (
+    <section className="roster notes-page" aria-labelledby="notes-title">
+      <button type="button" className="link-button back-link" onClick={onBack}>
+        <BackIcon /> Back to the sheet
+      </button>
+      <header className="roster-head">
+        <h1 id="notes-title">{name ? `${name}: notebook` : 'Notebook'}</h1>
+      </header>
+      <Notebook scope={{ characterId }} />
     </section>
   );
 }
