@@ -1717,3 +1717,13 @@ span.initiative-value { display: inline-block; }
   .party-layout { grid-template-columns: minmax(0, 1fr); }
   .initiative { position: static; max-height: none; }
 }
+
+/* Removing a player (admin) */
+.member-list li:has(.remove-player) { flex-wrap: wrap; }
+.remove-player { flex-basis: 100%; display: grid; gap: 0.45rem; padding: 0.7rem; margin: 0.2rem 0 0.5rem; border: 1px solid var(--red-bright); border-radius: var(--radius); background: var(--red-wash); }
+.remove-options { display: grid; gap: 0.35rem; }
+.remove-options label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.remove-options input[type='radio'] { width: auto; }
+.remove-options select { width: auto; }
+.remove-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+.solid-button.danger { background: var(--red-bright); }

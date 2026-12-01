@@ -204,11 +204,13 @@ fn signed_in(state: &AppState, conn: &Connection, user: &User, command: &str, ar
             Ok(Value::Array(query_json(
                 conn,
                 "SELECT json_object('id', id, 'username', username, 'isAdmin', json(CASE WHEN is_admin THEN 'true' ELSE 'false' END),
-                                    'hasPin', json(CASE WHEN password_hash <> '' THEN 'true' ELSE 'false' END))
+                                    'hasPin', json(CASE WHEN password_hash <> '' THEN 'true' ELSE 'false' END),
+                                    'characters', (SELECT count(*) FROM characters WHERE owner_id = users.id))
                  FROM users ORDER BY username COLLATE NOCASE",
                 [],
             )?))
         }
+        "user_remove" => crate::admin::remove_user(state, conn, user, arg(args)?),
         "user_reset_pin" => {
             require_admin(user)?;
             let a: UserArg = arg(args)?;
@@ -1305,6 +1307,48 @@ mod tests {
         assert_eq!(status(call(&s, &ana, "initiative_roll", json!({ "id": cid, "characterId": vex_id, "value": 20 }))), 422);
         call(&s, &dm, "initiative_set", json!({ "id": cid, "tracker": null })).unwrap();
         assert!(call(&s, &ana, "initiative_get", json!({ "id": cid })).unwrap().is_null());
+    }
+
+    #[test]
+    fn removing_players() {
+        let s = state();
+        let admin = join(&s, "Domen", None);
+        let ana = player(&s, "Ana");
+        let bo = player(&s, "Bo");
+        let id_of = |t: &str| call(&s, t, "auth_me", json!({})).unwrap()["id"].as_i64().unwrap();
+        let (ana_id, bo_id) = (id_of(&ana), id_of(&bo));
+        // Ana runs a campaign Bo plays in, and has a character in it with a notebook.
+        let camp = call(&s, &ana, "campaign_create", json!({ "name": "Ana's table" })).unwrap();
+        let cid = camp["id"].as_i64().unwrap();
+        call(&s, &bo, "campaign_join", json!({ "code": camp["inviteCode"] })).unwrap();
+        let vex = call(&s, &ana, "character_create", json!({ "data": { "name": "Vex" }, "campaignId": cid })).unwrap();
+        let vex_id = vex["id"].as_i64().unwrap();
+        call(&s, &ana, "section_create", json!({ "characterId": vex_id, "name": "Diary" })).unwrap();
+        // And a campaign of her own nobody else is in.
+        let solo = call(&s, &ana, "campaign_create", json!({ "name": "Solo" })).unwrap();
+
+        assert_eq!(status(call(&s, &ana, "user_remove", json!({ "userId": bo_id }))), 403);
+        assert_eq!(status(call(&s, &admin, "user_remove", json!({ "userId": id_of(&admin) }))), 422);
+        let users = call(&s, &admin, "users_list", json!({})).unwrap();
+        assert_eq!(users.as_array().unwrap().iter().find(|u| u["username"] == "Ana").unwrap()["characters"], 1);
+
+        // Ana's characters go to Bo.
+        let r = call(&s, &admin, "user_remove", json!({ "userId": ana_id, "transferTo": bo_id })).unwrap();
+        assert_eq!(r["characters"], 1);
+        assert_eq!(status(call(&s, &ana, "auth_me", json!({}))), 401); // logged out
+        let got = call(&s, &bo, "character_get", json!({ "id": vex_id })).unwrap();
+        assert_eq!(got["isOwner"], true);
+        assert_eq!(got["campaignId"], cid); // Bo is in that campaign, so it stays
+        assert_eq!(call(&s, &bo, "notebook_get", json!({ "characterId": vex_id })).unwrap()["sections"][0]["name"], "Diary");
+        // Bo is the campaign's DM now; Ana's empty campaign is gone.
+        assert_eq!(call(&s, &bo, "campaigns_list", json!({})).unwrap()[0]["role"], "dm");
+        assert_eq!(r["campaignsDeleted"], 1);
+        assert_eq!(status(call(&s, &admin, "campaign_rename", json!({ "id": solo["id"], "name": "x" }))), 404);
+
+        // Removing Bo without handing over deletes his characters.
+        call(&s, &admin, "user_remove", json!({ "userId": bo_id })).unwrap();
+        assert_eq!(status(call(&s, &admin, "character_get", json!({ "id": vex_id }))), 404);
+        assert_eq!(call(&s, &admin, "users_list", json!({})).unwrap().as_array().unwrap().len(), 1);
     }
 
     #[test]

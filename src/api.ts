@@ -196,6 +196,8 @@ export interface AuthStatus {
 /** A player as the admin sees them. */
 export interface Player extends User {
   hasPin: boolean;
+  /** How many characters they own. */
+  characters: number;
 }
 
 /**
@@ -227,6 +229,9 @@ export const auth = {
   players: () => call<Player[]>('users_list'),
   /** Admin only: they choose a new PIN at their next login. */
   resetPin: (userId: number) => call<void>('user_reset_pin', { userId }),
+  /** Admin only: removes a player; their characters go to `transferTo`, or are deleted when it's null. */
+  removePlayer: (userId: number, transferTo: number | null) =>
+    call<{ removed: string; characters: number; transferred: boolean; campaignsDeleted: number }>('user_remove', { userId, transferTo }),
 };
 
 // ---------------------------------------------------------------- party & initiative
