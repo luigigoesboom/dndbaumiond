@@ -325,6 +325,54 @@ pub fn srd_files(ruleset: String, names: Vec<String>) -> ApiResult<HashMap<Strin
 
 // ---------------------------------------------------------------- window
 
+/// Installs an update the page downloaded and checked (src/Updater.tsx). The new exe arrives as the
+/// raw request body. Windows can't overwrite a running program but can rename it, so: write the new
+/// one next to this exe, rename this exe to "<name>.old", put the new one in its place, start it and
+/// quit (main.rs tidies the .old away on the next start). Files the app writes itself carry no
+/// "downloaded from the internet" mark, so Windows SmartScreen doesn't ask again.
+#[tauri::command]
+pub fn install_update(app: tauri::AppHandle, request: tauri::ipc::Request<'_>, db: State<Db>) -> ApiResult<()> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err(ApiError::new(400, "The update didn't arrive as a file"));
+    };
+    if bytes.len() < 1_000_000 || !bytes.starts_with(b"MZ") {
+        return Err(ApiError::new(422, "That download isn't a Windows program"));
+    }
+    let exe = std::env::current_exe().map_err(|e| ApiError::new(500, format!("Can't find the app's own file: {e}")))?;
+    replace_exe(&exe, bytes).map_err(|e| ApiError::new(500, e))?;
+    checkpoint(&db.conn());
+    if let Err(e) = std::process::Command::new(&exe).spawn() {
+        undo_replace(&exe);
+        return Err(ApiError::new(500, format!("Can't start the new version: {e}")));
+    }
+    app.exit(0);
+    Ok(())
+}
+
+/// Puts `bytes` in place of the program at `exe`, keeping the previous one as "<name>.old".
+/// On any failure, everything is left as it was.
+pub fn replace_exe(exe: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    let new = exe.with_extension("new");
+    let old = exe.with_extension("old");
+    let _ = std::fs::remove_file(&old);
+    std::fs::write(&new, bytes).map_err(|e| format!("Can't save the update next to the app (is it in a folder you can write to?): {e}"))?;
+    if let Err(e) = std::fs::rename(exe, &old) {
+        let _ = std::fs::remove_file(&new);
+        return Err(format!("Can't swap the app's file: {e}"));
+    }
+    if let Err(e) = std::fs::rename(&new, exe) {
+        let _ = std::fs::rename(&old, exe);
+        return Err(format!("Can't put the update in place: {e}"));
+    }
+    Ok(())
+}
+
+/// Goes back to the previous version after replace_exe (if the new one won't start).
+fn undo_replace(exe: &std::path::Path) {
+    let _ = std::fs::rename(exe, exe.with_extension("new"));
+    let _ = std::fs::rename(exe.with_extension("old"), exe);
+}
+
 /// Called by the page once pending saves are flushed (see main.rs close handshake).
 #[tauri::command]
 pub fn close_window(window: tauri::Window, db: State<Db>) {
@@ -342,6 +390,26 @@ pub fn checkpoint(conn: &Connection) {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn an_update_replaces_the_program_and_keeps_the_old_one() {
+        let dir = std::env::temp_dir().join(format!("dnd-update-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("DnD-Baumiond.exe");
+        std::fs::write(&exe, b"MZ old").unwrap();
+        std::fs::write(dir.join("DnD-Baumiond.old"), b"older").unwrap(); // left from an earlier update
+        super::replace_exe(&exe, b"MZ new").unwrap();
+        assert_eq!(std::fs::read(&exe).unwrap(), b"MZ new");
+        assert_eq!(std::fs::read(dir.join("DnD-Baumiond.old")).unwrap(), b"MZ old");
+        assert!(!dir.join("DnD-Baumiond.new").exists());
+        super::undo_replace(&exe);
+        assert_eq!(std::fs::read(&exe).unwrap(), b"MZ old");
+        // A program that isn't there: an error, and nothing left behind.
+        assert!(super::replace_exe(&dir.join("missing.exe"), b"MZ").is_err());
+        assert!(!dir.join("missing.new").exists());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
     use super::*;
     use serde_json::json;
     use std::path::Path;

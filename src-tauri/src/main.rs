@@ -16,6 +16,21 @@ const CLOSE_GRACE: Duration = Duration::from_secs(3);
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
+            // Left over from an update (commands::install_update): the previous version's file.
+            if let Ok(exe) = std::env::current_exe() {
+                let old = exe.with_extension("old");
+                if old.exists() {
+                    // The old process may take a moment to quit and let go of its file.
+                    thread::spawn(move || {
+                        for _ in 0..10 {
+                            if std::fs::remove_file(&old).is_ok() || !old.exists() {
+                                break;
+                            }
+                            thread::sleep(Duration::from_secs(1));
+                        }
+                    });
+                }
+            }
             // DND_DB_PATH overrides the location (handy for testing against a scratch copy).
             let path = match std::env::var_os("DND_DB_PATH") {
                 Some(p) => PathBuf::from(p),
@@ -70,6 +85,7 @@ fn main() {
             commands::close_window,
             commands::save_to_downloads,
             commands::show_in_folder,
+            commands::install_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the app");
