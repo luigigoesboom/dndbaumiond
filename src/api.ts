@@ -8,7 +8,7 @@ import { buildExport, exportFileName, parseExport, remapImages } from '../shared
 import { classInfoTemplate, parseClassInfo, type ClassInfoFile } from '../shared/classInfo.ts';
 import { parseSpellCollection, spellCollectionTemplate, type SpellCollectionFile } from '../shared/customSpells.ts';
 import type { LibraryRecord, Result } from '../shared/validate.ts';
-import { invoke } from './desktop.ts';
+import { invoke, isDesktop } from './desktop.ts';
 import type { SharedRoll } from './live.ts';
 import { rpc, setTablePassword, setToken, tablePassword, type User } from './server.ts';
 
@@ -128,13 +128,23 @@ export const api = {
 
 // ---------------------------------------------------------------- export / import
 
-/** Saves text as a .json file in Downloads; returns the full path. */
-export const saveToDownloads = (name: string, text: string) => local<string>('save_to_downloads', { name, text });
+/**
+ * Saves text as a .json file in Downloads; returns the full path. In a browser it's an ordinary
+ * download, and the path is null (the browser doesn't say where it went).
+ */
+export async function saveToDownloads(name: string, text: string): Promise<string | null> {
+  if (isDesktop) return local<string>('save_to_downloads', { name, text });
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return null;
+}
 export const showInFolder = (path: string) => local<void>('show_in_folder', { path });
 
 export const characterFiles = {
-  /** The character and its companion pictures as one JSON file in Downloads; returns the path. */
-  async export(data: Character): Promise<string> {
+  /** The character and its companion pictures as one JSON file in Downloads; returns the path (null in a browser). */
+  async export(data: Character): Promise<string | null> {
     const pics: Record<number, string> = {};
     for (const p of data.companions) {
       if (p.imageId !== null) pics[p.imageId] = await images.get(p.imageId).catch(() => '');
@@ -179,26 +189,30 @@ export interface AuthStatus {
   unlocked: boolean;
   /** No players yet: the first one becomes admin. */
   needsSetup: boolean;
-  /** Everyone's name, for the login screen. */
-  players: string[];
+  /** Everyone's name, for the login screen. `hasPin: false` = they choose one at next login. */
+  players: { name: string; hasPin: boolean }[];
   user: User | null;
 }
 
+/** A player as the admin sees them. */
+export interface Player extends User {
+  hasPin: boolean;
+}
+
 /**
- * No personal passwords: logging in is picking a name (a new name creates that player), plus the
+ * Logging in is your name and PIN (a new name creates that player with the PIN typed), plus the
  * table's shared password if the server has one.
  */
 export const auth = {
-  /** `server` checks an address before switching to it. */
-  status: async (server?: string, password: string = tablePassword()) => {
+  status: async (password: string = tablePassword()) => {
     try {
-      return await rpc<AuthStatus>('auth_status', { password }, server);
+      return await rpc<AuthStatus>('auth_status', { password });
     } catch (e) {
       throw toApiError(e, 'auth_status');
     }
   },
-  async login(username: string, password: string = tablePassword()): Promise<User> {
-    const r = await call<{ token: string; user: User }>('auth_login', { username, password });
+  async login(username: string, pin: string, password: string = tablePassword()): Promise<User> {
+    const r = await call<{ token: string; user: User }>('auth_login', { username, pin, password });
     setToken(r.token);
     setTablePassword(password);
     return r.user;
@@ -207,6 +221,11 @@ export const auth = {
     await call<void>('auth_logout').catch(() => {});
     setToken(null);
   },
+  setPin: (current: string, pin: string) => call<void>('auth_set_pin', { current, pin }),
+  /** Admin only. */
+  players: () => call<Player[]>('users_list'),
+  /** Admin only: they choose a new PIN at their next login. */
+  resetPin: (userId: number) => call<void>('user_reset_pin', { userId }),
 };
 
 // ---------------------------------------------------------------- campaigns

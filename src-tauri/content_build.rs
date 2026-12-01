@@ -1,6 +1,6 @@
 // Bakes every file under ../content (classes, spell collections, Class info pages) into the
 // executable: OUT_DIR/content.rs lists them as (relative path, bytes) pairs. Included by both
-// src-tauri/build.rs and server/build.rs.
+// src-tauri/build.rs and server/build.rs; the server also bakes ../dist (the web client) this way.
 use std::{env, fs, path::Path};
 
 fn collect(dir: &Path, root: &Path, out: &mut Vec<(String, String)>) {
@@ -20,7 +20,13 @@ fn collect(dir: &Path, root: &Path, out: &mut Vec<(String, String)>) {
 }
 
 pub fn bake_content() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("content");
+    bake_dir("content", "content.rs", "Built-in content: (path under content/, file bytes).");
+}
+
+/// Writes OUT_DIR/`out` listing every file under ../`dir` as `pub static FILES`. A missing folder
+/// gives an empty list.
+pub fn bake_dir(dir: &str, out: &str, doc: &str) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(dir);
     println!("cargo:rerun-if-changed={}", root.display());
     let mut files = Vec::new();
     collect(&root, &root, &mut files);
@@ -31,6 +37,6 @@ pub fn bake_content() {
         .iter()
         .map(|(rel, abs)| format!("    ({rel:?}, include_bytes!({abs:?})),\n"))
         .collect();
-    let code = format!("/// Built-in content: (path under content/, file bytes).\npub static FILES: &[(&str, &[u8])] = &[\n{body}];\n");
-    fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("content.rs"), code).unwrap();
+    let code = format!("/// {doc}\npub static FILES: &[(&str, &[u8])] = &[\n{body}];\n");
+    fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join(out), code).unwrap();
 }

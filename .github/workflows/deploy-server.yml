@@ -1,4 +1,5 @@
-# Every push to main that touches the server builds, tests and deploys it on the home server.
+# Every push to main that touches the server or the app builds, tests and deploys it on the home
+# server. The server binary carries the web client (dist/), so both go live together.
 # Runs on the self-hosted runner (as root) inside the Proxmox container (see deploy/README.md), so nothing on
 # your network has to be reachable from the internet: the runner calls out to GitHub, not the other way.
 name: Deploy server
@@ -12,6 +13,16 @@ on:
       - src-tauri/src/seed.rs
       - src-tauri/content_build.rs
       - content/**
+      - srd/raw/**
+      - src-tauri/src/srd.rs
+      - src/**
+      - shared/**
+      - public/**
+      - index.html
+      - package.json
+      - package-lock.json
+      - vite.config.ts
+      - tsconfig.json
       - deploy/**
       - .github/workflows/deploy-server.yml
   workflow_dispatch: # "Run workflow" button on GitHub, for redeploying by hand
@@ -37,6 +48,20 @@ jobs:
 
       - name: Put cargo on PATH
         run: echo "/root/.cargo/bin" >> "$GITHUB_PATH"
+
+      # Downloads Node into the runner's tool cache; nothing to install on the container.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build the web client
+        run: |
+          npm ci
+          npm run build:web
+
+      - name: Test the app's rules
+        run: node --disable-warning=ExperimentalWarning --test "tests/**/*.test.ts"
 
       - name: Test
         run: cargo test --locked --manifest-path server/Cargo.toml

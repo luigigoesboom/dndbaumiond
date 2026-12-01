@@ -1,5 +1,6 @@
 // The bridge to the Tauri shell. Uses the global API injected by `withGlobalTauri`
-// (src-tauri/tauri.conf.json), so no @tauri-apps npm packages are needed.
+// (src-tauri/tauri.conf.json), so no @tauri-apps npm packages are needed. The same app also runs
+// in a browser (served by the multiplayer server); `isDesktop` tells them apart.
 
 interface TauriGlobal {
   core: { invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> };
@@ -12,9 +13,12 @@ declare global {
   }
 }
 
+/** Running in the exe (true) or in a browser tab (false). */
+export const isDesktop = !!window.__TAURI__;
+
 function tauri(): TauriGlobal {
   const t = window.__TAURI__;
-  if (!t) throw new Error('DnD Baumiond runs as a desktop app: start it with `npm run dev`, not in a browser tab.');
+  if (!t) throw new Error('That only works in the desktop app');
   return t;
 }
 
@@ -31,9 +35,17 @@ export function onAppClose(flush: () => Promise<void>): () => void {
   return () => beforeClose.delete(flush);
 }
 
+const flushAll = () => Promise.allSettled([...beforeClose].map((flush) => flush()));
+
 // The shell holds the window open on close and emits this; it closes anyway after a few seconds.
 if (window.__TAURI__) {
   void window.__TAURI__.event.listen('close-requested', () => {
-    void Promise.allSettled([...beforeClose].map((flush) => flush())).then(() => invoke('close_window'));
+    void flushAll().then(() => invoke('close_window'));
+  });
+} else {
+  // A browser can't be held open, so save as soon as the tab is hidden (switched away, or about
+  // to close). Pages with unsaved edits also ask before closing; see useCharacterDoc.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void flushAll();
   });
 }

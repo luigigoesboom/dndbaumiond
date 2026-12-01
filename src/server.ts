@@ -1,9 +1,10 @@
-// The connection to the multiplayer server (server/ in the repo): its address, the login
-// token, and `rpc` for calling its commands. Both are remembered on this computer.
+// The connection to the multiplayer server (server/ in the repo): its address (fixed), the login
+// token (remembered on this computer), and `rpc` for calling its commands.
 
-const SERVER_KEY = 'dnd.server';
+/** The table's server, built into the app. Players can't change it. */
+export const SERVER = 'https://dnd.baumiweb.org';
+const DEV_SERVER = 'http://localhost:8787'; // what `npm run dev` starts
 const TOKEN_KEY = 'dnd.token';
-const DEFAULT_SERVER = 'http://localhost:8787';
 
 export interface User {
   id: number;
@@ -19,15 +20,13 @@ export interface ServerError {
   current?: unknown;
 }
 
-/** "myserver:8787" → "http://myserver:8787" (no trailing slash). */
-export function normalizeServer(input: string): string {
-  let url = input.trim().replace(/\/+$/, '');
-  if (url && !/^https?:\/\//i.test(url)) url = `http://${url}`;
-  return url;
-}
-
-export const serverUrl = (): string => localStorage.getItem(SERVER_KEY) || DEFAULT_SERVER;
-export const setServerUrl = (url: string) => localStorage.setItem(SERVER_KEY, normalizeServer(url));
+/**
+ * The exe always talks to SERVER (a development build to the local server instead). In a browser
+ * the app came from the server itself, so it's this page's own address (in development, Vite
+ * passes /api on to the local server).
+ */
+export const serverUrl = (): string =>
+  window.__TAURI__ ? (import.meta.env.DEV ? DEV_SERVER : SERVER) : window.location.origin;
 
 /** The table's shared password (if the server has one), remembered so switching player is one click. */
 const PASSWORD_KEY = 'dnd.tablePassword';
@@ -48,7 +47,8 @@ export function onLoggedOut(fn: () => void): () => void {
 }
 
 /** Calls a server command. Rejects with a ServerError (status 0 when the server can't be reached). */
-export async function rpc<T>(command: string, args: Record<string, unknown> = {}, server = serverUrl()): Promise<T> {
+export async function rpc<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
+  const server = serverUrl();
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const t = token();
   if (t) headers.Authorization = `Bearer ${t}`;

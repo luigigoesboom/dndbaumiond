@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterSummary } from '../shared/character.ts';
-import { api, campaigns as campaignApi, characterFiles, type Campaign, type Role } from './api.ts';
+import { api, auth, campaigns as campaignApi, characterFiles, type Campaign, type Player, type Role } from './api.ts';
 import { initials } from './format.ts';
 import { PlusIcon, TrashIcon } from './icons.tsx';
 import { useLive } from './live.ts';
@@ -217,15 +217,112 @@ function CampaignSection({
 
 function AccountBar() {
   const { user, server, logout } = useSession();
+  const [panel, setPanel] = useState<'pin' | 'players' | null>(null);
+  const toggle = (p: 'pin' | 'players') => setPanel((cur) => (cur === p ? null : p));
   return (
-    <div className="account-bar">
-      <span>
-        Playing as <strong>{user.username}</strong>
-        {user.isAdmin && <span className="role-tag dm">Admin</span>} <span className="muted">on {server}</span>
-      </span>
-      <button type="button" className="link-button" onClick={() => void logout()}>
-        Switch player
-      </button>
+    <>
+      <div className="account-bar">
+        <span>
+          Playing as <strong>{user.username}</strong>
+          {user.isAdmin && <span className="role-tag dm">Admin</span>} <span className="muted">on {server}</span>
+        </span>
+        <button type="button" className="link-button" aria-expanded={panel === 'pin'} onClick={() => toggle('pin')}>
+          Change PIN
+        </button>
+        {user.isAdmin && (
+          <button type="button" className="link-button" aria-expanded={panel === 'players'} onClick={() => toggle('players')}>
+            Players
+          </button>
+        )}
+        <button type="button" className="link-button" onClick={() => void logout()}>
+          Switch player
+        </button>
+      </div>
+      {panel === 'pin' && <ChangePin onDone={() => setPanel(null)} />}
+      {panel === 'players' && <PlayerAdmin />}
+    </>
+  );
+}
+
+const digits = (v: string) => v.replace(/\D/g, '').slice(0, 8);
+
+function ChangePin({ onDone }: { onDone: () => void }) {
+  const [current, setCurrent] = useState('');
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="campaign-manage"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError(null);
+        auth.setPin(current, pin).then(onDone, (err) => {
+          setError(message(err));
+          setBusy(false);
+        });
+      }}
+    >
+      <div className="inline-form">
+        <input type="password" inputMode="numeric" autoComplete="off" value={current} onChange={(e) => setCurrent(digits(e.target.value))} placeholder="Current PIN" aria-label="Current PIN" />
+        <input type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(digits(e.target.value))} placeholder="New PIN (4–8 digits)" aria-label="New PIN" />
+        <button type="submit" className="outline-button small" disabled={busy || pin.length < 4}>
+          Change PIN
+        </button>
+      </div>
+      {error && (
+        <p className="error small" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** Admin: everyone on the server, with a reset for forgotten PINs. */
+function PlayerAdmin() {
+  const { user } = useSession();
+  const [players, setPlayers] = useState<Player[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => {
+    auth.players().then(setPlayers, (e) => setError(message(e)));
+  }, []);
+  useEffect(load, [load]);
+
+  return (
+    <div className="campaign-manage">
+      <p className="hint">A reset logs that player out everywhere; they choose a new PIN at their next login.</p>
+      {error && (
+        <p className="error small" role="alert">
+          {error}
+        </p>
+      )}
+      {players && (
+        <ul className="member-list">
+          {players.map((p) => (
+            <li key={p.id}>
+              <span className="member-name">
+                {p.username}
+                {p.isAdmin && <span className="role-tag dm">Admin</span>}
+                {!p.hasPin && <span className="access-tag">No PIN yet</span>}
+              </span>
+              {p.id !== user.id && p.hasPin && (
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() =>
+                    window.confirm(`Reset ${p.username}'s PIN? They're logged out and choose a new one next time.`) &&
+                    void auth.resetPin(p.id).then(load, (e) => setError(message(e)))
+                  }
+                >
+                  Reset PIN
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

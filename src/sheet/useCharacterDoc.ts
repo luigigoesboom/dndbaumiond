@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Character, CharacterAccess, CharacterRecord } from '../../shared/character.ts';
 import { api, ApiError } from '../api.ts';
-import { onAppClose } from '../desktop.ts';
+import { isDesktop, onAppClose } from '../desktop.ts';
 import { useLive } from '../live.ts';
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error' | 'conflict';
@@ -156,7 +156,15 @@ export function useCharacterDoc(id: number) {
         if (dirty()) await new Promise((r) => setTimeout(r, 50));
       }
     });
+    // In a browser, closing the tab with unsaved edits asks first (and starts saving meanwhile).
+    const beforeUnload = (e: BeforeUnloadEvent) => {
+      if (!dirty() || !canEdit.current || conflict.current) return;
+      void flush();
+      e.preventDefault();
+    };
+    if (!isDesktop) window.addEventListener('beforeunload', beforeUnload);
     return () => {
+      window.removeEventListener('beforeunload', beforeUnload);
       offClose();
       clearTimeout(debounce.current);
       clearTimeout(retry.current);

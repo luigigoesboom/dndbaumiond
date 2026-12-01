@@ -11,6 +11,9 @@ export default defineConfig({
     strictPort: true,
     // Native file events were being missed on this Windows setup (stale modules after edits);
     // polling a project this small is cheap and reliable. src-tauri is cargo's business.
-    watch: { usePolling: true, interval: 250, ignored: ['**/src-tauri/**'] },
+    watch: { usePolling: true, interval: 250, ignored: ['**/src-tauri/**', '**/server/**'] },
+    // The web client calls its own address; in development that's Vite, so pass /api on to the
+    // local server (npm run dev:server), WebSocket included.
+    proxy: { '/api': { target: 'http://localhost:8787', ws: true } },
   },
 });

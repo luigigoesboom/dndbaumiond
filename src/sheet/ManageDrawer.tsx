@@ -95,7 +95,7 @@ export function ManageDrawer({
       raceBonuses: zeroAbilities(),
     }));
   }
-  const [exported, setExported] = useState<{ path?: string; error?: string; busy?: boolean } | null>(null);
+  const [exported, setExported] = useState<{ path?: string | null; error?: string; busy?: boolean } | null>(null);
   async function exportJson() {
     setExported({ busy: true });
     try {
@@ -252,6 +252,11 @@ export function ManageDrawer({
         <button type="button" className="outline-button" onClick={exportJson} disabled={exported?.busy}>
           {exported?.busy ? 'Exporting…' : 'Export to .json'}
         </button>
+        {exported?.path === null && (
+          <span className="hint" role="status">
+            Downloaded.
+          </span>
+        )}
         {exported?.path && (
           <span className="hint" role="status">
             Saved to <code>{exported.path}</code>{' '}

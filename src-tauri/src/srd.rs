@@ -1,5 +1,5 @@
-//! The raw 5e-bits SRD JSON, compiled into the executable. The SRD stays local to the exe
-//! (it never changes), so the multiplayer server doesn't need it.
+//! The raw 5e-bits SRD JSON, compiled into the executable. The exe reads it locally; the server
+//! includes this file too and hands it to the web client (the srd_files command).
 
 macro_rules! srd_files {
     ($($ruleset:literal: [$($name:literal),*]),*) => {
