@@ -129,6 +129,35 @@ const MIGRATIONS: &[&str] = &[
     DELETE FROM sessions;
     UPDATE users SET password_hash = '';
     ",
+    // v10: notes (server/src/notes.rs). A note belongs to a character or to a campaign.
+    r"
+    CREATE TABLE notes (
+      id           INTEGER PRIMARY KEY,
+      author_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+      character_id INTEGER REFERENCES characters (id) ON DELETE CASCADE,
+      campaign_id  INTEGER REFERENCES campaigns (id) ON DELETE CASCADE,
+      title        TEXT NOT NULL DEFAULT '',
+      body         TEXT NOT NULL DEFAULT '',
+      images       TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(images)),
+      share_all    INTEGER NOT NULL DEFAULT 0,
+      created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at   TEXT NOT NULL DEFAULT (datetime('now')),
+      CHECK ((character_id IS NULL) <> (campaign_id IS NULL))
+    );
+    CREATE INDEX notes_character ON notes (character_id);
+    CREATE INDEX notes_campaign ON notes (campaign_id);
+    CREATE INDEX notes_author ON notes (author_id);
+    CREATE TABLE note_shares (
+      note_id INTEGER NOT NULL REFERENCES notes (id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+      PRIMARY KEY (note_id, user_id)
+    );
+    CREATE TABLE note_reads (
+      note_id INTEGER NOT NULL REFERENCES notes (id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+      PRIMARY KEY (note_id, user_id)
+    );
+    ",
 ];
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {

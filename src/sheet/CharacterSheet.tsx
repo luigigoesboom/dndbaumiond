@@ -1,4 +1,5 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { NotesPanel } from '../notes/NotesPanel.tsx';
 import { useShareRolls } from '../roll/RollContext.tsx';
 import { useCatalog } from '../srd.ts';
 import { AbilityScores } from './AbilityScores.tsx';
@@ -44,7 +45,7 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
-function SheetTabs({ locked, ...props }: SheetProps & { locked: boolean }) {
+function SheetTabs({ locked, notes, ...props }: SheetProps & { locked: boolean; notes: ReactNode }) {
   const [tab, setTab] = useState<TabId>('actions');
   const base = useId();
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
@@ -79,6 +80,7 @@ function SheetTabs({ locked, ...props }: SheetProps & { locked: boolean }) {
         ))}
       </div>
       <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${tab}`} className="tab-panel">
+        {tab === 'notes' && notes}
         <Lock locked={locked}>{current.render(props)}</Lock>
       </div>
     </section>
@@ -153,7 +155,11 @@ export function CharacterSheet({ id, onBack }: { id: number; onBack: () => void 
                 <DefensesConditions {...props} />
               </div>
             </Lock>
-            <SheetTabs {...props} locked={locked} />
+            <SheetTabs
+              {...props}
+              locked={locked}
+              notes={access.isOwner ? <NotesPanel scope={{ characterId: id }} sharedIn={access.campaignId} /> : null}
+            />
           </div>
         </div>
       </div>

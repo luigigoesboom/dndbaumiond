@@ -18,7 +18,9 @@ export interface SharedRoll {
 export type LiveEvent =
   | { type: 'refresh' }
   | { type: 'character'; id: number; version: number; by: number }
-  | { type: 'roll'; roll: SharedRoll };
+  | { type: 'roll'; roll: SharedRoll }
+  /** A note shared with you changed; `shared: true` = it's new to you (with what to show). */
+  | { type: 'note'; id: number; campaignId: number | null; shared: boolean; title?: string; by?: string; imageId?: number | null };
 
 type Listener = (event: LiveEvent) => void;
 const listeners = new Set<Listener>();

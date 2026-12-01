@@ -64,6 +64,12 @@ Everyone connects to one server, **https://dnd.baumiweb.org**, with either clien
 - **Rolls** on a campaign character's sheet go to the whole table's roll log, live.
 - **Libraries** (custom classes, spells, Class info) are shared: everyone reads, the admin and DMs edit
   (players don't see the edit buttons).
+- **Notes:** text and pictures (paste, drop or choose). Players keep notes per character (the sheet's Notes
+  tab); every campaign has a Notes page too, where the DM prepares handouts. Notes are private, even from
+  the DM and the admin, until their author shares them with chosen members of the campaign or everyone in
+  it. Shared notes stay live (edits show up, unticking someone takes it back); recipients get a pop-up
+  and an unread count next to the campaign's Notes. Pictures are only readable by people who can see a
+  note, sheet or Class info that uses them.
 - **Character pictures:** click the portrait at the top of a sheet, or drop / paste an image onto it. It
   shows on the sheet and in the character list, and goes along in exports.
 

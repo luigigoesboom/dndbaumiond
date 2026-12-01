@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterSummary } from '../shared/character.ts';
-import { api, auth, campaigns as campaignApi, characterFiles, type Campaign, type Player, type Role } from './api.ts';
+import { api, auth, campaigns as campaignApi, characterFiles, notes as notesApi, type Campaign, type Player, type Role } from './api.ts';
 import { isDesktop } from './desktop.ts';
 import { Portrait } from './Portrait.tsx';
 import { APP_DOWNLOAD } from './server.ts';
@@ -132,6 +132,8 @@ function CampaignSection({
   onCreate,
   onError,
   onChanged,
+  unread,
+  onNotes,
 }: {
   campaign: Campaign;
   characters: CharacterSummary[];
@@ -142,6 +144,9 @@ function CampaignSection({
   onCreate: (campaignId: number) => void;
   onError: (msg: string) => void;
   onChanged: () => void;
+  /** Notes shared with you here that you haven't opened. */
+  unread: number;
+  onNotes: () => void;
 }) {
   const [managing, setManaging] = useState(false);
   const isDm = campaign.role === 'dm';
@@ -158,6 +163,14 @@ function CampaignSection({
           </p>
         </div>
         <div className="head-actions">
+          <button type="button" className="link-button" onClick={onNotes}>
+            Notes
+            {unread > 0 && (
+              <span className="unread-count" aria-label={`${unread} new`}>
+                {unread}
+              </span>
+            )}
+          </button>
           {isDm ? (
             <button type="button" className="link-button" aria-expanded={managing} onClick={() => setManaging((m) => !m)}>
               {managing ? 'Done' : 'Manage'}
@@ -370,12 +383,25 @@ export function CharacterList({
   onClasses,
   onSpells,
   onInfo,
+  onNotes,
 }: {
   onOpen: (id: number) => void;
   onClasses: () => void;
   onSpells: () => void;
   onInfo: () => void;
+  onNotes: (campaignId: number) => void;
 }) {
+  const [unread, setUnread] = useState<Map<number, number>>(new Map());
+  const loadUnread = useCallback(() => {
+    notesApi.unread().then(
+      (rows) => setUnread(new Map(rows.map((r) => [r.campaignId, r.count]))),
+      () => {},
+    );
+  }, []);
+  useEffect(loadUnread, [loadUnread]);
+  useLive((e) => {
+    if (e.type === 'note' || e.type === 'refresh') loadUnread();
+  });
   const [characters, setCharacters] = useState<CharacterSummary[] | null>(null);
   const [campaignList, setCampaignList] = useState<Campaign[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -496,6 +522,8 @@ export function CharacterList({
               onCreate={(id) => void create(id)}
               onError={onError}
               onChanged={load}
+              unread={unread.get(k.id) ?? 0}
+              onNotes={() => onNotes(k.id)}
             />
           ))}
 

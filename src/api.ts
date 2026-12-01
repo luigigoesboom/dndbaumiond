@@ -228,6 +228,45 @@ export const auth = {
   resetPin: (userId: number) => call<void>('user_reset_pin', { userId }),
 };
 
+// ---------------------------------------------------------------- notes
+
+/** A note: text and pictures, private to its author until shared (server/src/notes.rs). */
+export interface Note {
+  id: number;
+  authorId: number;
+  authorName: string | null;
+  /** Exactly one of these: a character's note, or a campaign note. */
+  characterId: number | null;
+  campaignId: number | null;
+  /** The campaign it can be shared in (the character's current one); null = can't be shared. */
+  sharedIn: number | null;
+  title: string;
+  body: string;
+  images: number[];
+  mine: boolean;
+  shareAll: boolean;
+  /** Who it's shared with (only filled in for the author). */
+  sharedWith: number[];
+  /** Shared with you and not opened yet. */
+  unread: boolean;
+  updatedAt: string;
+}
+
+export type NoteScope = { characterId: number } | { campaignId: number };
+
+export const notes = {
+  /** Your notes in the scope, and what others shared with you in the same campaign. */
+  list: (scope: NoteScope) => call<{ mine: Note[]; shared: Note[] }>('notes_list', scope),
+  /** Unread shared notes per campaign. */
+  unread: () => call<{ campaignId: number; count: number }[]>('notes_unread'),
+  create: (scope: NoteScope, title = '') => call<Note>('note_create', { ...scope, title }),
+  save: (n: Pick<Note, 'id' | 'title' | 'body' | 'images'>) =>
+    call<Note>('note_update', { id: n.id, title: n.title, body: n.body, images: n.images }),
+  remove: (id: number) => call<void>('note_delete', { id }),
+  share: (id: number, all: boolean, userIds: number[]) => call<Note>('note_share', { id, all, userIds }),
+  markRead: (id: number) => call<void>('note_read', { id }),
+};
+
 // ---------------------------------------------------------------- campaigns
 
 export type Role = 'dm' | 'player';
