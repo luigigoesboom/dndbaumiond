@@ -88,6 +88,20 @@ Everyone connects to one server, **https://dnd.baumiweb.org**, with either clien
   scores by standard array, point buy, 4d6 rolls or by hand, with a suggestion for the class and the 2024
   background +2/+1; languages, alignment, personality and backstory; then a review with HP, AC, saves and
   skills. The draft is kept if you leave; "skip the builder" still gives a blank sheet.
+- **Levelling up:** "Level up" on the sheet shows what the next level brings (hit points by average or a
+  rolled die, new class features, a higher proficiency bonus, new spell slots and spells to learn) and
+  asks for the choices: an ability score improvement (+2, +1/+1, or a feat) and the subclass when it's
+  due. Rules in `shared/levelUp.ts`.
+- **Equipment:** SRD armour, weapons, gear and packs (`shared/equipment.ts`). "From the gear list" on the
+  Inventory tab adds them; weapons can add their attack (to-hit and proficiency worked out). AC can be
+  **Auto**: worked out from the equipped armour and shield, including Unarmored Defense (click the label
+  under the AC shield to switch; existing characters stay typed in). The builder has an equipment step
+  with a suggested kit per class.
+- **Party & initiative:** each campaign's party screen shows every character (HP bar with quick damage /
+  heal, AC, initiative, passives, spell slots, conditions, death saves), live. The DM runs initiative
+  there: the party joins, monsters are added in batches with HP and AC (and can be hidden from the
+  players), everyone rolls, and "Next turn" steps through rounds. Players see a banner on their sheet
+  ("It's your turn!", "you're next") and can roll their own initiative (`server/src/party.rs`).
 - **A little colour:** classes have colours (portraits and the class name), campaigns get one each.
 - **Character pictures:** click the portrait at the top of a sheet, or drop / paste an image onto it. It
   shows on the sheet and in the character list, and goes along in exports.

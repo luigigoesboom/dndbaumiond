@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Character, HitPoints } from '../../shared/character.ts';
+import { armorClassFromGear } from '../../shared/equipment.ts';
 import { applyDamage, applyHealing, formatMod, initiative, proficiencyBonus, withHp } from '../../shared/rules.ts';
 import { CloseIcon } from '../icons.tsx';
 import { NumberInput, RollButton, Tally, TextArea } from './fields.tsx';
@@ -121,18 +122,38 @@ export function InitiativeBox({ c }: Pick<SheetProps, 'c'>) {
   );
 }
 
+/**
+ * Armour class: worked out from the equipped armour and shield ("auto", hover for how), or typed
+ * in. The small label under the number switches between the two.
+ */
 export function ArmorClassShield({ c, update }: Omit<SheetProps, 'catalog'>) {
   const set = fieldSetter(update);
+  const auto = c.acAuto ? armorClassFromGear(c) : null;
+  const toggle = () =>
+    update((prev) => (prev.acAuto ? { ...prev, acAuto: false, armorClass: armorClassFromGear(prev).ac } : { ...prev, acAuto: true }));
   return (
-    <label className="ac-shield">
+    <div className="ac-shield" title={auto ? `From your equipped gear: ${auto.parts.join(' + ')}` : undefined}>
       <svg className="ac-shape" viewBox="0 0 100 116" aria-hidden="true" focusable="false">
         <path d="M50 4 L94 18 V58 C94 84 74 102 50 112 C26 102 6 84 6 58 V18 Z" />
         <path className="inner" d="M50 11 L87 23 V58 C87 80 70 96 50 105 C30 96 13 80 13 58 V23 Z" />
       </svg>
       <span className="ac-top">Armor</span>
-      <NumberInput min={0} value={c.armorClass} onChange={set('armorClass')} aria-label="Armor class" />
-      <span className="ac-bottom">Class</span>
-    </label>
+      {auto ? (
+        <output className="ac-value" aria-label={`Armor class ${auto.ac}: ${auto.parts.join(', ')}`}>
+          {auto.ac}
+        </output>
+      ) : (
+        <NumberInput min={0} value={c.armorClass} onChange={set('armorClass')} aria-label="Armor class" />
+      )}
+      <button
+        type="button"
+        className={`ac-bottom ac-mode${auto ? ' on' : ''}`}
+        onClick={toggle}
+        title={auto ? 'Worked out from your equipped armour and shield. Click to type it in yourself.' : 'Typed in. Click to work it out from your equipped armour and shield.'}
+      >
+        {auto ? 'Auto' : 'Class'}
+      </button>
+    </div>
   );
 }
 

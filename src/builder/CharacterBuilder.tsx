@@ -17,6 +17,7 @@ import {
   type BuilderChoices,
   type ScoreRoll,
 } from '../../shared/builder.ts';
+import { ARMOR, armorClassFromGear, EMPTY_KIT, findArmor, PACKS, proficientWith, suggestedKit, WEAPONS, type Kit } from '../../shared/equipment.ts';
 import { ABILITIES, ABILITY_NAMES, abilityMod, formatMod, proficiencyBonus, SKILLS, type Ability, type SkillKey } from '../../shared/rules.ts';
 import { LINEAGE_TERM, RULESET_LABEL, type Ruleset, type SrdBackground, type SrdClass, type SrdLineage } from '../../shared/srd.ts';
 import { api, campaigns as campaignApi, type Campaign } from '../api.ts';
@@ -47,7 +48,8 @@ const blurb = (cls: SrdClass) =>
   Object.entries(CLASS_BLURB).find(([k]) => cls.index.includes(k))?.[1] ?? (cls.custom ? 'A custom class from your table’s library.' : '');
 
 type Method = 'standard' | 'pointbuy' | 'roll' | 'manual';
-type Step = 'start' | 'class' | 'background' | 'species' | 'abilities' | 'details' | 'review';
+type Step = 'start' | 'class' | 'background' | 'species' | 'abilities' | 'equipment' | 'details' | 'review';
+type KitMode = 'suggested' | 'custom' | 'none';
 
 interface Draft {
   choices: BuilderChoices;
@@ -56,10 +58,12 @@ interface Draft {
   rolls: ScoreRoll[];
   assign: Partial<Record<Ability, number>>;
   campaignId: number | null;
+  kitMode: KitMode;
+  customKit: Kit;
 }
 
 function freshDraft(campaignId: number | null): Draft {
-  return { choices: emptyChoices('2024'), method: 'standard', rolls: [], assign: {}, campaignId };
+  return { choices: emptyChoices('2024'), method: 'standard', rolls: [], assign: {}, campaignId, kitMode: 'suggested', customKit: EMPTY_KIT };
 }
 
 function loadDraft(campaignId: number | null): Draft {
@@ -100,7 +104,15 @@ export function CharacterBuilder({ campaignId: initialCampaign, onCreated, onCan
   const [error, setError] = useState<string | null>(null);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const catalog = useCatalog(draft.choices.ruleset);
-  const choices: BuilderChoices = useMemo(() => ({ ...draft.choices, scores: scoresFrom(draft) }), [draft]);
+  const className = catalog?.classes.find((c) => c.index === draft.choices.classIndex)?.name ?? '';
+  const choices: BuilderChoices = useMemo(
+    () => ({
+      ...draft.choices,
+      scores: scoresFrom(draft),
+      kit: draft.kitMode === 'none' ? null : draft.kitMode === 'custom' ? draft.customKit : suggestedKit(className),
+    }),
+    [draft, className],
+  );
   const { cls, background, lineage } = picked(choices, catalog);
   const term = LINEAGE_TERM[choices.ruleset];
 
@@ -121,6 +133,7 @@ export function CharacterBuilder({ campaignId: initialCampaign, onCreated, onCan
     { id: 'background', label: 'Background', done: !!background },
     { id: 'species', label: term, done: !!lineage },
     { id: 'abilities', label: 'Abilities', done: abilitiesDone(draft, choices, background) },
+    { id: 'equipment', label: 'Equipment', done: !!cls },
     { id: 'details', label: 'Details', done: !!choices.alignment || !!choices.backstory.trim() },
     { id: 'review', label: 'Review', done: false },
   ];
@@ -236,6 +249,9 @@ export function CharacterBuilder({ campaignId: initialCampaign, onCreated, onCan
           />
         )}
         {step === 'abilities' && <AbilitiesStep draft={draft} choices={choices} cls={cls} background={background} lineage={lineage} setD={setD} set={set} />}
+        {step === 'equipment' && (
+          <EquipmentStep draft={draft} choices={choices} catalog={catalog} className={className} setD={setD} />
+        )}
         {step === 'details' && <DetailsStep choices={choices} set={set} known={catalog?.languages ?? []} raceLanguages={lineage?.languages ?? []} />}
         {step === 'review' && <ReviewStep draft={draft} choices={choices} catalogReady={!!catalog} campaigns={campaigns} onGo={(id) => setStep(id)} />}
       </div>
@@ -273,6 +289,134 @@ function abilitiesDone(d: Draft, choices: BuilderChoices, bg: SrdBackground | un
 }
 
 // ---------------------------------------------------------------- steps
+
+function EquipmentStep({
+  draft,
+  choices,
+  catalog,
+  className,
+  setD,
+}: {
+  draft: Draft;
+  choices: BuilderChoices;
+  catalog: ReturnType<typeof useCatalog>;
+  className: string;
+  setD: (p: Partial<Draft>) => void;
+}) {
+  const preview = buildCharacter(choices, catalog);
+  const ac = armorClassFromGear(preview);
+  const kit = draft.customKit;
+  const setKit = (patch: Partial<Kit>) => setD({ customKit: { ...kit, ...patch } });
+  const suggested = suggestedKit(className);
+  const armorList = ARMOR.filter((a) => a.category !== 'shield');
+  const allowed = (cat: string) => preview.proficiencies.armor.toLowerCase().includes(cat) || /all armor/i.test(preview.proficiencies.armor);
+  return (
+    <>
+      <StepIntro title="Starting equipment">
+        What you carry on day one. Armour and a shield go on straight away and set your AC; weapons get their attacks on the Actions tab.
+      </StepIntro>
+      <div className="builder-toggle" role="radiogroup" aria-label="Equipment">
+        {(
+          [
+            ['suggested', className ? `Suggested ${className} kit` : 'Suggested kit'],
+            ['custom', 'Choose my own'],
+            ['none', 'Nothing (buy it later)'],
+          ] as [KitMode, string][]
+        ).map(([m, label]) => (
+          <button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={draft.kitMode === m}
+            onClick={() => setD(m === 'custom' && draft.kitMode !== 'custom' ? { kitMode: m, customKit: suggested } : { kitMode: m })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {draft.kitMode === 'custom' && (
+        <div className="builder-detail">
+          <div className="builder-kit-row">
+            <label className="field">
+              <span className="field-label">Armour</span>
+              <select value={kit.armor ?? ''} onChange={(e) => setKit({ armor: e.target.value || null })}>
+                <option value="">None</option>
+                {armorList.map((a) => (
+                  <option key={a.name} value={a.name}>
+                    {a.name} (AC {a.ac}
+                    {a.category === 'light' ? ' + Dex' : a.category === 'medium' ? ' + Dex max 2' : ''}){allowed(a.category) ? '' : ' · not proficient'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="gear-option">
+              <input type="checkbox" checked={kit.shield} onChange={(e) => setKit({ shield: e.target.checked })} /> Shield (+2 AC)
+              {!allowed('shield') && <span className="gear-warn"> · not proficient</span>}
+            </label>
+            <label className="field">
+              <span className="field-label">Pack</span>
+              <select value={kit.pack ?? ''} onChange={(e) => setKit({ pack: e.target.value || null })}>
+                <option value="">None</option>
+                {Object.keys(PACKS).map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="field">
+            <span className="field-label">Weapons ({kit.weapons.length})</span>
+            <div className="builder-chips">
+              {[...WEAPONS]
+                .sort((a, b) => Number(proficientWith(preview, b)) - Number(proficientWith(preview, a)))
+                .map((w) => {
+                  const on = kit.weapons.includes(w.name);
+                  const prof = proficientWith(preview, w);
+                  return (
+                    <button
+                      key={w.name}
+                      type="button"
+                      className={`builder-chip${prof ? '' : ' unproficient'}`}
+                      aria-pressed={on}
+                      onClick={() => setKit({ weapons: on ? kit.weapons.filter((x) => x !== w.name) : [...kit.weapons, w.name] })}
+                      title={prof ? undefined : 'Not proficient: no proficiency bonus to hit'}
+                    >
+                      {w.name}
+                      <span className="builder-chip-sub">{w.damage}</span>
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {choices.kit && (
+        <div className="builder-detail">
+          <h3>You start with</h3>
+          <ul className="builder-kit-list">
+            {choices.kit.armor && <li>{choices.kit.armor} (worn)</li>}
+            {choices.kit.shield && <li>Shield (carried)</li>}
+            {choices.kit.weapons.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+            {choices.kit.extras.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+            {choices.kit.pack && <li>{choices.kit.pack}: {(PACKS[choices.kit.pack] ?? []).map(([n]) => n).slice(0, 5).join(', ')}…</li>}
+          </ul>
+          <p>
+            <strong>Armour class {ac.ac}</strong> <span className="hint">({ac.parts.join(' + ')})</span>
+            {choices.kit.armor && findArmor(choices.kit.armor)?.strength ? (
+              <span className="hint"> · {choices.kit.armor} wants Strength {findArmor(choices.kit.armor)!.strength}</span>
+            ) : null}
+          </p>
+        </div>
+      )}
+      {!choices.kit && <p className="hint">Your AC will be {ac.ac} ({ac.parts.join(' + ')}). Add gear later on the sheet’s Inventory tab, from the gear list.</p>}
+    </>
+  );
+}
 
 function StepIntro({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -939,7 +1083,7 @@ function ReviewStep({
         </header>
         <div className="builder-stats">
           <Stat label="Hit points" value={c.hp.max} />
-          <Stat label="Armour class" value={c.armorClass} hint="unarmoured" />
+          <Stat label="Armour class" value={c.armorClass} hint={armorClassFromGear(c).parts[0]} />
           <Stat label="Speed" value={`${c.speed} ft`} />
           <Stat label="Proficiency" value={formatMod(proficiencyBonus(c.level))} />
           <Stat label="Hit Dice" value={`${c.level}d${c.hitDice.die}`} />
@@ -980,7 +1124,13 @@ function ReviewStep({
           </div>
         </dl>
         {cls?.spellcastingAbility && <p className="hint">You cast spells with {ABILITY_NAMES[cls.spellcastingAbility]}: pick your spells on the sheet’s Spells tab.</p>}
-        <p className="hint">Add armour, weapons and gear on the sheet’s Inventory tab; your AC is set as if unarmoured.</p>
+        {c.inventory.length > 0 ? (
+          <p className="hint">
+            {c.inventory.length} items in your inventory{c.attacks.length ? `, ${c.attacks.length} attacks on the Actions tab` : ''}. Your AC follows your equipped armour.
+          </p>
+        ) : (
+          <p className="hint">No gear yet: add some later on the Inventory tab, from the gear list.</p>
+        )}
       </article>
     </>
   );

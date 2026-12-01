@@ -138,6 +138,7 @@ function CampaignSection({
   onChanged,
   unread,
   onNotes,
+  onParty,
 }: {
   campaign: Campaign;
   characters: CharacterSummary[];
@@ -151,6 +152,7 @@ function CampaignSection({
   /** Notes shared with you here that you haven't opened. */
   unread: number;
   onNotes: () => void;
+  onParty: () => void;
 }) {
   const [managing, setManaging] = useState(false);
   const isDm = campaign.role === 'dm';
@@ -167,6 +169,9 @@ function CampaignSection({
           </p>
         </div>
         <div className="head-actions">
+          <button type="button" className="link-button" onClick={onParty}>
+            {isDm ? 'Party & initiative' : 'Party'}
+          </button>
           <button type="button" className="link-button" onClick={onNotes}>
             Notes
             {unread > 0 && (
@@ -389,8 +394,11 @@ export function CharacterList({
   onInfo,
   onNotes,
   onNew,
+  onParty,
 }: {
   onOpen: (id: number) => void;
+  /** Opens the campaign's party screen (and initiative tracker). */
+  onParty: (campaignId: number) => void;
   /** Opens the character builder (for a campaign, or none). */
   onNew: (campaignId: number | null) => void;
   onClasses: () => void;
@@ -525,6 +533,7 @@ export function CharacterList({
               onChanged={load}
               unread={unread.get(k.id) ?? 0}
               onNotes={() => onNotes(k.id)}
+              onParty={() => onParty(k.id)}
             />
           ))}
 

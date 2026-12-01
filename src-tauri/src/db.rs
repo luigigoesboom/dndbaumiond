@@ -236,6 +236,10 @@ const MIGRATIONS: &[&str] = &[
     DROP TABLE note_shares;
     DROP TABLE notes;
     ",
+    // v12: the initiative tracker, one per campaign (server/src/party.rs).
+    r"
+    ALTER TABLE campaigns ADD COLUMN initiative TEXT CHECK (initiative IS NULL OR json_valid(initiative));
+    ",
 ];
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {
