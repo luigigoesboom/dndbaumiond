@@ -13,7 +13,25 @@ import {
   type Section,
   type SectionColor,
 } from '../api.ts';
-import { PlusIcon } from '../icons.tsx';
+import {
+  ChevronDownIcon,
+  CrownIcon,
+  FlagIcon,
+  FlaskIcon,
+  GemIcon,
+  HouseIcon,
+  MailIcon,
+  MoonIcon,
+  MusicIcon,
+  PencilIcon,
+  PersonIcon,
+  PlusIcon,
+  ScalesIcon,
+  ShieldIcon,
+  SkullIcon,
+  SparkleIcon,
+  SwordsIcon,
+} from '../icons.tsx';
 import { useLive } from '../live.ts';
 import { useSession } from '../session.tsx';
 import { Menu } from './Menu.tsx';
@@ -419,7 +437,7 @@ function SectionTabs({
         onDrop={draggable ? onDrop(s) : undefined}
         title={s.mine ? s.name : `${s.name}, shared by ${s.authorName ?? 'someone'}`}
       >
-        {s.icon && <span className="nb-tab-icon" aria-hidden="true">{s.icon}</span>}
+        {s.icon && <span className="nb-tab-icon" aria-hidden="true"><SectionIcon glyph={s.icon} /></span>}
         <span className="nb-tab-name">{s.name}</span>
         {s.mine && (s.shareAll || s.sharedWith.length > 0) && <ShareGlyph />}
         {!s.mine && <span className="nb-tab-by">{s.authorName}</span>}
@@ -499,7 +517,7 @@ function SectionHeader({
     <div className="nb-section-head">
       <div className="nb-section-title">
         <h3>
-          {section.icon && <span aria-hidden="true">{section.icon} </span>}
+          {section.icon && <span className="nb-section-icon" aria-hidden="true"><SectionIcon glyph={section.icon} /></span>}
           {section.name}
         </h3>
         {section.mine && (
@@ -541,7 +559,31 @@ function SectionHeader({
   );
 }
 
-const ICONS = ['', '⚔', '☺', '⌂', '✎', '✉', '✦', '☠', '♛', '⚑', '☾', '❖', '⚗', '♪', '⛨', '⚖'];
+/** Section icons are saved as these glyphs (older sections have them too); each one is drawn as an SVG. */
+const SECTION_ICONS: Record<string, { name: string; Icon: () => ReactNode }> = {
+  '⚔': { name: 'Swords', Icon: SwordsIcon },
+  '☺': { name: 'Person', Icon: PersonIcon },
+  '⌂': { name: 'House', Icon: HouseIcon },
+  '✎': { name: 'Pencil', Icon: PencilIcon },
+  '✉': { name: 'Letter', Icon: MailIcon },
+  '✦': { name: 'Sparkle', Icon: SparkleIcon },
+  '☠': { name: 'Skull', Icon: SkullIcon },
+  '♛': { name: 'Crown', Icon: CrownIcon },
+  '⚑': { name: 'Flag', Icon: FlagIcon },
+  '☾': { name: 'Moon', Icon: MoonIcon },
+  '❖': { name: 'Gem', Icon: GemIcon },
+  '⚗': { name: 'Potion', Icon: FlaskIcon },
+  '♪': { name: 'Music', Icon: MusicIcon },
+  '⛨': { name: 'Shield', Icon: ShieldIcon },
+  '⚖': { name: 'Scales', Icon: ScalesIcon },
+};
+const ICONS = ['', ...Object.keys(SECTION_ICONS)];
+
+/** A section's icon; a glyph without a drawing (from an older version) shows as itself. */
+function SectionIcon({ glyph }: { glyph: string }) {
+  const known = SECTION_ICONS[glyph];
+  return known ? <known.Icon /> : <>{glyph}</>;
+}
 
 function SectionForm({
   title,
@@ -575,8 +617,8 @@ function SectionForm({
       </div>
       <div className="nb-icons" role="radiogroup" aria-label="Icon">
         {ICONS.map((i) => (
-          <button key={i || 'none'} type="button" role="radio" aria-checked={icon === i} className="nb-icon" onClick={() => setIcon(i)}>
-            {i || '–'}
+          <button key={i || 'none'} type="button" role="radio" aria-checked={icon === i} aria-label={i ? SECTION_ICONS[i].name : 'No icon'} className="nb-icon" onClick={() => setIcon(i)}>
+            {i ? <SectionIcon glyph={i} /> : '–'}
           </button>
         ))}
       </div>
@@ -600,7 +642,7 @@ function NewPageButton({ onPick, big = false }: { onPick: (t: Template) => void;
       <button type="button" className="solid-button small" onClick={() => onPick(TEMPLATES[0])}>
         <PlusIcon /> New page
       </button>
-      <Menu label="New page from a template" icon="▾" className="nb-template-menu" align="left">
+      <Menu label="New page from a template" icon={<ChevronDownIcon />} className="nb-template-menu" align="left">
         {(close) =>
           TEMPLATES.slice(1).map((t) => (
             <button

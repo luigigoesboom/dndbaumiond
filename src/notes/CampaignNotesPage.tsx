@@ -14,11 +14,7 @@ export function CampaignNotesPage({ campaignId, sectionId, onBack }: { campaignI
       <header className="roster-head">
         <h1 id="notes-title">{campaign ? `${campaign.name}: notebook` : 'Campaign notebook'}</h1>
       </header>
-      <p className="hint intro">
-        {campaign?.role === 'dm'
-          ? 'Prepare handouts, maps and secrets here, then share a section with the right players when the moment comes.'
-          : 'Your notes for the whole campaign, and everything shared with you in it. Your character’s own notebook is on its sheet, under Notes.'}
-      </p>
+      {campaign?.role !== 'dm' && <p className="hint intro">Your character’s own notebook is on its sheet, under Notes.</p>}
       <Notebook key={`${campaignId}-${sectionId}`} scope={{ campaignId }} initialSection={sectionId} dm={campaign?.role === 'dm'} />
     </section>
   );

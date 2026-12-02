@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RollMode } from '../../shared/dice.ts';
 import { formatMod } from '../../shared/rules.ts';
-import { CloseIcon, D20Icon } from '../icons.tsx';
+import { CloseIcon, D20Icon, MuteIcon, SlotsIcon, SoundIcon } from '../icons.tsx';
 import { useRoll, type LogEntry } from './RollContext.tsx';
 import { SlotMachine } from './SlotMachine.tsx';
 
@@ -170,11 +170,11 @@ export function RollLog() {
         </div>
         <div className="slots-toggle" role="group" aria-label="Slot machine">
           <button type="button" aria-pressed={slots} onClick={toggleSlots} title="Show rolls as a slot machine">
-            🎰 Slots
+            <SlotsIcon /> Slots
           </button>
           {slots && (
             <button type="button" aria-pressed={sound} onClick={toggleSound} title="Slot machine sounds">
-              {sound ? '🔊' : '🔇'}
+              {sound ? <SoundIcon /> : <MuteIcon />}
               <span className="sr-only">Sound</span>
             </button>
           )}

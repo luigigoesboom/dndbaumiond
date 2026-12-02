@@ -8,6 +8,7 @@ import { ABILITIES, ABILITY_NAMES, abilityMod, abilityScore, formatMod, LEVEL_NA
 import type { SrdCatalog } from '../../shared/srd.ts';
 import { classColor } from '../colors.ts';
 import type { Update } from './types.ts';
+import { D20Icon } from '../icons.tsx';
 
 export function LevelUpDialog({ c, catalog, update, onClose }: { c: Character; catalog: SrdCatalog | null; update: Update; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -91,7 +92,7 @@ export function LevelUpDialog({ c, catalog, update, onClose }: { c: Character; c
         {hpMode === 'roll' && (
           <div className="levelup-roll">
             <button type="button" className="solid-button small" onClick={() => setRolled(rollDie(plan.hitDie))}>
-              🎲 {rolled === null ? `Roll d${plan.hitDie}` : 'Roll again'}
+              <D20Icon /> {rolled === null ? `Roll d${plan.hitDie}` : 'Roll again'}
             </button>
             {rolled !== null && (
               <span className="levelup-die" key={rolled}>

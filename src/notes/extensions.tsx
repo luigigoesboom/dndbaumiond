@@ -1,6 +1,7 @@
 // The notebook editor's own pieces: pictures inside the text, and callout boxes.
 import { mergeAttributes, Node, NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { CenterBlockIcon, ExpandIcon, FloatLeftIcon, FloatRightIcon, FullWidthIcon, PencilIcon, TrashIcon } from '../icons.tsx';
 import { loadImage } from '../pictures.ts';
 
 export type ImageAlign = 'left' | 'center' | 'right' | 'full';
@@ -123,7 +124,7 @@ function NoteImageView({ node, updateAttributes, deleteNode, selected, editor }:
   }
 
   const style = align === 'full' ? undefined : { width: width ? `${width}px` : align === 'center' ? 'min(100%, 32rem)' : 'min(45%, 18rem)' };
-  const tool = (label: string, title: string, on: () => void, pressed?: boolean) => (
+  const tool = (label: ReactNode, title: string, on: () => void, pressed?: boolean) => (
     <button type="button" className="tb" title={title} aria-label={title} aria-pressed={pressed} onMouseDown={(e) => e.preventDefault()} onClick={on}>
       {label}
     </button>
@@ -147,16 +148,16 @@ function NoteImageView({ node, updateAttributes, deleteNode, selected, editor }:
       {editable && (
         <>
           <span className="note-image-tools" contentEditable={false}>
-            {tool('⇤', 'Float left, text wraps around it', () => updateAttributes({ align: 'left' }), align === 'left')}
-            {tool('↔', 'Centre', () => updateAttributes({ align: 'center' }), align === 'center')}
-            {tool('⇥', 'Float right, text wraps around it', () => updateAttributes({ align: 'right' }), align === 'right')}
-            {tool('▭', 'Full width', () => updateAttributes({ align: 'full', width: null }), align === 'full')}
-            {tool('✎', 'Caption', () => {
+            {tool(<FloatLeftIcon />, 'Float left, text wraps around it', () => updateAttributes({ align: 'left' }), align === 'left')}
+            {tool(<CenterBlockIcon />, 'Centre', () => updateAttributes({ align: 'center' }), align === 'center')}
+            {tool(<FloatRightIcon />, 'Float right, text wraps around it', () => updateAttributes({ align: 'right' }), align === 'right')}
+            {tool(<FullWidthIcon />, 'Full width', () => updateAttributes({ align: 'full', width: null }), align === 'full')}
+            {tool(<PencilIcon />, 'Caption', () => {
               const next = window.prompt('Caption (leave empty for none):', caption);
               if (next !== null) updateAttributes({ caption: next.trim() });
             })}
-            {tool('⤢', 'View full size', () => viewer.current?.showModal())}
-            {tool('🗑', 'Remove picture', () => deleteNode())}
+            {tool(<ExpandIcon />, 'View full size', () => viewer.current?.showModal())}
+            {tool(<TrashIcon />, 'Remove picture', () => deleteNode())}
           </span>
           <span className="note-image-resize" onPointerDown={startResize} title="Drag to resize" contentEditable={false} />
         </>

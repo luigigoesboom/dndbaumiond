@@ -9,14 +9,18 @@ import {
   type Ability,
   type Proficiency,
 } from '../../shared/rules.ts';
+import { useState } from 'react';
+import { CheckIcon, PencilIcon } from '../icons.tsx';
 import { Box, Field, RollButton, TextArea } from './fields.tsx';
 import { nestedSetter, type SheetProps } from './types.ts';
 
 const NEXT: Record<Proficiency, Proficiency> = { none: 'proficient', proficient: 'expertise', expertise: 'none' };
 const PROF_LABEL: Record<Proficiency, string> = { none: 'not proficient', proficient: 'proficient', expertise: 'expertise' };
 
-/** Empty ring, filled dot, or dot with a ring for expertise. */
-function ProfDot({ level, label, onClick }: { level: Proficiency; label: string; onClick: () => void }) {
+/** Empty ring, filled dot, or dot with a ring for expertise. Only a button while its box is being
+ *  edited, so a tap meant for the roll next to it can't change the character. */
+function ProfDot({ level, label, editing, onClick }: { level: Proficiency; label: string; editing: boolean; onClick: () => void }) {
+  if (!editing) return <span className={`prof-dot ${level}`} role="img" title={PROF_LABEL[level]} aria-label={`${label}: ${PROF_LABEL[level]}`} />;
   return (
     <button
       type="button"
@@ -28,18 +32,29 @@ function ProfDot({ level, label, onClick }: { level: Proficiency; label: string;
   );
 }
 
+/** Edit / Done for the proficiency dots of one box. */
+function EditToggle({ editing, setEditing, what }: { editing: boolean; setEditing: (v: boolean) => void; what: string }) {
+  return (
+    <button type="button" className="box-edit" aria-pressed={editing} onClick={() => setEditing(!editing)} title={editing ? 'Done' : `Change ${what} proficiencies`}>
+      {editing ? <CheckIcon /> : <PencilIcon />}
+      {editing ? 'Done' : 'Edit'}
+    </button>
+  );
+}
+
 export function SavingThrows({ c, update }: Omit<SheetProps, 'catalog'>) {
+  const [editing, setEditing] = useState(false);
   const toggle = (a: Ability) =>
     update((prev) => ({
       ...prev,
       savingThrows: prev.savingThrows.includes(a) ? prev.savingThrows.filter((x) => x !== a) : [...prev.savingThrows, a],
     }));
   return (
-    <Box caption="Saving throws" className="saves-box">
+    <Box caption="Saving throws" className={`saves-box${editing ? ' editing' : ''}`} tools={<EditToggle editing={editing} setEditing={setEditing} what="saving throw" />}>
       <ul className="saves-grid">
         {ABILITIES.map((a) => (
           <li key={a} className="save-pill">
-            <ProfDot level={c.savingThrows.includes(a) ? 'proficient' : 'none'} label={`${ABILITY_NAMES[a]} save`} onClick={() => toggle(a)} />
+            <ProfDot level={c.savingThrows.includes(a) ? 'proficient' : 'none'} label={`${ABILITY_NAMES[a]} save`} editing={editing} onClick={() => toggle(a)} />
             <span className="save-abbr" title={ABILITY_NAMES[a]}>
               {a.toUpperCase()}
             </span>
@@ -76,8 +91,9 @@ export function Senses({ c, catalog }: Pick<SheetProps, 'c' | 'catalog'>) {
 }
 
 export function Skills({ c, update }: Omit<SheetProps, 'catalog'>) {
+  const [editing, setEditing] = useState(false);
   return (
-    <Box caption="Skills" className="skills-box">
+    <Box caption="Skills" className={`skills-box${editing ? ' editing' : ''}`} tools={<EditToggle editing={editing} setEditing={setEditing} what="skill" />}>
       <table className="skills-table">
         <thead>
           <tr>
@@ -102,6 +118,7 @@ export function Skills({ c, update }: Omit<SheetProps, 'catalog'>) {
                   <ProfDot
                     level={level}
                     label={SKILLS[key].name}
+                    editing={editing}
                     onClick={() => update((prev) => ({ ...prev, skills: { ...prev.skills, [key]: NEXT[level] } }))}
                   />
                 </td>

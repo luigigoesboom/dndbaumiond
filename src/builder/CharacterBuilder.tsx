@@ -22,7 +22,7 @@ import { ABILITIES, ABILITY_NAMES, abilityMod, formatMod, proficiencyBonus, SKIL
 import { LINEAGE_TERM, RULESET_LABEL, type Ruleset, type SrdBackground, type SrdClass, type SrdLineage } from '../../shared/srd.ts';
 import { api, campaigns as campaignApi, type Campaign } from '../api.ts';
 import { classColor } from '../colors.ts';
-import { BackIcon } from '../icons.tsx';
+import { BackIcon, CheckIcon, D20Icon, ForwardIcon, StarIcon } from '../icons.tsx';
 import { EditablePortrait, Portrait } from '../Portrait.tsx';
 import { useCatalog } from '../srd.ts';
 
@@ -184,7 +184,7 @@ export function CharacterBuilder({ campaignId: initialCampaign, onCreated, onCan
       <nav className="builder-steps" aria-label="Steps">
         {steps.map((s, i) => (
           <button key={s.id} type="button" className={`builder-step${s.done ? ' done' : ''}`} aria-current={step === s.id ? 'step' : undefined} onClick={() => go(i)}>
-            <span className="builder-step-n">{s.done && s.id !== 'review' ? '✓' : i + 1}</span>
+            <span className="builder-step-n">{s.done && s.id !== 'review' ? <CheckIcon /> : i + 1}</span>
             <span className="builder-step-label">{s.label}</span>
           </button>
         ))}
@@ -264,7 +264,7 @@ export function CharacterBuilder({ campaignId: initialCampaign, onCreated, onCan
 
       <footer className="builder-nav">
         <button type="button" className="outline-button" onClick={() => (at === 0 ? onCancel() : go(at - 1))}>
-          {at === 0 ? 'Cancel' : `← ${steps[at - 1].label}`}
+          {at === 0 ? 'Cancel' : <><BackIcon /> {steps[at - 1].label}</>}
         </button>
         {step === 'review' ? (
           <button type="button" className="solid-button" onClick={() => void create()} disabled={creating || !catalog}>
@@ -272,7 +272,7 @@ export function CharacterBuilder({ campaignId: initialCampaign, onCreated, onCan
           </button>
         ) : (
           <button type="button" className="solid-button" onClick={() => go(at + 1)}>
-            {steps[at + 1].label} →
+            {steps[at + 1].label} <ForwardIcon />
           </button>
         )}
       </footer>
@@ -831,7 +831,7 @@ function AbilitiesStep({
       {draft.method === 'roll' && (
         <div className="builder-rolls">
           <button type="button" className="solid-button small" onClick={() => setD({ rolls: ABILITIES.map(() => rollScore()), assign: {} })}>
-            🎲 {draft.rolls.length ? 'Roll again' : 'Roll the dice'}
+            <D20Icon /> {draft.rolls.length ? 'Roll again' : 'Roll the dice'}
           </button>
           {draft.rolls.map((r, i) => (
             <span key={i} className="builder-roll" title={`Rolled ${r.dice.join(', ')}`}>
@@ -857,7 +857,7 @@ function AbilitiesStep({
             <div key={a} className={`builder-ability${isPrimary ? ' primary' : ''}`}>
               <span className="builder-ability-name">
                 {ABILITY_NAMES[a]}
-                {isPrimary && <span className="builder-star" title="Important for your class">★</span>}
+                {isPrimary && <span className="builder-star" title="Important for your class"><StarIcon /></span>}
               </span>
               {pool ? (
                 <select
@@ -1168,7 +1168,7 @@ function ChoiceCard({
       <span className="builder-card-head">
         <span className="builder-card-title">{title}</span>
         {badge && <span className="builder-card-badge">{badge}</span>}
-        {selected && <span className="builder-card-check" aria-hidden="true">✓</span>}
+        {selected && <span className="builder-card-check" aria-hidden="true"><CheckIcon /></span>}
       </span>
       {tags.filter(Boolean).length > 0 && (
         <span className="builder-tags">

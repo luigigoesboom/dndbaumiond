@@ -26,11 +26,6 @@ export function PartyScreen({ campaignId, onBack }: { campaignId: number; onBack
       </button>
       <header className="party-head">
         <h1 id="party-title">{campaign ? `${campaign.name}: initiative` : 'Initiative'}</h1>
-        <p className="hint">
-          {campaign?.role === 'dm'
-            ? 'Start a fight, add monsters, roll, and step through the turns. Everyone in the campaign follows along live.'
-            : 'The turn order of the current fight, kept by the DM.'}
-        </p>
       </header>
       <InitiativeTracker campaignId={campaignId} isDm={campaign?.role === 'dm'} members={members} />
     </section>
