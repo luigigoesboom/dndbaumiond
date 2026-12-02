@@ -15,6 +15,7 @@ serde_json = "1"
 rusqlite = { version = "0.41", features = ["bundled"] }
 rand = "0.8"
 sha2 = "0.10"
+reqwest = "0.13"
 
 [profile.release]
 codegen-units = 1

@@ -5,9 +5,9 @@ import { isDesktop } from './desktop.ts';
 import { campaignColor, classColor } from './colors.ts';
 import { Portrait } from './Portrait.tsx';
 import { APP_DOWNLOAD } from './server.ts';
-import { PlusIcon, TrashIcon } from './icons.tsx';
+import { ImageIcon, PlusIcon, TrashIcon } from './icons.tsx';
 import { useLive } from './live.ts';
-import { useSession } from './session.tsx';
+import { useCanCurate, useSession } from './session.tsx';
 
 function formatDate(sqlDate: string): string {
   // SQLite datetime('now') is UTC without a zone marker.
@@ -488,6 +488,8 @@ export function CharacterList({
   onOpen,
   onClasses,
   onSpells,
+  onSubclasses,
+  onRead,
   onInfo,
   onNotes,
   onNew,
@@ -500,9 +502,13 @@ export function CharacterList({
   onNew: (campaignId: number | null) => void;
   onClasses: () => void;
   onSpells: () => void;
+  onSubclasses: () => void;
+  /** Read from screenshot (admin and DMs). */
+  onRead: () => void;
   onInfo: () => void;
   onNotes: (campaignId: number) => void;
 }) {
+  const canCurate = useCanCurate();
   const [unread, setUnread] = useState<Map<number, number>>(new Map());
   const loadUnread = useCallback(() => {
     notebook.unread().then(
@@ -600,9 +606,17 @@ export function CharacterList({
         <button type="button" className="library-link" onClick={onClasses}>
           Custom classes
         </button>
+        <button type="button" className="library-link" onClick={onSubclasses}>
+          Custom subclasses
+        </button>
         <button type="button" className="library-link" onClick={onSpells}>
           Custom spells
         </button>
+        {canCurate && (
+          <button type="button" className="library-link reader-link" onClick={onRead}>
+            <ImageIcon /> Read from screenshot
+          </button>
+        )}
       </nav>
 
       {error && (

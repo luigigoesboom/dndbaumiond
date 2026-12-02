@@ -9,6 +9,7 @@ import type { SrdCatalog } from '../../shared/srd.ts';
 import { classColor } from '../colors.ts';
 import type { Update } from './types.ts';
 import { D20Icon } from '../icons.tsx';
+import { SubclassSelect } from './fields.tsx';
 
 export function LevelUpDialog({ c, catalog, update, onClose }: { c: Character; catalog: SrdCatalog | null; update: Update; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -135,16 +136,7 @@ export function LevelUpDialog({ c, catalog, update, onClose }: { c: Character; c
       {plan.subclass && (
         <section className="levelup-part">
           <h3>Choose your subclass</h3>
-          {plan.subclassOptions.length ? (
-            <select value={subclass} onChange={(e) => setSubclass(e.target.value)} aria-label="Subclass">
-              <option value="">Choose later</option>
-              {plan.subclassOptions.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          ) : (
-            <input value={subclass} onChange={(e) => setSubclass(e.target.value)} placeholder="e.g. Champion, School of Evocation" aria-label="Subclass" />
-          )}
+          <SubclassSelect value={subclass} options={plan.subclassOptions} onChange={setSubclass} none="Choose later" />
           <p className="hint">You can also set or change it later under Manage.</p>
         </section>
       )}

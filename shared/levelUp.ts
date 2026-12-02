@@ -6,6 +6,7 @@ import { applyTraining } from './companionTraining.ts';
 import { ABILITIES, abilityMod, abilityScore, type Ability } from './rules.ts';
 import type { SrdCatalog, SrdClass, SrdFeature } from './srd.ts';
 import { applySubclass, classOf, syncSlots } from './srdApply.ts';
+import { subclassOptions } from './subclasses.ts';
 
 /** Features that mean "pick your subclass now" (2014 names, and the 2024 "<Class> Subclass"). */
 const SUBCLASS_FEATURE = /subclass|archetype|primal path|bard college|divine domain|druid circle|monastic tradition|sacred oath|ranger conclave|roguish archetype|sorcerous origin|otherworldly patron|arcane tradition/i;
@@ -23,7 +24,7 @@ export interface LevelUpPlan {
   asi: boolean;
   /** A subclass choice comes with this level and none is set yet. */
   subclass: boolean;
-  /** Custom classes list their subclasses; SRD ones are typed in. */
+  /** Subclasses to pick from (see shared/subclasses.ts); empty means type one in. */
   subclassOptions: string[];
   slotsBefore: number[];
   slotsAfter: number[];
@@ -49,7 +50,7 @@ export function levelUpPlan(c: Character, catalog: SrdCatalog | null): LevelUpPl
     features,
     asi: features.some((f) => ASI_FEATURE.test(f.name)),
     subclass: !c.subclass && features.some((f) => SUBCLASS_FEATURE.test(f.name)),
-    subclassOptions: (catalog?.classes.find((x) => x.index === c.srd.class)?.subclasses ?? []).map((sc) => sc.name),
+    subclassOptions: subclassOptions(catalog?.classes.find((x) => x.index === c.srd.class), c.ruleset),
     slotsBefore: slots(from),
     slotsAfter: slots(to),
     cantripsGained: Math.max(0, known(cls?.cantripsKnown, to) - known(cls?.cantripsKnown, from)),

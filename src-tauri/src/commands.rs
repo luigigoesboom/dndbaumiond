@@ -149,6 +149,7 @@ pub fn character_delete(db: State<Db>, id: i64) -> ApiResult<()> {
 #[serde(rename_all = "snake_case")]
 pub enum Library {
     CustomClasses,
+    CustomSubclasses,
     SpellCollections,
     ClassInfo,
 }
@@ -157,6 +158,7 @@ impl Library {
     fn table(self) -> &'static str {
         match self {
             Library::CustomClasses => "custom_classes",
+            Library::CustomSubclasses => "custom_subclasses",
             Library::SpellCollections => "spell_collections",
             Library::ClassInfo => "class_info",
         }
@@ -164,6 +166,7 @@ impl Library {
     fn not_found(self) -> ApiError {
         let noun = match self {
             Library::CustomClasses => "class",
+            Library::CustomSubclasses => "subclass",
             Library::SpellCollections => "spell collection",
             Library::ClassInfo => "class info",
         };

@@ -24,6 +24,8 @@ import { api, campaigns as campaignApi, type Campaign } from '../api.ts';
 import { classColor } from '../colors.ts';
 import { BackIcon, CheckIcon, D20Icon, ForwardIcon, StarIcon } from '../icons.tsx';
 import { EditablePortrait, Portrait } from '../Portrait.tsx';
+import { subclassOptions } from '../../shared/subclasses.ts';
+import { SubclassSelect } from '../sheet/fields.tsx';
 import { useCatalog } from '../srd.ts';
 
 const DRAFT_KEY = 'dnd.builderDraft';
@@ -579,19 +581,10 @@ function ClassStep({
               </div>
             ) : null}
           </dl>
-          {cls.subclasses?.length ? (
-            <label className="field">
-              <span className="field-label">Subclass</span>
-              <select value={choices.subclass} onChange={(e) => onSubclass(e.target.value)}>
-                <option value="">Choose later</option>
-                {cls.subclasses.map((s) => (
-                  <option key={s.name} value={s.name}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
+          <label className="field">
+            <span className="field-label">Subclass</span>
+            <SubclassSelect key={cls.index} value={choices.subclass} options={subclassOptions(cls, choices.ruleset)} onChange={onSubclass} none="Choose later" />
+          </label>
           <SkillPicker cls={cls} picked={choices.classSkills} fromBackground={background?.skills ?? []} onChange={onSkills} />
           <Features cls={cls} level={choices.level} />
         </div>

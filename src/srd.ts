@@ -3,7 +3,8 @@ import { toSrdClass, toSrdSpells } from '../shared/customClass.ts';
 import { collectionToSrdSpells } from '../shared/customSpells.ts';
 import type { Ruleset, SrdCatalog, SrdSpell } from '../shared/srd.ts';
 import { buildCatalog, buildSpells, bySpellOrder, catalogFiles, SPELL_FILE, type SrdLoader } from '../shared/srdBuild.ts';
-import { classApi, spellCollectionApi } from './api.ts';
+import { attachSubclasses } from '../shared/customSubclass.ts';
+import { classApi, spellCollectionApi, subclassApi } from './api.ts';
 import { invoke, isDesktop } from './desktop.ts';
 import { rpc } from './server.ts';
 
@@ -32,7 +33,7 @@ const baseSpells = new Map<Ruleset, Promise<SrdSpell[]>>();
 const catalogs = new Map<Ruleset, Promise<SrdCatalog>>();
 const spellLists = new Map<Ruleset, Promise<SrdSpell[]>>();
 
-/** Custom classes / spells are merged into the catalogs; call this after editing one. */
+/** Custom classes / subclasses / spells are merged into the catalogs; call this after editing one. */
 export function invalidateSrd(): void {
   catalogs.clear();
   spellLists.clear();
@@ -40,11 +41,13 @@ export function invalidateSrd(): void {
 
 const loadCatalog = (ruleset: Ruleset) =>
   memo(catalogs, ruleset, async () => {
-    const [base, custom] = await Promise.all([
+    const [base, custom, subclasses] = await Promise.all([
       memo(baseCatalogs, ruleset, async () => buildCatalog(ruleset, await loader(ruleset, catalogFiles(ruleset)))),
       classApi.list(),
+      subclassApi.list(),
     ]);
-    return { ...base, classes: [...base.classes, ...custom.map((r) => toSrdClass(r.id, r.data))] };
+    const classes = [...base.classes, ...custom.map((r) => toSrdClass(r.id, r.data))];
+    return { ...base, classes: attachSubclasses(classes, subclasses.map((r) => r.data), ruleset) };
   });
 
 const loadSpells = (ruleset: Ruleset) =>

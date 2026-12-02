@@ -173,3 +173,35 @@ export function Tally({
     </span>
   );
 }
+
+const OTHER = '__other__';
+
+/** A subclass dropdown with an "Other…" entry that opens a text field for anything not listed.
+ *  With no options at all it's just the text field. */
+export function SubclassSelect({ value, options, onChange, none = '— choose —' }: { value: string; options: string[]; onChange: (name: string) => void; none?: string }) {
+  const listed = options.find((o) => o.toLowerCase() === value.trim().toLowerCase());
+  const [other, setOther] = useState(value.trim() !== '' && !listed);
+  if (!options.length) return <TextInput value={value} onChange={onChange} placeholder="e.g. Champion, School of Evocation" aria-label="Subclass" />;
+  return (
+    <span className="subclass-select">
+      <select
+        value={other ? OTHER : (listed ?? '')}
+        aria-label="Subclass"
+        onChange={(e) => {
+          const v = e.target.value;
+          setOther(v === OTHER);
+          onChange(v === OTHER ? (listed ? '' : value) : v);
+        }}
+      >
+        <option value="">{none}</option>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+        <option value={OTHER}>Other…</option>
+      </select>
+      {other && <TextInput value={value} onChange={onChange} placeholder="Subclass name" aria-label="Other subclass" autoFocus />}
+    </span>
+  );
+}

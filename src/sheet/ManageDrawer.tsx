@@ -5,8 +5,9 @@ import { ABILITIES, type Ability } from '../../shared/rules.ts';
 import { LINEAGE_TERM, RULESETS, RULESET_LABEL, type Ruleset } from '../../shared/srd.ts';
 import { applyBackground, applyClass, applyLineage, applySubclass, classOf, clearLineage, syncSlots } from '../../shared/srdApply.ts';
 import { applyTraining } from '../../shared/companionTraining.ts';
+import { subclassOptions } from '../../shared/subclasses.ts';
 import { api, campaigns, characterFiles, images, showInFolder, type Campaign } from '../api.ts';
-import { Field, NumberInput, TextInput } from './fields.tsx';
+import { Field, NumberInput, SubclassSelect, TextInput } from './fields.tsx';
 import { fieldSetter, type SheetProps } from './types.ts';
 
 const CUSTOM = '__custom';
@@ -152,22 +153,14 @@ export function ManageDrawer({
             <TextInput value={c.className} onChange={set('className')} placeholder="e.g. Blood Hunter" />
           </Field>
         )}
-        {cls?.subclasses?.length ? (
-          <Field label="Subclass">
-            <select value={cls.subclasses.find((s) => s.name.toLowerCase() === c.subclass.toLowerCase())?.name ?? ''} onChange={(e) => update((prev) => applySubclass(prev, cls, e.target.value))}>
-              <option value="">— choose —</option>
-              {cls.subclasses.map((s) => (
-                <option key={s.name} value={s.name}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-        ) : (
-          <Field label="Subclass">
-            <TextInput value={c.subclass} onChange={set('subclass')} />
-          </Field>
-        )}
+        <Field label="Subclass">
+          <SubclassSelect
+            key={`${cls?.index ?? ''}-${c.ruleset}`}
+            value={c.subclass}
+            options={subclassOptions(cls, c.ruleset)}
+            onChange={(name) => update((prev) => (cls ? applySubclass(prev, cls, name) : { ...prev, subclass: name }))}
+          />
+        </Field>
         <Field label="Level" className="narrow">
           <NumberInput min={1} max={20} value={c.level} onChange={setLevel} commit="blur" />
         </Field>

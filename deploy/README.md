@@ -62,6 +62,17 @@ chmod 600 /etc/dnd-server.env
 
 Changing it later: edit the file, then `systemctl restart dnd-server`.
 
+**Read from screenshot (optional).** The library's "Read from screenshot" sends pictures to Claude and
+needs an Anthropic API key (from console.anthropic.com). The easy way: log in as the admin, open
+**Library → Read from screenshot** and paste it there. It's checked with Anthropic and kept in the
+database (so the backups made on each deploy contain it). Or put it in this file instead; a key entered in the
+app wins over this one. Only the admin and DMs can read screenshots, and each read is billed to the key.
+
+```bash
+echo "ANTHROPIC_API_KEY=sk-ant-..." >> /etc/dnd-server.env
+systemctl restart dnd-server
+```
+
 ### 4. The GitHub runner
 
 On GitHub: **repo → Settings → Actions → Runners → New self-hosted runner → Linux, x64**. That page

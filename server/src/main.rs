@@ -27,6 +27,7 @@ mod seed;
 mod srd;
 
 mod admin;
+mod ai;
 mod auth;
 mod error;
 mod live;
@@ -54,12 +55,14 @@ pub struct AppState {
     pub password: Option<String>,
     /// Slows down wrong PINs and table passwords (see auth.rs).
     pub throttle: auth::Throttle,
+    /// Screenshot reads in progress (see ai.rs).
+    pub ai_jobs: ai::Jobs,
 }
 
 impl AppState {
     pub fn new(conn: Connection) -> Self {
         let (live, _) = broadcast::channel(256);
-        Self { db: Mutex::new(conn), live, password: None, throttle: auth::Throttle::default() }
+        Self { db: Mutex::new(conn), live, password: None, throttle: auth::Throttle::default(), ai_jobs: ai::Jobs::default() }
     }
     pub fn conn(&self) -> MutexGuard<'_, Connection> {
         // A panic mid-query can't leave SQLite inconsistent, so a poisoned lock is still usable.
