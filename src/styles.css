@@ -1692,3 +1692,8 @@ span.initiative-value { display: inline-block; }
 .initiative-row input.initiative-value { width: 3.4rem; flex: 0 0 3.4rem; }
 .initiative-row .initiative-dmg input { width: 3.2rem; flex: 0 0 3.2rem; }
 .initiative-row .initiative-dmg button { width: 1.9rem; padding: 0; font-size: 1rem; }
+.levelup-typed { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.levelup-typed input { width: 5rem; text-align: center; font-family: var(--font-label); font-weight: 700; font-size: 1.3rem; }
+.initiative-banner-roll { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.initiative-banner-roll label { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; }
+.initiative-banner-roll input { width: 4rem; min-height: 30px; text-align: center; font-weight: 700; }

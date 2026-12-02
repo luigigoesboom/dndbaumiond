@@ -233,14 +233,19 @@ function MonsterHp({ e, onHp }: { e: Combatant; onHp: (hp: number) => void }) {
 export function InitiativeBanner({ campaignId, characterId, bonus, name }: { campaignId: number; characterId: number; bonus: number; name: string }) {
   const { tracker, reload } = useTracker(campaignId);
   const [busy, setBusy] = useState(false);
+  /** The d20 the player rolled at the table, as typed. */
+  const [d20, setD20] = useState('');
   if (!tracker) return null;
   const mine = tracker.entries.find((e) => e.characterId === characterId);
   const current = tracker.entries.find((e) => e.id === tracker.turnId);
   const next = upNext(tracker);
   const myTurn = !!mine && current?.id === mine.id;
-  const roll = async () => {
+  const typed = Number(d20);
+  const typedOk = d20 !== '' && Number.isInteger(typed) && typed >= 1 && typed <= 20;
+  /** Sends a d20 (typed in, or rolled here when none is given) plus the initiative bonus. */
+  const roll = async (die?: number) => {
     setBusy(true);
-    const value = 1 + Math.floor(Math.random() * 20) + bonus;
+    const value = (die ?? 1 + Math.floor(Math.random() * 20)) + bonus;
     try {
       await partyApi.rollInitiative(campaignId, characterId, value);
     } finally {
@@ -264,10 +269,25 @@ export function InitiativeBanner({ campaignId, characterId, bonus, name }: { cam
         <span>Waiting for the DM to start the round.</span>
       )}
       {mine && mine.init === null && (
-        <button type="button" className="solid-button small" onClick={() => void roll()} disabled={busy}>
-          🎲 Roll initiative ({bonus >= 0 ? '+' : ''}
-          {bonus})
-        </button>
+        <form
+          className="initiative-banner-roll"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (typedOk) void roll(typed);
+          }}
+        >
+          <label>
+            Your d20
+            <input type="number" inputMode="numeric" min={1} max={20} value={d20} onChange={(e) => setD20(e.target.value)} placeholder="1–20" aria-label="What your d20 rolled" />
+          </label>
+          <button type="submit" className="solid-button small" disabled={busy || !typedOk}>
+            {typedOk ? `Send ${typed + bonus}` : 'Send'} ({bonus >= 0 ? '+' : ''}
+            {bonus})
+          </button>
+          <button type="button" className="outline-button small" onClick={() => void roll()} disabled={busy} title="Let the app roll the d20">
+            🎲 Roll here
+          </button>
+        </form>
       )}
       {mine && mine.init !== null && <span className="hint">Your initiative: {mine.init}</span>}
     </div>
