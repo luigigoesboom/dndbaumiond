@@ -103,7 +103,8 @@ export function InitiativeTracker({ campaignId, isDm, members }: { campaignId: n
         {list.map((e) => {
           const pc = pcOf(e);
           const current = tracker.turnId === e.id;
-          const hp = pc ? pc.hp : e.maxHp !== undefined ? { current: e.hp ?? e.maxHp, max: e.maxHp, temp: 0 } : null;
+          // Only monsters' hit points are tracked here; players keep theirs on their own sheets.
+          const hp = !pc && e.maxHp !== undefined ? { current: e.hp ?? e.maxHp, max: e.maxHp, temp: 0 } : null;
           return (
             <li key={e.id} className={`initiative-row${current ? ' current' : ''}${e.hidden ? ' hidden' : ''}${pc ? ' pc' : ''}`}>
               {isDm ? (

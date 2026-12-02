@@ -1641,43 +1641,7 @@ h2.pg-title { border: 0; }
 /* ---------- Party screen & initiative (src/party) ---------- */
 .party-page { display: grid; gap: 1rem; padding: clamp(14px, 2vw, 28px) clamp(16px, 3vw, 32px) 2rem; }
 .party-head h1 { font-family: var(--font-label); font-size: 2.2rem; text-transform: uppercase; letter-spacing: 0.02em; }
-.party-layout { display: grid; grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr); gap: var(--gap); align-items: start; }
-.party-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: var(--gap); }
-.party-card { display: grid; gap: 0.6rem; padding: 0.8rem; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--c, var(--red)); border-radius: var(--radius); }
-.party-card.hp-down { border-color: var(--red-bright); box-shadow: 0 0 0 1px var(--red-bright); }
-.party-card-head { display: flex; align-items: center; gap: 0.7rem; }
-.party-card-name { display: grid; min-width: 0; flex: 1; }
-.party-name { padding: 0; background: none; border: 0; color: var(--text); text-align: left; cursor: pointer; font-family: var(--font-label); font-weight: 700; font-size: 1.35rem; line-height: 1.1; }
-.party-name:hover { color: var(--c, var(--red-bright)); }
-.party-inspired { color: var(--gold); font-size: 1.3rem; }
-.party-hp { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.35rem 0.6rem; }
-.party-hp-bar { grid-column: 1 / -1; height: 0.55rem; border-radius: 999px; background: var(--field); overflow: hidden; }
-.party-hp-bar span { display: block; height: 100%; background: var(--green); transition: width 0.3s var(--ease-out); }
-.hp-hurt .party-hp-bar span { background: var(--gold); }
-.hp-low .party-hp-bar span, .hp-down .party-hp-bar span { background: var(--red-bright); }
-.party-hp-text strong { font-size: 1.4rem; }
-.party-temp { color: var(--blue); font-size: 0.85rem; }
-.party-hp-adjust { display: inline-flex; gap: 0.25rem; }
-.party-hp-adjust input { width: 3.6rem; min-height: 30px; text-align: center; }
-.party-hp-adjust button, .initiative-dmg button { min-height: 30px; padding: 0 0.5rem; border-radius: 4px; background: none; cursor: pointer; font-family: var(--font-label); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
-.party-hp-adjust button:disabled, .initiative-dmg button:disabled { opacity: 0.4; cursor: default; }
-.party-death { color: var(--red-bright); font-weight: 600; font-size: 0.9rem; }
-.party-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.3rem; }
-.party-stats div { display: grid; justify-items: center; padding: 0.3rem 0.1rem; background: var(--panel-2); border-radius: 4px; }
-.party-stats dt { font-family: var(--font-label); font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.party-stats dd { margin: 0; font-weight: 700; font-size: 1.05rem; }
-.party-slots { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; }
-.party-slot { display: inline-flex; align-items: center; gap: 0.2rem; }
-.party-slot-level { font-family: var(--font-label); font-size: 0.75rem; color: var(--muted); margin-right: 0.15rem; }
-.pip { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid var(--purple, #a98ae9); }
-.pip.on { background: #a98ae9; }
-.party-conditions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
-.party-condition { padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--gold); background: color-mix(in srgb, var(--gold) 12%, transparent); color: var(--text); font-size: 0.8rem; cursor: pointer; }
-.party-condition:disabled { cursor: default; }
-.party-condition.exhaustion { border-color: var(--red-bright); background: var(--red-wash); }
-.party-conditions select { width: auto; font-size: 0.85rem; }
-
-.initiative { position: sticky; top: 8px; display: grid; gap: 0.6rem; padding: 0.9rem; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: var(--radius); max-height: calc(100dvh - 16px); overflow-y: auto; }
+.initiative { width: min(100%, 46rem); display: grid; gap: 0.6rem; padding: 0.9rem; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: var(--radius); }
 .initiative h2 { font-family: var(--font-label); font-size: 1.4rem; text-transform: uppercase; letter-spacing: 0.03em; }
 .initiative-head { display: flex; align-items: baseline; justify-content: space-between; }
 .initiative-round { font-family: var(--font-label); font-weight: 700; color: var(--gold); }
@@ -1713,10 +1677,7 @@ span.initiative-value { display: inline-block; }
 .initiative-banner-next { color: var(--gold); }
 @keyframes my-turn { to { box-shadow: 0 0 4px color-mix(in srgb, var(--gold) 25%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .initiative-banner.my-turn { animation: none; } }
-@media (max-width: 899px) {
-  .party-layout { grid-template-columns: minmax(0, 1fr); }
-  .initiative { position: static; max-height: none; }
-}
+
 
 /* Removing a player (admin) */
 .member-list li:has(.remove-player) { flex-wrap: wrap; }
@@ -1727,3 +1688,7 @@ span.initiative-value { display: inline-block; }
 .remove-options select { width: auto; }
 .remove-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
 .solid-button.danger { background: var(--red-bright); }
+/* The tracker's small number boxes (the general input rules would stretch them across the row). */
+.initiative-row input.initiative-value { width: 3.4rem; flex: 0 0 3.4rem; }
+.initiative-row .initiative-dmg input { width: 3.2rem; flex: 0 0 3.2rem; }
+.initiative-row .initiative-dmg button { width: 1.9rem; padding: 0; font-size: 1rem; }
