@@ -6,7 +6,7 @@ import { RULESET_LABEL } from '../../shared/srd.ts';
 import { classInfoApi } from '../api.ts';
 import { classColor } from '../colors.ts';
 import { EditablePortrait } from '../Portrait.tsx';
-import { BackIcon, CampfireIcon, MoonIcon } from '../icons.tsx';
+import { BackIcon, CampfireIcon, LevelUpIcon, MoonIcon } from '../icons.tsx';
 import { TextInput } from './fields.tsx';
 import { LevelUpDialog } from './LevelUp.tsx';
 import { ManageDrawer } from './ManageDrawer.tsx';
@@ -99,7 +99,7 @@ export function SheetHeader({
           <div className="bar-actions">
             {c.level < 20 && (
               <button type="button" className="bar-button level-up-button" onClick={() => setLevelling(true)}>
-                ⬆ Level up
+                <LevelUpIcon /> Level up
               </button>
             )}
             <button

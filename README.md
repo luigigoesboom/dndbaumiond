@@ -97,11 +97,11 @@ Everyone connects to one server, **https://dnd.baumiweb.org**, with either clien
   **Auto**: worked out from the equipped armour and shield, including Unarmored Defense (click the label
   under the AC shield to switch; existing characters stay typed in). The builder has an equipment step
   with a suggested kit per class.
-- **Party & initiative:** each campaign's party screen shows every character (HP bar with quick damage /
-  heal, AC, initiative, passives, spell slots, conditions, death saves), live. The DM runs initiative
-  there: the party joins, monsters are added in batches with HP and AC (and can be hidden from the
-  players), everyone rolls, and "Next turn" steps through rounds. Players see a banner on their sheet
-  ("It's your turn!", "you're next") and can roll their own initiative (`server/src/party.rs`).
+- **Initiative:** each campaign has an Initiative page. The DM starts a fight (the party joins), adds
+  monsters in batches with HP and AC (and can hide them from the players until they appear), rolls for
+  everyone, and "Next turn" steps through the turns and rounds. Players follow it live, get a banner on
+  their sheet ("It's your turn!", "you're next") and roll their own initiative (`server/src/party.rs`).
+  Players' hit points stay on their own sheets; only monsters' HP is tracked in the fight.
 - **A little colour:** classes have colours (portraits and the class name), campaigns get one each.
 - **Character pictures:** click the portrait at the top of a sheet, or drop / paste an image onto it. It
   shows on the sheet and in the character list, and goes along in exports.

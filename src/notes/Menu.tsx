@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { MoreIcon } from '../icons.tsx';
 
 /**
  * A small dropdown (a "⋯" menu, a colour picker…) that closes on Escape, a click elsewhere, or
@@ -8,7 +9,7 @@ import { createPortal } from 'react-dom';
  */
 export function Menu({
   label,
-  icon = '⋯',
+  icon = <MoreIcon />,
   className = '',
   buttonClassName = 'nb-menu-button',
   title,

@@ -5,6 +5,7 @@ import { effectiveAc } from '../../shared/equipment.ts';
 import { addMonsters, emptyTracker, nextTurn, order, previousTurn, remove, rollMissing, upNext, type Combatant, type Tracker } from '../../shared/initiative.ts';
 import { applyDamage, applyHealing, initiative as initBonus } from '../../shared/rules.ts';
 import { party as partyApi, type PartyMember } from '../api.ts';
+import { BackIcon, D20Icon, EyeIcon, EyeOffIcon, ForwardIcon, PointerIcon, ShieldIcon, SwordsIcon } from '../icons.tsx';
 import { useLive } from '../live.ts';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -61,7 +62,7 @@ export function InitiativeTracker({ campaignId, isDm, members }: { campaignId: n
                 void save({ ...t, entries: partyEntries(t) });
               }}
             >
-              ⚔ Start a fight
+              <SwordsIcon /> Start a fight
             </button>
           </>
         ) : (
@@ -86,14 +87,14 @@ export function InitiativeTracker({ campaignId, isDm, members }: { campaignId: n
       {isDm && (
         <div className="initiative-controls">
           <button type="button" className="outline-button small" onClick={() => edit(previousTurn)} disabled={!tracker.turnId}>
-            ◀ Back
+            <BackIcon /> Back
           </button>
           <button type="button" className="solid-button small" onClick={() => edit(nextTurn)} disabled={list.length === 0}>
-            {tracker.turnId ? 'Next turn ▶' : 'Start round 1 ▶'}
+            {tracker.turnId ? 'Next turn' : 'Start round 1'} <ForwardIcon />
           </button>
           {missing > 0 && (
             <button type="button" className="outline-button small" onClick={() => edit((t) => rollMissing(t))} title="d20 + initiative bonus for everyone without a number">
-              🎲 Roll {missing}
+              <D20Icon /> Roll {missing}
             </button>
           )}
         </div>
@@ -103,7 +104,8 @@ export function InitiativeTracker({ campaignId, isDm, members }: { campaignId: n
         {list.map((e) => {
           const pc = pcOf(e);
           const current = tracker.turnId === e.id;
-          const hp = pc ? pc.hp : e.maxHp !== undefined ? { current: e.hp ?? e.maxHp, max: e.maxHp, temp: 0 } : null;
+          // Only monsters' hit points are tracked here; players keep theirs on their own sheets.
+          const hp = !pc && e.maxHp !== undefined ? { current: e.hp ?? e.maxHp, max: e.maxHp, temp: 0 } : null;
           return (
             <li key={e.id} className={`initiative-row${current ? ' current' : ''}${e.hidden ? ' hidden' : ''}${pc ? ' pc' : ''}`}>
               {isDm ? (
@@ -119,7 +121,7 @@ export function InitiativeTracker({ campaignId, isDm, members }: { campaignId: n
                 <span className="initiative-value">{e.init ?? '–'}</span>
               )}
               <span className="initiative-name">
-                {current && <span className="initiative-arrow" aria-label="Current turn">▶</span>}
+                {current && <span className="initiative-arrow" aria-label="Current turn"><PointerIcon /></span>}
                 {e.name}
                 {e.hidden && <span className="hint"> (hidden)</span>}
                 {next?.id === e.id && !current && <span className="initiative-next">next</span>}
@@ -129,11 +131,11 @@ export function InitiativeTracker({ campaignId, isDm, members }: { campaignId: n
                   {hp.current}/{hp.max}
                 </span>
               )}
-              {(pc || e.ac !== undefined) && <span className="initiative-ac" title="Armour class">🛡{pc ? effectiveAc(pc) : e.ac}</span>}
+              {(pc || e.ac !== undefined) && <span className="initiative-ac" title="Armour class"><ShieldIcon />{pc ? effectiveAc(pc) : e.ac}</span>}
               {isDm && !pc && e.maxHp !== undefined && <MonsterHp e={e} onHp={(hpNow) => patch(e.id, { hp: hpNow })} />}
               {isDm && !pc && (
                 <button type="button" className="icon-button small" onClick={() => patch(e.id, { hidden: !e.hidden })} title={e.hidden ? 'Show to the players' : 'Hide from the players'} aria-label={e.hidden ? 'Reveal' : 'Hide'}>
-                  {e.hidden ? '🙈' : '👁'}
+                  {e.hidden ? <EyeOffIcon /> : <EyeIcon />}
                 </button>
               )}
               {isDm && (
@@ -232,14 +234,19 @@ function MonsterHp({ e, onHp }: { e: Combatant; onHp: (hp: number) => void }) {
 export function InitiativeBanner({ campaignId, characterId, bonus, name }: { campaignId: number; characterId: number; bonus: number; name: string }) {
   const { tracker, reload } = useTracker(campaignId);
   const [busy, setBusy] = useState(false);
+  /** The d20 the player rolled at the table, as typed. */
+  const [d20, setD20] = useState('');
   if (!tracker) return null;
   const mine = tracker.entries.find((e) => e.characterId === characterId);
   const current = tracker.entries.find((e) => e.id === tracker.turnId);
   const next = upNext(tracker);
   const myTurn = !!mine && current?.id === mine.id;
-  const roll = async () => {
+  const typed = Number(d20);
+  const typedOk = d20 !== '' && Number.isInteger(typed) && typed >= 1 && typed <= 20;
+  /** Sends a d20 (typed in, or rolled here when none is given) plus the initiative bonus. */
+  const roll = async (die?: number) => {
     setBusy(true);
-    const value = 1 + Math.floor(Math.random() * 20) + bonus;
+    const value = (die ?? 1 + Math.floor(Math.random() * 20)) + bonus;
     try {
       await partyApi.rollInitiative(campaignId, characterId, value);
     } finally {
@@ -249,7 +256,7 @@ export function InitiativeBanner({ campaignId, characterId, bonus, name }: { cam
   };
   return (
     <div className={`initiative-banner${myTurn ? ' my-turn' : ''}`} role="status">
-      <span className="initiative-banner-title">⚔ Combat · round {tracker.round}</span>
+      <span className="initiative-banner-title"><SwordsIcon /> Combat · round {tracker.round}</span>
       {myTurn ? (
         <strong className="initiative-banner-turn">It’s {name}’s turn!</strong>
       ) : tracker.turnId === 'hidden' ? (
@@ -263,10 +270,25 @@ export function InitiativeBanner({ campaignId, characterId, bonus, name }: { cam
         <span>Waiting for the DM to start the round.</span>
       )}
       {mine && mine.init === null && (
-        <button type="button" className="solid-button small" onClick={() => void roll()} disabled={busy}>
-          🎲 Roll initiative ({bonus >= 0 ? '+' : ''}
-          {bonus})
-        </button>
+        <form
+          className="initiative-banner-roll"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (typedOk) void roll(typed);
+          }}
+        >
+          <label>
+            Your d20
+            <input type="number" inputMode="numeric" min={1} max={20} value={d20} onChange={(e) => setD20(e.target.value)} placeholder="1–20" aria-label="What your d20 rolled" />
+          </label>
+          <button type="submit" className="solid-button small" disabled={busy || !typedOk}>
+            {typedOk ? `Send ${typed + bonus}` : 'Send'} ({bonus >= 0 ? '+' : ''}
+            {bonus})
+          </button>
+          <button type="button" className="outline-button small" onClick={() => void roll()} disabled={busy} title="Let the app roll the d20">
+            <D20Icon /> Roll here
+          </button>
+        </form>
       )}
       {mine && mine.init !== null && <span className="hint">Your initiative: {mine.init}</span>}
     </div>

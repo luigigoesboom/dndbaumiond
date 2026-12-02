@@ -8,12 +8,29 @@ import Highlight from '@tiptap/extension-highlight';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { notebook as api, type Page, type PageDoc, type PageSummary } from '../api.ts';
 import { useLive } from '../live.ts';
 import { imagesFrom, savePicture } from '../pictures.ts';
 import { Callout, NoteImage, type CalloutTone } from './extensions.tsx';
 import { Menu } from './Menu.tsx';
+import {
+  AlignCenterIcon,
+  AlignLeftIcon,
+  AlignRightIcon,
+  CheckIcon,
+  ChecklistIcon,
+  ClearFormatIcon,
+  ImageIcon,
+  InfoIcon,
+  LinkIcon,
+  QuoteIcon,
+  RedoIcon,
+  SparkleIcon,
+  TableIcon,
+  UndoIcon,
+  WarningIcon,
+} from '../icons.tsx';
 
 const SAVE_DELAY_MS = 800;
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -276,8 +293,8 @@ function Toolbar({ editor, onPicture }: { editor: Editor; onPicture: () => void 
 
   return (
     <div className="pg-toolbar" role="toolbar" aria-label="Formatting">
-      {btn('↶', 'Undo (Ctrl+Z)', () => chain().undo().run(), false, !editor.can().undo())}
-      {btn('↷', 'Redo (Ctrl+Y)', () => chain().redo().run(), false, !editor.can().redo())}
+      {btn(<UndoIcon />, 'Undo (Ctrl+Z)', () => chain().undo().run(), false, !editor.can().undo())}
+      {btn(<RedoIcon />, 'Redo (Ctrl+Y)', () => chain().redo().run(), false, !editor.can().redo())}
       <span className="sep" />
       <select
         className="tb-select"
@@ -342,20 +359,20 @@ function Toolbar({ editor, onPicture }: { editor: Editor; onPicture: () => void 
         )}
       </Menu>
       <span className="sep" />
-      {btn('⯇', 'Align left', () => chain().setTextAlign('left').run(), editor.isActive({ textAlign: 'left' }))}
-      {btn('≡', 'Centre', () => chain().setTextAlign('center').run(), editor.isActive({ textAlign: 'center' }))}
-      {btn('⯈', 'Align right', () => chain().setTextAlign('right').run(), editor.isActive({ textAlign: 'right' }))}
+      {btn(<AlignLeftIcon />, 'Align left', () => chain().setTextAlign('left').run(), editor.isActive({ textAlign: 'left' }))}
+      {btn(<AlignCenterIcon />, 'Centre', () => chain().setTextAlign('center').run(), editor.isActive({ textAlign: 'center' }))}
+      {btn(<AlignRightIcon />, 'Align right', () => chain().setTextAlign('right').run(), editor.isActive({ textAlign: 'right' }))}
       <span className="sep" />
       {btn('•', 'Bullet list', () => chain().toggleBulletList().run(), editor.isActive('bulletList'))}
       {btn('1.', 'Numbered list', () => chain().toggleOrderedList().run(), editor.isActive('orderedList'))}
-      {btn('☑', 'Checklist', () => chain().toggleTaskList().run(), editor.isActive('taskList'))}
-      {btn('❝', 'Quote', () => chain().toggleBlockquote().run(), editor.isActive('blockquote'))}
-      <Menu label="Callout box" buttonClassName="tb" icon="ℹ">
+      {btn(<ChecklistIcon />, 'Checklist', () => chain().toggleTaskList().run(), editor.isActive('taskList'))}
+      {btn(<QuoteIcon />, 'Quote', () => chain().toggleBlockquote().run(), editor.isActive('blockquote'))}
+      <Menu label="Callout box" buttonClassName="tb" icon={<InfoIcon />}>
         {(close) => (
           <>
             {(['info', 'warning', 'secret', 'success'] as CalloutTone[]).map((t) => (
               <button key={t} type="button" onClick={() => (chain().toggleCallout(t).run(), close())}>
-                {{ info: 'ℹ Note', warning: '⚠ Warning', secret: '✦ Secret', success: '✓ Done' }[t]}
+                {{ info: <><InfoIcon /> Note</>, warning: <><WarningIcon /> Warning</>, secret: <><SparkleIcon /> Secret</>, success: <><CheckIcon /> Done</> }[t]}
               </button>
             ))}
           </>
@@ -363,8 +380,8 @@ function Toolbar({ editor, onPicture }: { editor: Editor; onPicture: () => void 
       </Menu>
       {btn('―', 'Divider', () => chain().setHorizontalRule().run())}
       <span className="sep" />
-      {btn('🖼', 'Insert pictures (or paste / drop them anywhere)', onPicture)}
-      <Menu label="Table" buttonClassName="tb" icon="▦">
+      {btn(<ImageIcon />, 'Insert pictures (or paste / drop them anywhere)', onPicture)}
+      <Menu label="Table" buttonClassName="tb" icon={<TableIcon />}>
         {(close) =>
           inTable ? (
             <>
@@ -395,7 +412,7 @@ function Toolbar({ editor, onPicture }: { editor: Editor; onPicture: () => void 
         }
       </Menu>
       {btn(
-        '🔗',
+        <LinkIcon />,
         'Link',
         () => {
           const prev = editor.getAttributes('link').href as string | undefined;
@@ -406,7 +423,7 @@ function Toolbar({ editor, onPicture }: { editor: Editor; onPicture: () => void 
         },
         editor.isActive('link'),
       )}
-      {btn('⌫', 'Clear formatting', () => chain().unsetAllMarks().clearNodes().run())}
+      {btn(<ClearFormatIcon />, 'Clear formatting', () => chain().unsetAllMarks().clearNodes().run())}
     </div>
   );
 }
@@ -414,7 +431,7 @@ function Toolbar({ editor, onPicture }: { editor: Editor; onPicture: () => void 
 // ---------------------------------------------------------------- the "/" menu
 
 interface SlashItem {
-  icon: string;
+  icon: ReactNode;
   label: string;
   hint: string;
   keywords: string;
@@ -428,13 +445,13 @@ function slashItems(onPicture: () => void): SlashItem[] {
     { icon: 'H3', label: 'Heading 3', hint: 'Small heading', keywords: 'h3', run: (e) => e.chain().focus().setHeading({ level: 3 }).run() },
     { icon: '•', label: 'Bullet list', hint: 'A simple list', keywords: 'ul unordered', run: (e) => e.chain().focus().toggleBulletList().run() },
     { icon: '1.', label: 'Numbered list', hint: '1, 2, 3…', keywords: 'ol ordered', run: (e) => e.chain().focus().toggleOrderedList().run() },
-    { icon: '☑', label: 'Checklist', hint: 'Tick things off', keywords: 'todo task check', run: (e) => e.chain().focus().toggleTaskList().run() },
-    { icon: '🖼', label: 'Picture', hint: 'From a file (or paste one)', keywords: 'image map photo', run: () => onPicture() },
-    { icon: '▦', label: 'Table', hint: '3 × 3, with a header row', keywords: 'grid', run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
-    { icon: 'ℹ', label: 'Note box', hint: 'A blue callout', keywords: 'callout info', run: (e) => e.chain().focus().toggleCallout('info').run() },
-    { icon: '⚠', label: 'Warning box', hint: 'An orange callout', keywords: 'callout danger', run: (e) => e.chain().focus().toggleCallout('warning').run() },
-    { icon: '✦', label: 'Secret box', hint: 'A purple callout', keywords: 'callout dm hidden', run: (e) => e.chain().focus().toggleCallout('secret').run() },
-    { icon: '❝', label: 'Quote', hint: 'Someone said…', keywords: 'blockquote letter', run: (e) => e.chain().focus().toggleBlockquote().run() },
+    { icon: <ChecklistIcon />, label: 'Checklist', hint: 'Tick things off', keywords: 'todo task check', run: (e) => e.chain().focus().toggleTaskList().run() },
+    { icon: <ImageIcon />, label: 'Picture', hint: 'From a file (or paste one)', keywords: 'image map photo', run: () => onPicture() },
+    { icon: <TableIcon />, label: 'Table', hint: '3 × 3, with a header row', keywords: 'grid', run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
+    { icon: <InfoIcon />, label: 'Note box', hint: 'A blue callout', keywords: 'callout info', run: (e) => e.chain().focus().toggleCallout('info').run() },
+    { icon: <WarningIcon />, label: 'Warning box', hint: 'An orange callout', keywords: 'callout danger', run: (e) => e.chain().focus().toggleCallout('warning').run() },
+    { icon: <SparkleIcon />, label: 'Secret box', hint: 'A purple callout', keywords: 'callout dm hidden', run: (e) => e.chain().focus().toggleCallout('secret').run() },
+    { icon: <QuoteIcon />, label: 'Quote', hint: 'Someone said…', keywords: 'blockquote letter', run: (e) => e.chain().focus().toggleBlockquote().run() },
     { icon: '―', label: 'Divider', hint: 'A line across', keywords: 'hr rule separator', run: (e) => e.chain().focus().setHorizontalRule().run() },
     { icon: '{}', label: 'Code', hint: 'Fixed-width text', keywords: 'pre monospace', run: (e) => e.chain().focus().toggleCodeBlock().run() },
   ];

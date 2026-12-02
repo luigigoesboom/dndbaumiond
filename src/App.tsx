@@ -72,7 +72,7 @@ export function App() {
             ) : route.page === 'notes' ? (
               <CampaignNotesPage key={route.campaignId} campaignId={route.campaignId} sectionId={route.sectionId} onBack={() => go('')} />
             ) : route.page === 'party' ? (
-              <PartyScreen key={route.campaignId} campaignId={route.campaignId} onBack={() => go('')} onOpen={(id) => go(`/character/${id}`)} />
+              <PartyScreen key={route.campaignId} campaignId={route.campaignId} onBack={() => go('')} />
             ) : route.page === 'new' ? (
               <CharacterBuilder campaignId={route.campaignId} onCreated={(id) => go(`/character/${id}`)} onCancel={() => go('')} />
             ) : route.page === 'notebook' ? (

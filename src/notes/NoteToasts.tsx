@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MailIcon } from '../icons.tsx';
 import { useLive } from '../live.ts';
 import { loadImage } from '../pictures.ts';
 
@@ -48,7 +49,7 @@ export function NoteToasts() {
               if (t.campaignId !== null) window.location.hash = `#/campaign/${t.campaignId}/notes/${t.sectionId}`;
             }}
           >
-            {t.imageId !== null ? <ToastPicture id={t.imageId} /> : <span className="note-thumb note-thumb-icon" aria-hidden="true">✉</span>}
+            {t.imageId !== null ? <ToastPicture id={t.imageId} /> : <span className="note-thumb note-thumb-icon" aria-hidden="true"><MailIcon /></span>}
             <span>
               <strong>{t.by}</strong> shared <strong>“{t.title.trim() || 'a section'}”</strong> with you
               {t.pages > 0 && ` (${t.pages} ${t.pages === 1 ? 'page' : 'pages'})`}.<span className="hint"> Click to open it.</span>

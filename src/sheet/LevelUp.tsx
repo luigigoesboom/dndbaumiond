@@ -8,12 +8,15 @@ import { ABILITIES, ABILITY_NAMES, abilityMod, abilityScore, formatMod, LEVEL_NA
 import type { SrdCatalog } from '../../shared/srd.ts';
 import { classColor } from '../colors.ts';
 import type { Update } from './types.ts';
+import { D20Icon } from '../icons.tsx';
 
 export function LevelUpDialog({ c, catalog, update, onClose }: { c: Character; catalog: SrdCatalog | null; update: Update; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const plan = useMemo(() => levelUpPlan(c, catalog), [c, catalog]);
-  const [hpMode, setHpMode] = useState<'average' | 'roll'>('average');
+  const [hpMode, setHpMode] = useState<'average' | 'roll' | 'typed'>('average');
   const [rolled, setRolled] = useState<number | null>(null);
+  /** What the player rolled on their own die, as typed. */
+  const [typed, setTyped] = useState('');
   const [asi, setAsi] = useState<AsiChoice>({ kind: 'two', ability: null });
   const [subclass, setSubclass] = useState('');
 
@@ -21,7 +24,9 @@ export function LevelUpDialog({ c, catalog, update, onClose }: { c: Character; c
     ref.current?.showModal();
   }, []);
 
-  const hpRoll = hpMode === 'average' ? plan.average : rolled;
+  const typedRoll = Number(typed);
+  const typedOk = typed !== '' && Number.isInteger(typedRoll) && typedRoll >= 1 && typedRoll <= plan.hitDie;
+  const hpRoll = hpMode === 'average' ? plan.average : hpMode === 'typed' ? (typedOk ? typedRoll : null) : rolled;
   const gain = hpRoll === null ? null : hpGain(plan, hpRoll);
   const bonuses = plan.asi ? asiBonuses(c, asi) : {};
   const asiDone = !plan.asi || (asi.kind === 'two' ? !!asi.ability : asi.kind === 'split' ? !!asi.first && !!asi.second && asi.first !== asi.second : !!asi.name.trim());
@@ -60,14 +65,34 @@ export function LevelUpDialog({ c, catalog, update, onClose }: { c: Character; c
           <button type="button" role="radio" aria-checked={hpMode === 'average'} onClick={() => setHpMode('average')}>
             Take the average ({plan.average})
           </button>
+          <button type="button" role="radio" aria-checked={hpMode === 'typed'} onClick={() => setHpMode('typed')}>
+            I rolled it myself
+          </button>
           <button type="button" role="radio" aria-checked={hpMode === 'roll'} onClick={() => setHpMode('roll')}>
-            Roll a d{plan.hitDie}
+            Roll a d{plan.hitDie} here
           </button>
         </div>
+        {hpMode === 'typed' && (
+          <label className="levelup-typed">
+            <span>Your d{plan.hitDie} shows</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={plan.hitDie}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder={`1–${plan.hitDie}`}
+              aria-label={`What your d${plan.hitDie} rolled`}
+              autoFocus
+            />
+            {typed !== '' && !typedOk && <span className="error small">A d{plan.hitDie} rolls 1 to {plan.hitDie}</span>}
+          </label>
+        )}
         {hpMode === 'roll' && (
           <div className="levelup-roll">
             <button type="button" className="solid-button small" onClick={() => setRolled(rollDie(plan.hitDie))}>
-              🎲 {rolled === null ? `Roll d${plan.hitDie}` : 'Roll again'}
+              <D20Icon /> {rolled === null ? `Roll d${plan.hitDie}` : 'Roll again'}
             </button>
             {rolled !== null && (
               <span className="levelup-die" key={rolled}>
@@ -78,7 +103,7 @@ export function LevelUpDialog({ c, catalog, update, onClose }: { c: Character; c
         )}
         <p>
           {gain === null ? (
-            <span className="hint">Roll to see your new hit points.</span>
+            <span className="hint">{hpMode === 'typed' ? `Type what your d${plan.hitDie} rolled.` : 'Roll to see your new hit points.'}</span>
           ) : (
             <>
               <strong className="levelup-gain">+{gain}</strong> hit points ({hpRoll} {formatMod(plan.conMod)} Constitution): {c.hp.max} →{' '}

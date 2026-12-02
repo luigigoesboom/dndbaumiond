@@ -131,7 +131,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (user: User) => void }
 
         {!isDesktop && (
           <p className="hint">
-            Prefer an app? <a href={APP_DOWNLOAD}>Download for Windows</a>. It’s the same thing, in its own window.
+            Prefer an app? <a href={APP_DOWNLOAD}>Download for Windows</a>.
           </p>
         )}
 

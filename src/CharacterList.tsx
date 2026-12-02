@@ -170,7 +170,7 @@ function CampaignSection({
         </div>
         <div className="head-actions">
           <button type="button" className="link-button" onClick={onParty}>
-            {isDm ? 'Party & initiative' : 'Party'}
+            Initiative
           </button>
           <button type="button" className="link-button" onClick={onNotes}>
             Notes

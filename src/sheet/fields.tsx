@@ -105,12 +105,14 @@ export function Field({ label, children, className = '' }: { label: string; chil
   );
 }
 
-/** A red-framed sheet box with its name as a caption underneath, like D&D Beyond's saves/senses/skills. */
-export function Box({ caption, className = '', children }: { caption: string; className?: string; children: ReactNode }) {
+/** A framed sheet box with its name as a caption underneath, like D&D Beyond's saves/senses/skills.
+ *  `tools` sit beside the caption (an Edit toggle, say). */
+export function Box({ caption, className = '', tools, children }: { caption: string; className?: string; tools?: ReactNode; children: ReactNode }) {
   return (
     <section className={`box ${className}`} aria-label={caption}>
       {children}
       <p className="box-caption">{caption}</p>
+      {tools && <div className="box-tools">{tools}</div>}
     </section>
   );
 }
