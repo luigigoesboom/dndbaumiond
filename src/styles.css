@@ -1765,3 +1765,13 @@ span.initiative-value { display: inline-block; }
 .reader-key.missing { border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: color-mix(in srgb, var(--gold) 7%, var(--panel)); }
 .reader-key .inline-form { max-width: 36rem; }
 .reader-key-actions { display: flex; gap: 1rem; }
+
+/* ---------- Versions (src/Versions.tsx) ---------- */
+.version-chip { gap: 0.35rem; font-family: var(--font-body); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.version-chip.behind { color: var(--gold); }
+.version-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--gold); }
+.versions-table th[scope='row'] { font-weight: 600; text-align: left; white-space: nowrap; }
+.versions-table td, .versions-table th[scope='row'] { padding: 0.45rem 0.4rem; }
+.version-status.current { color: var(--green); }
+.version-status.behind { color: var(--gold); font-weight: 600; }
+.version-status.unknown { color: var(--muted); }

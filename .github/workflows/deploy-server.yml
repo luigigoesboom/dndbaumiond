@@ -59,6 +59,9 @@ jobs:
         run: |
           npm ci
           npm run build:web
+        env:
+          # The Versions panel shows which build the page is (and whether it's the server's).
+          VITE_BUILD_ID: ${{ github.sha }}
 
       - name: Test the app's rules
         run: node --disable-warning=ExperimentalWarning --test "tests/**/*.test.ts"
@@ -68,6 +71,10 @@ jobs:
 
       - name: Build
         run: cargo build --release --locked --manifest-path server/Cargo.toml
+        env:
+          # Shown by GET /api/version (the Versions panel).
+          DND_BUILD: ${{ github.sha }}
+          DND_BUILD_DATE: ${{ github.event.head_commit.timestamp }}
 
       - name: Install and restart
         run: bash deploy/dnd-deploy.sh "$CARGO_TARGET_DIR/release/dnd-server"

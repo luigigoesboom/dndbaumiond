@@ -7,6 +7,7 @@ import { Portrait } from './Portrait.tsx';
 import { ANDROID_DOWNLOAD, APP_DOWNLOAD, inAndroidApp } from './server.ts';
 import { ImageIcon, PlusIcon, TrashIcon } from './icons.tsx';
 import { useLive } from './live.ts';
+import { VersionChip, VersionsPanel } from './Versions.tsx';
 import { useCanCurate, useSession } from './session.tsx';
 
 function formatDate(sqlDate: string): string {
@@ -239,8 +240,8 @@ function CampaignSection({
 
 function AccountBar() {
   const { user, server, logout } = useSession();
-  const [panel, setPanel] = useState<'pin' | 'players' | null>(null);
-  const toggle = (p: 'pin' | 'players') => setPanel((cur) => (cur === p ? null : p));
+  const [panel, setPanel] = useState<'pin' | 'players' | 'versions' | null>(null);
+  const toggle = (p: 'pin' | 'players' | 'versions') => setPanel((cur) => (cur === p ? null : p));
   return (
     <>
       <div className="account-bar">
@@ -266,12 +267,14 @@ function AccountBar() {
             </a>
           </>
         )}
+        <VersionChip open={panel === 'versions'} onToggle={() => toggle('versions')} />
         <button type="button" className="link-button" onClick={() => void logout()}>
           Switch player
         </button>
       </div>
       {panel === 'pin' && <ChangePin onDone={() => setPanel(null)} />}
       {panel === 'players' && <PlayerAdmin />}
+      {panel === 'versions' && <VersionsPanel />}
     </>
   );
 }
