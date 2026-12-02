@@ -93,6 +93,28 @@ pub async fn download(Path(name): Path<String>) -> Response {
     }
 }
 
+/// GET /api/version: which build everything is, for the Versions panel (src/Versions.tsx). The
+/// server's own build is stamped in by the deploy workflow (DND_BUILD / DND_BUILD_DATE, unset in
+/// local builds); the apps' are the announcements their release workflows put next to them.
+pub async fn version() -> Response {
+    let read = |name: &'static str| async move {
+        let file = DOWNLOADS.get()?.join(name);
+        let bytes = tokio::task::spawn_blocking(move || std::fs::read(file)).await.ok()?.ok()?;
+        serde_json::from_slice::<serde_json::Value>(&bytes).ok()
+    };
+    let body = serde_json::json!({
+        "server": { "build": option_env!("DND_BUILD").unwrap_or(""), "date": option_env!("DND_BUILD_DATE").unwrap_or("") },
+        "windows": read("latest.json").await,
+        "android": read("android.json").await,
+    });
+    let mut res = axum::Json(body).into_response();
+    let h = res.headers_mut();
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+    // The exe asks from tauri.localhost.
+    h.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+    res
+}
+
 pub async fn index() -> Response {
     serve("index.html")
 }
@@ -121,6 +143,12 @@ mod tests {
         assert_eq!(latest.headers()["content-type"], "application/json");
         assert_eq!(latest.headers()["access-control-allow-origin"], "*");
         assert_eq!(super::download(Path("../dnd.sqlite".into())).await.status(), 404);
+        // The Versions panel gets the announcements; a missing one is null.
+        let res = super::version().await;
+        let body = axum::body::to_bytes(res.into_body(), 1 << 16).await.unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(v["windows"]["build"], "abc");
+        assert!(v["android"].is_null());
         std::fs::remove_dir_all(&dir).ok();
     }
 

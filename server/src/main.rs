@@ -123,6 +123,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/rpc/{command}", post(rpc::handle))
         .route("/api/live", get(live::handle))
         .route("/api/health", get(|| async { "ok" }))
+        .route("/api/version", get(web::version))
         .route("/download/{name}", get(web::download))
         .route("/", get(web::index))
         .route("/{*path}", get(web::file))
