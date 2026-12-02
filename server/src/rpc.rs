@@ -53,6 +53,13 @@ pub async fn handle(
             Err(_) => return ApiError::bad_request("The request isn't valid JSON").into_response(),
         }
     };
+    // Reading a screenshot waits on Claude, not SQLite, so it stays on the async side.
+    if command.starts_with("ai_") {
+        return match crate::ai::handle(state, &command, token, args).await {
+            Ok(value) => Json(value).into_response(),
+            Err(e) => e.into_response(),
+        };
+    }
     // SQLite and the wrong-guess penalty block, so the whole command runs off the async workers.
     let result = tokio::task::spawn_blocking(move || dispatch(&state, &command, token.as_deref(), args)).await;
     match result {
@@ -566,6 +573,7 @@ fn character_set_campaign(state: &AppState, conn: &Connection, user: &User, a: S
 #[serde(rename_all = "snake_case")]
 enum Library {
     CustomClasses,
+    CustomSubclasses,
     SpellCollections,
     ClassInfo,
 }
@@ -574,6 +582,7 @@ impl Library {
     fn table(self) -> &'static str {
         match self {
             Library::CustomClasses => "custom_classes",
+            Library::CustomSubclasses => "custom_subclasses",
             Library::SpellCollections => "spell_collections",
             Library::ClassInfo => "class_info",
         }
@@ -581,6 +590,7 @@ impl Library {
     fn not_found(self) -> ApiError {
         let noun = match self {
             Library::CustomClasses => "class",
+            Library::CustomSubclasses => "subclass",
             Library::SpellCollections => "spell collection",
             Library::ClassInfo => "class info",
         };
@@ -602,7 +612,7 @@ fn can_curate(conn: &Connection, user: &User) -> ApiResult<bool> {
     )?)
 }
 
-fn require_curator(conn: &Connection, user: &User) -> ApiResult<()> {
+pub(crate) fn require_curator(conn: &Connection, user: &User) -> ApiResult<()> {
     if can_curate(conn, user)? {
         Ok(())
     } else {

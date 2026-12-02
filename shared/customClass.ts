@@ -1,7 +1,7 @@
 // User-defined classes (homebrew or third-party books you own), entered as JSON.
 // Stored in SQLite (server/libraries.ts) and merged into the class picker.
 import { ABILITIES, SKILL_KEYS, type Ability, type SkillKey } from './rules.ts';
-import type { Recharge, ResourceScaling, SrdClass, SrdSpell } from './srd.ts';
+import type { Recharge, ResourceScaling, SrdClass, SrdSpell, SrdSubclass } from './srd.ts';
 import { isObj, str, type Result } from './validate.ts';
 
 export interface CustomSpellEntry {
@@ -292,7 +292,8 @@ function parseDescriptions(raw: unknown): Record<string, string> {
   return out;
 }
 
-function parseSubclass(raw: unknown, path: string, classKeys: Set<string>, errors: string[]): CustomSubclassFile {
+/** Also used for stand-alone subclass files (shared/customSubclass.ts). */
+export function parseSubclass(raw: unknown, path: string, classKeys: Set<string>, errors: string[]): CustomSubclassFile {
   const r = isObj(raw) ? raw : {};
   const name = str(r.name);
   if (!name) errors.push(`${path}.name: required.`);
@@ -353,19 +354,18 @@ export function toSrdClass(id: number, f: CustomClassFile): SrdClass {
     custom: { id },
     resources: f.resources.map((r) => ({ ...r, maxByLevel: f.levels.map((l) => own(l.resources, r.key) ?? 0) })),
     spellList: f.srdSpells ?? [],
-    ...(f.subclasses?.length
-      ? {
-          subclasses: f.subclasses.map((s) => ({
-            name: s.name,
-            features: s.levels.flatMap((l) =>
-              l.features.map((name) => ({ level: l.level, name, description: own(s.featureDescriptions, name) })),
-            ),
-            resources: s.resources.map((r) => ({ ...r, maxByLevel: s.levels.map((l) => own(l.resources, r.key) ?? 0) })),
-            spellList: s.srdSpells ?? [],
-            ...(s.tools?.length ? { tools: s.tools } : {}),
-          })),
-        }
-      : {}),
+    ...(f.subclasses?.length ? { subclasses: f.subclasses.map(toSrdSubclass) } : {}),
+  };
+}
+
+/** A subclass (from a class file or a stand-alone subclass file) in the shape the class picker uses. */
+export function toSrdSubclass(s: CustomSubclassFile): SrdSubclass {
+  return {
+    name: s.name,
+    features: s.levels.flatMap((l) => l.features.map((name) => ({ level: l.level, name, description: own(s.featureDescriptions, name) }))),
+    resources: s.resources.map((r) => ({ ...r, maxByLevel: s.levels.map((l) => own(l.resources, r.key) ?? 0) })),
+    spellList: s.srdSpells ?? [],
+    ...(s.tools?.length ? { tools: s.tools } : {}),
   };
 }
 

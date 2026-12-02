@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { CharacterBuilder } from './builder/CharacterBuilder.tsx';
 import { CharacterList } from './CharacterList.tsx';
 import { ClassInfoPage } from './ClassInfoPage.tsx';
-import { CustomClasses, CustomSpells } from './JsonLibraryPage.tsx';
+import { CustomClasses, CustomSpells, CustomSubclasses } from './JsonLibraryPage.tsx';
+import { ScreenshotReader } from './ScreenshotReader.tsx';
 import { CampaignNotesPage, CharacterNotebookPage } from './notes/CampaignNotesPage.tsx';
 import { NoteToasts } from './notes/NoteToasts.tsx';
 import { PartyScreen } from './party/PartyScreen.tsx';
@@ -17,6 +18,8 @@ type Route =
   | { page: 'list' }
   | { page: 'classes' }
   | { page: 'spells' }
+  | { page: 'subclasses' }
+  | { page: 'read' }
   | { page: 'info'; id: number | null }
   | { page: 'notes'; campaignId: number; sectionId: number | null }
   | { page: 'notebook'; characterId: number }
@@ -30,6 +33,8 @@ function readRoute(): Route {
   if (match) return { page: 'character', id: Number(match[1]) };
   if (hash === '#/classes') return { page: 'classes' };
   if (hash === '#/spells') return { page: 'spells' };
+  if (hash === '#/subclasses') return { page: 'subclasses' };
+  if (hash === '#/read') return { page: 'read' };
   const notes = /^#\/campaign\/(\d+)\/notes(?:\/(\d+))?$/.exec(hash);
   if (notes) return { page: 'notes', campaignId: Number(notes[1]), sectionId: notes[2] ? Number(notes[2]) : null };
   const partyRoute = /^#\/campaign\/(\d+)\/party$/.exec(hash);
@@ -69,6 +74,10 @@ export function App() {
               <CustomClasses onBack={() => go('')} />
             ) : route.page === 'spells' ? (
               <CustomSpells onBack={() => go('')} />
+            ) : route.page === 'subclasses' ? (
+              <CustomSubclasses onBack={() => go('')} />
+            ) : route.page === 'read' ? (
+              <ScreenshotReader onBack={() => go('')} />
             ) : route.page === 'notes' ? (
               <CampaignNotesPage key={route.campaignId} campaignId={route.campaignId} sectionId={route.sectionId} onBack={() => go('')} />
             ) : route.page === 'party' ? (
@@ -84,6 +93,8 @@ export function App() {
                 onOpen={(id) => go(`/character/${id}`)}
                 onClasses={() => go('/classes')}
                 onSpells={() => go('/spells')}
+                onSubclasses={() => go('/subclasses')}
+                onRead={() => go('/read')}
                 onInfo={() => go('/info')}
                 onNotes={(campaignId) => go(`/campaign/${campaignId}/notes`)}
                 onParty={(campaignId) => go(`/campaign/${campaignId}/party`)}

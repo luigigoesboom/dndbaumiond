@@ -1,6 +1,7 @@
 # systemd unit for the DnD Baumiond server. dnd-deploy.sh installs it as
 # /etc/systemd/system/dnd-server.service on every deploy, so edits here go live with the next push.
 # The table password goes in /etc/dnd-server.env (DND_PASSWORD=...), not here, so it stays out of git.
+# So does the Anthropic key for Read from screenshot (ANTHROPIC_API_KEY=...).
 [Unit]
 Description=DnD Baumiond server
 After=network-online.target

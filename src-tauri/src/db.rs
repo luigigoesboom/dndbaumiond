@@ -240,6 +240,23 @@ const MIGRATIONS: &[&str] = &[
     r"
     ALTER TABLE campaigns ADD COLUMN initiative TEXT CHECK (initiative IS NULL OR json_valid(initiative));
     ",
+    // v13: subclasses for any class, SRD or custom (shared/customSubclass.ts SubclassFile as JSON).
+    r"
+    CREATE TABLE custom_subclasses (
+      id         INTEGER PRIMARY KEY,
+      data       TEXT NOT NULL CHECK (json_valid(data)),
+      name       TEXT GENERATED ALWAYS AS (json_extract(data, '$.name')) VIRTUAL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    ",
+    // v14: server settings the admin changes in the app, e.g. the Anthropic key for Read from screenshot.
+    r"
+    CREATE TABLE settings (
+      key   TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+    ",
 ];
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {

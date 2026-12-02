@@ -4,6 +4,7 @@ import { defaultCharacter, type Character } from '../shared/character.ts';
 import { applyLevelUp, asiBonuses, levelUpPlan } from '../shared/levelUp.ts';
 import type { SrdCatalog, SrdClass } from '../shared/srd.ts';
 import { applyClass } from '../shared/srdApply.ts';
+import { subclassOptions } from '../shared/subclasses.ts';
 
 const wizard: SrdClass = {
   index: 'wizard',
@@ -41,6 +42,15 @@ test('what the next level brings', () => {
   assert.equal(p3.cantripsGained, 1);
   assert.deepEqual(p3.slotsAfter.slice(0, 2), [4, 2]);
   assert.ok(!levelUpPlan({ ...wizardAt(1), subclass: 'Evocation' }, catalog).subclass);
+});
+
+test('subclass choices: the ruleset\'s Player\'s Handbook names for SRD classes, the class\'s own for custom ones', () => {
+  assert.ok(levelUpPlan(wizardAt(1), catalog).subclassOptions.includes('School of Evocation'));
+  assert.deepEqual(subclassOptions(wizard, '2024'), ['Abjurer', 'Diviner', 'Evoker', 'Illusionist']);
+  const tamer: SrdClass = { ...wizard, index: 'custom-1', custom: { id: 1 }, subclasses: [{ name: 'Leader', features: [], resources: [], spellList: [] }] };
+  assert.deepEqual(subclassOptions(tamer, '2014'), ['Leader']);
+  assert.deepEqual(subclassOptions({ ...tamer, subclasses: [] }, '2014'), []); // a custom class without subclasses: typed in
+  assert.deepEqual(subclassOptions(undefined, '2014'), []);
 });
 
 test('levelling up applies hit points, subclass and slots', () => {

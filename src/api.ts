@@ -4,6 +4,7 @@
 // happens here, so the rules live in one language (shared/*.ts).
 import { normalizeCharacter, type Character, type CharacterRecord, type CharacterSummary } from '../shared/character.ts';
 import { customClassTemplate, parseCustomClass, type CustomClassFile } from '../shared/customClass.ts';
+import { parseSubclassFile, subclassTemplate, type SubclassFile } from '../shared/customSubclass.ts';
 import { buildExport, characterImageIds, exportFileName, parseExport, remapImages } from '../shared/characterExport.ts';
 import { classInfoTemplate, parseClassInfo, type ClassInfoFile } from '../shared/classInfo.ts';
 import { parseSpellCollection, spellCollectionTemplate, type SpellCollectionFile } from '../shared/customSpells.ts';
@@ -62,7 +63,7 @@ async function local<T>(command: string, args?: Record<string, unknown>): Promis
 
 // ---------------------------------------------------------------- JSON libraries
 
-type LibraryName = 'custom_classes' | 'spell_collections' | 'class_info';
+type LibraryName = 'custom_classes' | 'custom_subclasses' | 'spell_collections' | 'class_info';
 
 /** CRUD for a user-entered JSON library (custom classes, spell collections). */
 export function libraryApi<T>(library: LibraryName, noun: string, parse: (raw: unknown) => Result<T>, template: () => T) {
@@ -73,6 +74,11 @@ export function libraryApi<T>(library: LibraryName, noun: string, parse: (raw: u
   };
   return {
     list: () => call<LibraryRecord<T>[]>('library_list', { library }),
+    /** The problems saving it would report, without saving. */
+    check: (raw: unknown): string[] => {
+      const parsed = parse(raw);
+      return parsed.ok ? [] : parsed.errors;
+    },
     template: async () => template(),
     create: async (data: unknown) => call<LibraryRecord<T>>('library_create', { library, data: validated(data) }),
     save: async (id: number, data: unknown) =>
@@ -83,6 +89,7 @@ export function libraryApi<T>(library: LibraryName, noun: string, parse: (raw: u
 
 export type { LibraryRecord };
 export const classApi = libraryApi<CustomClassFile>('custom_classes', 'class', parseCustomClass, () => customClassTemplate());
+export const subclassApi = libraryApi<SubclassFile>('custom_subclasses', 'subclass', parseSubclassFile, () => subclassTemplate());
 export const spellCollectionApi = libraryApi<SpellCollectionFile>(
   'spell_collections',
   'spell collection',
@@ -387,3 +394,28 @@ export const rolls = {
   /** Shares a roll with the character's campaign (does nothing outside a campaign). */
   post: (characterId: number, entry: unknown) => call<SharedRoll | null>('roll_post', { characterId, entry }),
 };
+
+// ---------------------------------------------------------------- read from screenshot
+
+export interface ReaderPicture {
+  mediaType: string;
+  /** Base64, without the data: prefix. */
+  data: string;
+}
+
+/** Screenshot reads run on the server as jobs (server/src/ai.rs): start one, then poll it. */
+export const reader = {
+  start: (instructions: string, images: ReaderPicture[]) => call<{ id: string }>('ai_read_start', { instructions, images }),
+  result: (id: string) => call<{ done: false; seconds: number } | { done: true; text: string }>('ai_read_result', { id }),
+  keyStatus: () => call<ReaderKeyStatus>('ai_key_status'),
+  /** Admin only. The server checks the key with Anthropic before saving it; null removes it. */
+  setKey: (key: string | null) => call<ReaderKeyStatus>('ai_key_set', { key }),
+};
+
+/** Whether the server has an Anthropic key, and where from: entered in the app, or the server's environment. */
+export interface ReaderKeyStatus {
+  configured: boolean;
+  source: 'app' | 'server' | null;
+  /** The key's last four characters. */
+  hint: string | null;
+}

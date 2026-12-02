@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CustomClassFile } from '../shared/customClass.ts';
+import type { SubclassFile } from '../shared/customSubclass.ts';
 import type { SpellCollectionFile } from '../shared/customSpells.ts';
-import { ApiError, classApi, spellCollectionApi, type LibraryRecord, type libraryApi } from './api.ts';
+import { ApiError, classApi, spellCollectionApi, subclassApi, type LibraryRecord, type libraryApi } from './api.ts';
 import { BackIcon, PlusIcon, TrashIcon } from './icons.tsx';
 import { useCanCurate } from './session.tsx';
 import { invalidateSrd } from './srd.ts';
 
 type Editing = { id: number | null; text: string };
+
+/** A new document waiting to open in a library page's editor (from Read from screenshot). */
+let pendingDraft: { noun: string; text: string } | null = null;
+export function queueDraft(noun: string, text: string): void {
+  pendingDraft = { noun, text };
+}
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -40,6 +47,19 @@ function JsonLibraryPage<T>({ config, onBack }: { config: LibraryConfig<T>; onBa
   useEffect(() => {
     reload();
   }, [api]); // reload is recreated each render; api identity is what matters
+
+  // A draft read from a screenshot opens straight away, with its problems listed (nothing is saved yet).
+  useEffect(() => {
+    if (pendingDraft?.noun !== noun) return;
+    const { text } = pendingDraft;
+    pendingDraft = null;
+    setEditing({ id: null, text });
+    try {
+      setErrors(api.check(JSON.parse(text)));
+    } catch {
+      setErrors(['The reader returned something that isn’t valid JSON. Fix it here, or try the screenshot again.']);
+    }
+  }, [api, noun]);
 
   async function startNew() {
     try {
@@ -251,5 +271,17 @@ const SPELL_CONFIG: LibraryConfig<SpellCollectionFile> = {
   },
 };
 
+const SUBCLASS_CONFIG: LibraryConfig<SubclassFile> = {
+  title: 'Custom subclasses',
+  noun: 'subclass',
+  intro:
+    'Add subclasses from your own books or homebrew, for an SRD class like the Fighter or one of your custom classes. It then appears in that class’s subclass picker, and its features, trackers and spells go onto the sheet.',
+  api: subclassApi,
+  badge: (d) => d.name.slice(0, 2).toUpperCase(),
+  summary: (d) =>
+    `${d.class}${d.ruleset ? ` (${d.ruleset})` : ''} · ${d.levels.reduce((n, l) => n + l.features.length, 0)} features · ${d.resources.length} resources`,
+};
+
 export const CustomClasses = ({ onBack }: { onBack: () => void }) => <JsonLibraryPage config={CLASS_CONFIG} onBack={onBack} />;
 export const CustomSpells = ({ onBack }: { onBack: () => void }) => <JsonLibraryPage config={SPELL_CONFIG} onBack={onBack} />;
+export const CustomSubclasses = ({ onBack }: { onBack: () => void }) => <JsonLibraryPage config={SUBCLASS_CONFIG} onBack={onBack} />;

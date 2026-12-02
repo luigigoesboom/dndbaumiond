@@ -1747,3 +1747,21 @@ span.initiative-value { display: inline-block; }
 .initiative-dmg button:disabled { border-color: var(--line); color: var(--muted); background: none; opacity: 0.55; }
 /* Without the intro line (the DM's view) the notebook gets that height back. */
 .notes-page:not(:has(> .intro)) .nb-body { min-height: max(28rem, calc(100dvh - 16.7rem)); }
+/* Subclass dropdown, with a name field under it for "Other…". */
+.subclass-select { display: grid; gap: 0.35rem; }
+
+/* ---------- Read from screenshot (src/ScreenshotReader.tsx) ---------- */
+.library-nav .library-link:nth-of-type(4) { --c: #e36fa8; }
+.reader-link { display: inline-flex; align-items: center; gap: 0.35rem; }
+.reader-drop { min-height: 9rem; font-size: var(--fs-md); }
+.reader-drop svg { font-size: 1.6rem; color: var(--muted); }
+.reader-pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.6rem; margin-top: 0.9rem; }
+.reader-pictures li { position: relative; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--field); }
+.reader-pictures img { display: block; width: 100%; height: 11rem; object-fit: cover; object-position: top; }
+.reader-pictures .icon-button { position: absolute; top: 0.3rem; right: 0.3rem; background: rgb(20 21 24 / 0.85); }
+.reader-actions { align-items: center; gap: 1rem; margin-top: 1rem; }
+.reader-page .error { margin-top: 0.8rem; }
+.reader-key { display: grid; gap: 0.5rem; margin-bottom: 1rem; padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.reader-key.missing { border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: color-mix(in srgb, var(--gold) 7%, var(--panel)); }
+.reader-key .inline-form { max-width: 36rem; }
+.reader-key-actions { display: flex; gap: 1rem; }

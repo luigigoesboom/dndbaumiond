@@ -58,8 +58,9 @@ export function syncSlots(c: Character, cls: SrdClass | undefined): Character {
 }
 
 export function applyClass(c: Character, base: SrdClass): Character {
-  // Keep the subclass only if the new class has one by that name (custom classes with subclasses).
-  const subclass = base.subclasses?.length ? (pickedSubclass(base, c.subclass)?.name ?? '') : c.subclass;
+  // A custom class with subclasses keeps the subclass only if it has one by that name. SRD classes
+  // keep any name: their library subclasses are extras on top of the Player's Handbook names.
+  const subclass = base.custom && base.subclasses?.length ? (pickedSubclass(base, c.subclass)?.name ?? '') : c.subclass;
   const cls = effectiveClass(base, subclass)!;
   const armor = cls.proficiencies.filter((p) => /armor|shield/i.test(p)).join(', ');
   const weapons = cls.proficiencies.filter((p) => !/armor|shield/i.test(p)).join(', ');
