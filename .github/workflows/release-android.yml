@@ -1,0 +1,124 @@
+# Builds the Android app (android/) on GitHub's machines, signs it with the release key, and puts
+# it on the server next to the Windows app:
+#   https://dnd.baumiweb.org/download/DnD-Baumiond.apk
+#   https://dnd.baumiweb.org/download/android.json   (what the app's updater checks)
+# Pull requests only build it (unsigned), so a broken change shows up before it's merged.
+#
+# Secrets: ANDROID_KEYSTORE_B64 (the PKCS12 keystore, base64) and ANDROID_KEYSTORE_PASSWORD.
+# The key's certificate is pinned below: a build signed with any other key fails.
+name: Build the Android app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - android/**
+      - .github/workflows/release-android.yml
+  pull_request:
+    paths:
+      - android/**
+      - .github/workflows/release-android.yml
+  workflow_dispatch:
+
+concurrency:
+  group: release-android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # SHA-256 of the release certificate (keytool -list -v). Changing the key would stop installed
+  # apps from accepting updates, so it is checked on every build.
+  RELEASE_CERT_SHA256: cab95bcbc144a2d9800a6a126328f872bf37864d45584097a1a224916d4259cc
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Unpack the signing key
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "::error::ANDROID_KEYSTORE_B64 is not set"; exit 1; }
+          umask 077
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+
+      # versionCode only ever goes up (the updater compares it); 100 + the run number of this workflow.
+      - name: Build the APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+        run: |
+          code=$((100 + GITHUB_RUN_NUMBER))
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=1.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          gradle --no-daemon :app:assembleRelease -PversionCode="$code" -PversionName="1.$GITHUB_RUN_NUMBER"
+
+      - name: Check the signature
+        if: github.event_name != 'pull_request'
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk" | tee verify.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" verify.txt
+          grep -q "certificate SHA-256 digest: $RELEASE_CERT_SHA256" verify.txt || {
+            echo "::error::The APK isn't signed with the release key"; exit 1; }
+          rm -f "$ANDROID_KEYSTORE_FILE"
+
+      - name: Describe the release
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir out
+          cp android/app/build/outputs/apk/release/app-release.apk out/DnD-Baumiond.apk
+          sha=$(sha256sum out/DnD-Baumiond.apk | cut -d' ' -f1)
+          size=$(stat -c %s out/DnD-Baumiond.apk)
+          printf '{"versionCode":%s,"versionName":"%s","sha256":"%s","size":%s,"certSha256":"%s","build":"%s","date":"%s"}\n' \
+            "$VERSION_CODE" "$VERSION_NAME" "$sha" "$size" "$RELEASE_CERT_SHA256" "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            > out/android.json
+          cat out/android.json
+
+      - name: Keep the APK for the next job
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: out/
+          retention-days: 3
+
+  # Puts the APK on the server, on the self-hosted runner in its container (see deploy/README.md).
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: [self-hosted, linux, dnd-server]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Copy to the server's downloads folder
+        run: |
+          install -d -m 755 /var/lib/dnd-server/downloads
+          install -m 644 apk/DnD-Baumiond.apk /var/lib/dnd-server/downloads/DnD-Baumiond.apk.new
+          mv -f /var/lib/dnd-server/downloads/DnD-Baumiond.apk.new /var/lib/dnd-server/downloads/DnD-Baumiond.apk
+      # Written after the APK, so the updater never sees a version that isn't there yet.
+      - name: Announce the new build
+        run: |
+          install -m 644 apk/android.json /var/lib/dnd-server/downloads/android.json.new
+          mv -f /var/lib/dnd-server/downloads/android.json.new /var/lib/dnd-server/downloads/android.json
+          curl -fsS http://127.0.0.1:8787/download/android.json || echo "(the server serves it once it's on the new version)"

@@ -4,7 +4,7 @@ import { api, auth, campaigns as campaignApi, characterFiles, notebook, type Cam
 import { isDesktop } from './desktop.ts';
 import { campaignColor, classColor } from './colors.ts';
 import { Portrait } from './Portrait.tsx';
-import { APP_DOWNLOAD } from './server.ts';
+import { ANDROID_DOWNLOAD, APP_DOWNLOAD, inAndroidApp } from './server.ts';
 import { ImageIcon, PlusIcon, TrashIcon } from './icons.tsx';
 import { useLive } from './live.ts';
 import { useCanCurate, useSession } from './session.tsx';
@@ -256,10 +256,15 @@ function AccountBar() {
             Players
           </button>
         )}
-        {!isDesktop && (
-          <a className="link-button" href={APP_DOWNLOAD}>
-            Windows app
-          </a>
+        {!isDesktop && !inAndroidApp && (
+          <>
+            <a className="link-button" href={APP_DOWNLOAD}>
+              Windows app
+            </a>
+            <a className="link-button" href={ANDROID_DOWNLOAD}>
+              Android app
+            </a>
+          </>
         )}
         <button type="button" className="link-button" onClick={() => void logout()}>
           Switch player

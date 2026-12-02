@@ -1,0 +1,13 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.cxx/
+captures/
+*.apk
+*.aab
+# Release signing: keep the keystore and its passwords out of git.
+*.jks
+*.keystore
+keystore.properties
