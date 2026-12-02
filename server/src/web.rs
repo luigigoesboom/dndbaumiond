@@ -1,8 +1,9 @@
 //! The web client: the same app as the exe, built by `npm run build:web` into dist/ and baked into
 //! the binary (build.rs), so a deploy ships server and web client together. GET / is the app;
 //! everything else under / is its files. The app routes with #hashes, so there's no fallback page.
-//! GET /download/DnD-Baumiond.exe is the Windows app, which the exe workflow copies into the
-//! downloads folder next to the database (so the link works even with a private repo).
+//! GET /download/DnD-Baumiond.exe is the Windows app and /download/DnD-Baumiond.apk the Android app,
+//! which their workflows copy into the downloads folder next to the database (so the links work
+//! even with a private repo).
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -55,8 +56,8 @@ fn serve(path: &str) -> Response {
 
 /// Files anyone can download, e.g. the Windows app.
 static DOWNLOADS: OnceLock<PathBuf> = OnceLock::new();
-/// latest.json says which build the exe is (the app's updater checks it).
-const DOWNLOADABLE: &[&str] = &["DnD-Baumiond.exe", "latest.json"];
+/// latest.json / android.json say which build the exe / APK is (the apps' updaters check them).
+const DOWNLOADABLE: &[&str] = &["DnD-Baumiond.exe", "latest.json", "DnD-Baumiond.apk", "android.json"];
 
 pub fn set_download_dir(dir: PathBuf) {
     let _ = DOWNLOADS.set(dir);
@@ -79,7 +80,8 @@ pub async fn download(Path(name): Path<String>) -> Response {
                 // The app's updater fetches it from tauri.localhost / the Vite dev server.
                 h.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
             } else {
-                h.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/octet-stream"));
+                let kind = if name.ends_with(".apk") { "application/vnd.android.package-archive" } else { "application/octet-stream" };
+                h.insert(header::CONTENT_TYPE, HeaderValue::from_static(kind));
                 h.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
                 if let Ok(v) = HeaderValue::from_str(&format!("attachment; filename=\"{name}\"")) {
                     h.insert(header::CONTENT_DISPOSITION, v);
@@ -87,7 +89,7 @@ pub async fn download(Path(name): Path<String>) -> Response {
             }
             res
         }
-        _ => (StatusCode::NOT_FOUND, "The Windows app hasn't been published to this server yet").into_response(),
+        _ => (StatusCode::NOT_FOUND, "That app hasn't been published to this server yet").into_response(),
     }
 }
 

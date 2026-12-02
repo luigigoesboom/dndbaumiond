@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The web client's tokens (src/styles.css :root). -->
+<resources>
+    <color name="bg">#131417</color>
+    <color name="bar">#1C1D21</color>
+    <color name="red">#C53131</color>
+</resources>

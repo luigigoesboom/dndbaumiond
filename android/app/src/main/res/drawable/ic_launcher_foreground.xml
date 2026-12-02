@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's d20 (src/icons.tsx D20Icon), drawn 2.5x into the adaptive icon's safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2.5"
+        android:scaleY="2.5"
+        android:translateX="24"
+        android:translateY="24">
+        <path
+            android:pathData="M12,2.5l8.5,4.9v9.2L12,21.5l-8.5,-4.9V7.4z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.75"
+            android:strokeLineJoin="miter" />
+        <path
+            android:pathData="M12,7l4.5,8h-9z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.75"
+            android:strokeLineJoin="miter" />
+        <path
+            android:pathData="M12,2.5V7M3.5,7.4L7.5,15M20.5,7.4L16.5,15M7.5,15L12,21.5 16.5,15"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.75"
+            android:strokeLineCap="square" />
+    </group>
+</vector>

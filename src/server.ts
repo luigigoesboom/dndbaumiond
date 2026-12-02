@@ -10,6 +10,10 @@ const DEV_SERVER = 'http://localhost:8787'; // what `npm run dev` starts
  * served by the server itself (so it works with a private repo).
  */
 export const APP_DOWNLOAD = `${SERVER}/download/DnD-Baumiond.exe`;
+/** The Android app (android/), built and signed by .github/workflows/release-android.yml. */
+export const ANDROID_DOWNLOAD = `${SERVER}/download/DnD-Baumiond.apk`;
+/** Running inside the Android app (it adds this to the WebView's user agent). */
+export const inAndroidApp = typeof navigator !== 'undefined' && navigator.userAgent.includes('DnDBaumiondAndroid');
 const TOKEN_KEY = 'dnd.token';
 
 export interface User {
